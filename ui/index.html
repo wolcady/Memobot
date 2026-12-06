@@ -719,15 +719,20 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;color:
       <div class="panel" style="align-self:start">
         <div class="ph"><span class="ttl"><i></i>Ayarlar</span></div>
         <form class="form" id="btForm" onsubmit="return false">
+          <div class="ttl"><i style="--c:var(--c-veri)"></i>Piyasa ve dönem</div>
           <div class="field"><span>Borsa</span><div class="mono" style="font-size:12.5px">Binance USDⓈ-M (perpetual)</div></div>
           <div class="field"><span>Semboller (işlem: yalnızca BTC / ETH)</span><div class="row" id="btSyms"></div></div>
           <div class="row">
             <label class="field" style="flex:1"><span>Başlangıç (UTC gün)</span><input type="date" id="btStart"></label>
             <label class="field" style="flex:1"><span>Bitiş (UTC gün, dahil)</span><input type="date" id="btEnd"></label>
           </div>
+
+          <div class="ttl" style="margin-top:6px;padding-top:12px;border-top:1px solid var(--line)"><i style="--c:var(--c-strateji)"></i>Stratejiler</div>
           <div class="field"><span>Stratejiler (her biri kendi kayıtlı mum aralığı ve sembolleriyle)</span>
             <div class="row" style="margin-bottom:4px"><button type="button" class="btn sm" id="btAll">Tümü</button><button type="button" class="btn sm" id="btNone">Hiçbiri</button></div>
             <div id="btStrats" style="display:grid;gap:4px"></div></div>
+
+          <div class="ttl" style="margin-top:6px;padding-top:12px;border-top:1px solid var(--line)"><i style="--c:var(--c-risk)"></i>Sermaye ve maliyetler</div>
           <label class="field"><span>Başlangıç sermayesi (USDT)</span><input type="number" id="btCap" min="100" step="100"></label>
           <div class="row">
             <label class="field" style="flex:1"><span>Komisyon (bps, taker)</span><input type="number" id="btFee" min="0" max="50" step="0.1"></label>
@@ -742,13 +747,18 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;color:
             <label class="ck" style="margin-top:18px"><input type="checkbox" id="btSpreadOn"> dahil</label>
           </div>
           <label class="field" title="NEXT_BAR_OPEN: sinyal mumundan sonraki mumun açılışı; NEXT_BAR_CLOSE: bir mum daha geç (yürütme gecikmesi)"><span>Giriş gecikmesi</span><select id="btFill"><option value="NEXT_BAR_OPEN">sonraki mum açılışı (varsayılan)</option><option value="NEXT_BAR_CLOSE">bir mum geç (kapanış)</option></select></label>
-          <label class="ck" title="Maliyet ayarlı başabaş, MFE/MAE, kâr koruma, cohort, H04 gözlem, S18 alt-modları, belirsiz mum içi sıra sayacı. Girişi / sonucu değiştirmez; ek hesap yapar."><input type="checkbox" id="btOpt4" checked> OPT-004 raporu (başabaş, MFE/MAE, kâr koruma, cohort, H04, S18)</label>
-          <label class="ck"><input type="checkbox" id="btFund" checked> Funding dahil (gerçek Binance funding kayıtları)</label>
-          <label class="ck" title="Seçili her strateji için 0,5/0,75/1,0R × 0,75/1,0/1,25/1,5 ATR ızgarası + takip stopu kapalı referans koşusu"><input type="checkbox" id="btTsCmp"> Takip stopu karşılaştırması (strateji başına 13 ek koşu)</label>
-          <label class="ck" title="Her strateji saldırıya uğrar: bir mum geç giriş, kısaltılmış dönemler, kural çıkarma, ±%20 parametre; maliyet ×2, en iyi 5 işlem çıkarma, rastgele giriş ve al-tut kıyası, Monte Carlo ve düzeltilmiş Sharpe. Hiçbir ayarı değiştirmez; sonuç bir kanıt kartıdır."><input type="checkbox" id="btProof"> Kanıt Masası (ek varyant koşuları + kanıt kartı)</label>
+
+          <div class="ttl" style="margin-top:6px;padding-top:12px;border-top:1px solid var(--line)"><i style="--c:var(--c-yurutme)"></i>Ek raporlar ve testler</div>
+          <div style="display:grid;gap:8px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px">
+            <label class="ck" title="Maliyet ayarlı başabaş, MFE/MAE, kâr koruma, cohort, H04 gözlem, S18 alt-modları, belirsiz mum içi sıra sayacı. Girişi / sonucu değiştirmez; ek hesap yapar. Tek pakettir, alt maddeleri ayrı ayrı kapatılamaz."><input type="checkbox" id="btOpt4" checked> OPT-004 raporu <span class="faint" style="font-size:11px">(başabaş, MFE/MAE, kâr koruma, cohort, H04, S18 — hepsi birlikte)</span></label>
+            <label class="ck"><input type="checkbox" id="btFund" checked> Funding dahil (gerçek Binance funding kayıtları)</label>
+            <label class="ck" title="Seçili her strateji için 0,5/0,75/1,0R × 0,75/1,0/1,25/1,5 ATR ızgarası + takip stopu kapalı referans koşusu"><input type="checkbox" id="btTsCmp"> Takip stopu karşılaştırması (strateji başına 13 ek koşu)</label>
+            <label class="ck" title="Her strateji saldırıya uğrar: bir mum geç giriş, kısaltılmış dönemler, kural çıkarma, ±%20 parametre; maliyet ×2, en iyi 5 işlem çıkarma, rastgele giriş ve al-tut kıyası, Monte Carlo ve düzeltilmiş Sharpe. Hiçbir ayarı değiştirmez; sonuç bir kanıt kartıdır."><input type="checkbox" id="btProof"> Kanıt Masası (ek varyant koşuları + kanıt kartı)</label>
+          </div>
+
           <div class="banner warn">Haber filtresi backtestte kullanılmaz: geçmiş haber arşivi yok, geçmişe dönük haber üretilmez.</div>
           <div id="btFormErr"></div>
-          <button class="btn pri" id="btRun">Backtesti çalıştır</button>
+          <button class="btn pri" id="btRun" style="margin-top:2px">Backtesti çalıştır</button>
           <div id="btProg" class="hidden"><div class="prog"><span id="btProgBar" style="width:0"></span></div><div class="mono faint" id="btProgTxt" style="font-size:11.5px;margin-top:4px"></div></div>
           <p class="note" id="btDefaults"></p>
         </form>
