@@ -396,7 +396,7 @@ def test_api_strategy_settings_and_bulk_confirmation():
     srv = _Srv()
     ctx = A.Ctx(srv)
     code, body = run(A.handle(ctx, "GET", "/api/strategies", {}, None, 1))
-    assert code == 200 and len(body["items"]) == 19 and all(i["last_signal"] is None for i in body["items"])
+    assert code == 200 and len(body["items"]) == 20 and all(i["last_signal"] is None for i in body["items"])
     code, body = run(A.handle(ctx, "POST", "/api/strategies/S03_FVG/settings", {}, {"timeframe": "4h", "bogus": 1}, 1))
     assert code == 400
     code, body = run(A.handle(ctx, "POST", "/api/strategies/S03_FVG/settings", {},

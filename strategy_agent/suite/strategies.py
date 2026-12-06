@@ -778,9 +778,10 @@ from .s11 import S11LeadLag  # noqa: E402
 from .smc import S16SmartMoney  # noqa: E402  (16: SMC sweep -> MSS -> FVG/OB retest, research, default OFF)
 
 from .s17_19 import S17CointPairs, S18IntradayMomentum, S19CrossSectionalMomentum  # noqa: E402  (OPT-003, default OFF)
+from .s20_supertrend import S20Supertrend  # noqa: E402  (20: Supertrend, research, default OFF)
 
 for _c in (S11LeadLag, S12FibPullback, S13OrderBlock, S14SupplyDemand, S15PivotSR, S16SmartMoney,
-           S17CointPairs, S18IntradayMomentum, S19CrossSectionalMomentum):
+           S17CointPairs, S18IntradayMomentum, S19CrossSectionalMomentum, S20Supertrend):
     CLASSES[_c.sid] = _c
     VERSION[_c.sid] = _c.version
 ORDER = list(CLASSES)

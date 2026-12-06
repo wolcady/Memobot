@@ -339,7 +339,7 @@ def test_api_view_and_update():
     ctx = SimpleNamespace(risk=SimpleNamespace(trailing=SimpleNamespace(settings=s)), settings=SettingsStore(None),
                           execution=None)
     code, v = TA.view(ctx, 0)
-    assert code == 200 and len(v["strategies"]) == 19 and all(r["effective"]["enabled"] for r in v["strategies"])
+    assert code == 200 and len(v["strategies"]) == 20 and all(r["effective"]["enabled"] for r in v["strategies"])
     assert {a["mode"]: a["available"] for a in v["adapters"]} == {"BINANCE DEMO": True, "Backtest": True, "LIVE": False}
     assert "doğrulanır" in [a for a in v["adapters"] if a["mode"] == "BINANCE DEMO"][0]["detail"]
     assert TA.update(ctx, {"general": {"activation_r": 0}}, 0)[0] == 400
