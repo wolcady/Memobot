@@ -204,6 +204,7 @@ class LiveRunner:
         from memobot.market import MarketService          # chart list (top-100) + chart candles, public REST
         self.market = MarketService(self.rest, root, cfg.symbols)
         self.backtest = None
+        self.optimizer = None
         self.paper_archive = None
         if getattr(cfg, "strategy", None) is not None and cfg.strategy.enabled:
             from strategy_agent.agent import StrategyAgent
@@ -257,6 +258,10 @@ class LiveRunner:
                                                     universe=self.market.universe_set, trailing=self.trailing_settings)
                     if self.coordinator is not None:
                         self.backtest.on_done = lambda: self.coordinator.refresh_scores(now_ms())
+                    # OPT-OTO: Otomatik Backtest / Parametre Optimizasyonu - tamamen katkısal, backtest servisinin
+                    # etrafına sarılır; canlı/demo akışını veya normal Backtest Laboratuvarı'nı etkilemez
+                    from memobot.optimizer_service import OptimizerService
+                    self.optimizer = OptimizerService(self.backtest, root)
                 self.pipeline.orchestrator = self.orchestrator
                 self.pipeline.strategy = self.orchestrator.strategy
                 for sym in cfg.symbols:
@@ -950,6 +955,8 @@ class LiveRunner:
             self.tasks.append(asyncio.create_task(self.scan.run(self.core_ready)))
         if self.s11 is not None:
             self.tasks.append(asyncio.create_task(self.s11.run(self.stop)))
+        if self.optimizer is not None:
+            self.tasks.append(asyncio.create_task(self.optimizer.loop(self.stop)))
         if self.pipeline.news is not None:
             from news_agent.runner import NewsRunner
             self.news_runner = NewsRunner(c, self.pipeline, self._seq, self.stop)

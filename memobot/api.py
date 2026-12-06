@@ -1107,6 +1107,18 @@ async def handle(ctx, method, path, q, body, t):
         if path == "/api/trailing":
             from memobot.trailing_api import view as trailing_view
             return trailing_view(ctx, t)
+        if path == "/api/optimizer/status":
+            from memobot.optimizer_api import status as opt_status
+            return opt_status(ctx, t)
+        if path == "/api/optimizer/list":
+            from memobot.optimizer_api import list_results as opt_list
+            return opt_list(ctx, t)
+        if path == "/api/optimizer/options":
+            from memobot.optimizer_api import options as opt_options
+            return opt_options(ctx, t)
+        if path == "/api/optimizer/result":
+            from memobot.optimizer_api import result as opt_result
+            return opt_result(ctx, q.get("id"), t)
         if path == "/api/trades/decision":
             from memobot.decision import explain as decision_explain
             tid = (q.get("trade_id") or "").strip()
@@ -1165,6 +1177,15 @@ async def handle(ctx, method, path, q, body, t):
         if path == "/api/trailing":
             from memobot.trailing_api import update as trailing_update
             return trailing_update(ctx, body, t)
+        if path == "/api/optimizer/settings":
+            from memobot.optimizer_api import save_settings as opt_save
+            return opt_save(ctx, body, t)
+        if path == "/api/optimizer/start":
+            from memobot.optimizer_api import start as opt_start
+            return opt_start(ctx, body, t)
+        if path == "/api/optimizer/stop":
+            from memobot.optimizer_api import stop as opt_stop
+            return opt_stop(ctx, body, t)
         if path in ("/api/coordinator/policy", "/api/coordinator/refresh-scores"):
             co = ctx.coordinator
             if co is None:
@@ -1196,7 +1217,8 @@ def app_info(ctx, t):
             "orchestrator_mode": getattr(ctx.orchestrator, "mode", None),
             "services": {"market": ctx.market is not None, "backtest": ctx.backtest is not None,
                          "strategy_suite": _suite(ctx) is not None, "news": ctx.news is not None,
-                         "risk": ctx.risk is not None, "execution": ctx.execution is not None},
+                         "risk": ctx.risk is not None, "execution": ctx.execution is not None,
+                         "optimizer": getattr(ctx, "optimizer", None) is not None},
             "paper_archive": {"available": getattr(ctx, "paper_archive", None) is not None,
                               "positions": getattr(getattr(getattr(ctx, "paper_archive", None), "archive", None),
                                                    "positions", 0)},

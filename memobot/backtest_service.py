@@ -953,6 +953,37 @@ class BacktestService:
                                 "Güvenilir sonuç için aynı ayarlarla yeniden çalıştırın.")
         return d
 
+    # ------------------------------------------------------------------ OPT-OTO: Otomatik Backtest / Parametre Optimizasyonu
+    async def load_for_optimizer(self, v):
+        """optimizer.runner için ek, tamamen katkısal (additive) metot: normal backtest işi (start/_run) ile AYNI
+        veri yolunu (yerel depo önce, sonra REST) kullanarak mumları/filtreleri/funding'i yükler - ama iş
+        kuyruğuna (self.job) dokunmaz, sonuç dosyası yazmaz, ilerleme yayınlamaz.  Canlı/demo akışını veya
+        kullanıcının başlattığı normal bir backtest işini ETKİLEMEZ (ayrı bir iş kuyruğu adımı değildir; Optuna
+        denemeleri bu veriyi BİR KEZ yükleyip bellekte tekrar tekrar backtest.engine.run_one çağırmak için kullanır).
+        v: backtest_service.validate_params()'ın döndürdüğü aynı sözlük (p/entries)."""
+        p = v["p"]
+        warm = self._warm_need(v)
+        candles, cov = {}, {}
+        for s in p["symbols"]:
+            cs, c = await self._candles(s, p["start_ms"] - warm * IV, p["end_ms"], p["start_ms"])
+            candles[s], cov[s] = cs, c
+        if not any(c["test_bars"] for c in cov.values()):
+            errs = sorted({e for c in cov.values() for e in c["rest_errors"]})
+            raise RuntimeError("seçilen aralık için hiç doğrulanmış mum yok; Binance REST: "
+                               + ("; ".join(errs[:3]) if errs else "veri dönmedi"))
+        filters, fprob = await self._filters(p["symbols"])
+        if fprob:
+            raise RuntimeError("; ".join(fprob))
+        funding_exec = None
+        if p["include_funding"]:
+            fund, fst = {}, {}
+            for s in p["symbols"]:
+                fund[s], fst[s] = await self._funding(s, p["start_ms"] - 40 * DAY, p["end_ms"])
+            ok = all(x["ok"] for x in fst.values())
+            funding_exec = {s: [{"t": r["t"], "rate": r["rate"], "mark_price": r["mark_price"]} for r in fund[s]]
+                            for s in p["symbols"]} if ok else None
+        return {"candles": candles, "filters": filters, "funding": funding_exec, "coverage": cov, "warmup_bars": warm}
+
     # ------------------------------------------------------------------ data
     def _warm_need(self, v):
         from strategy_agent.suite.agent import SuiteStrategyAgent

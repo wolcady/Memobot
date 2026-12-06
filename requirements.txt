@@ -4,5 +4,8 @@ defusedxml           # haber RSS/XML'ini güvenli ayrıştırmak için (önerili
 pytest               # testler için
 jsonschema           # testler için
 numpy               # isteğe bağlı: yalnızca Strateji 11 model çekirdeği (strategy_agent/leadlag.py) için
+optuna>=3.6         # Otomatik Backtest / Parametre Optimizasyonu (optimizer/): Bayesian (TPE) arama + fANOVA
+                    # parametre önem analizi + yerel SQLite depolama. Kurulu değilse yalnızca optimizer/ ve
+                    # Otomatik Backtest sekmesi çalışmaz; canlı/demo akışı ve normal Backtest Laboratuvarı etkilenmez.
 matplotlib>=3.7     # Telegram karar grafikleri (yoksa bildirim metin olarak gider, hata sayılır ve UI'da görünür)
 # isteğe bağlı (Windows'ta gerekmez, DPAPI kullanılır): pip install cryptography  -> MEMOBOT_SECRET_KEY ile AES-GCM saklama
