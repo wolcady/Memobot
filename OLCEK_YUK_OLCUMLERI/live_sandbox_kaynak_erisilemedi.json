@@ -1,0 +1,76 @@
+{
+ "mode": "live",
+ "data_origin": "Binance USDⓈ-M halka açık piyasa verisi (MAINNET_PUBLIC: https://fapi.binance.com, wss://fstream.binance.com/market, wss://fstream.binance.com/public)",
+ "started_ms": 1795883332493,
+ "duration_s_per_level": 5,
+ "levels": {
+  "10": {
+   "symbols": 10,
+   "measured": false,
+   "status_counts": {
+    "SOURCE_UNAVAILABLE": 10
+   },
+   "reason": "probe failed: proxy_connect"
+  },
+  "25": {
+   "symbols": 25,
+   "measured": false,
+   "status_counts": {
+    "SOURCE_UNAVAILABLE": 25
+   },
+   "reason": "probe failed: proxy_connect"
+  },
+  "50": {
+   "symbols": 50,
+   "measured": false,
+   "status_counts": {
+    "SOURCE_UNAVAILABLE": 50
+   },
+   "reason": "probe failed: proxy_connect"
+  },
+  "75": {
+   "symbols": 75,
+   "measured": false,
+   "status_counts": {
+    "SOURCE_UNAVAILABLE": 75
+   },
+   "reason": "probe failed: proxy_connect"
+  },
+  "100": {
+   "symbols": 100,
+   "measured": false,
+   "status_counts": {
+    "SOURCE_UNAVAILABLE": 100
+   },
+   "reason": "probe failed: proxy_connect"
+  }
+ },
+ "orders_sent": 0,
+ "api_key_used": false,
+ "source_reachable": false,
+ "source_error": {
+  "stage": "proxy_connect",
+  "http_status": null,
+  "proxy_status": 403,
+  "error_class": "PROXY_REFUSED",
+  "binance_code": null,
+  "detail": "OSError: Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)",
+  "attempts": 1,
+  "errors": [
+   {
+    "stage": "proxy_connect",
+    "http_status": null,
+    "proxy_status": 403,
+    "detail": "OSError: Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)",
+    "retry_after_s": null,
+    "retry_after_source": null,
+    "binance_code": null,
+    "binance_msg": null,
+    "used_weight_1m": null,
+    "error_class": "PROXY_REFUSED"
+   }
+  ]
+ },
+ "summary_tr": "KAYNAĞA ERİŞİLEMEDİ: Binance REST'e bağlantı kurulamadı / yanıt alınamadı (aşama proxy_connect, HTTP None, proxy 403). Hiçbir seviye ölçülmedi; sonuç üretilmedi.",
+ "finished_ms": 1795883332748
+}

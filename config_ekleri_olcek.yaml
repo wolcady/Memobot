@@ -1,0 +1,21 @@
+# Piyasa verisinin ortamı (açık yapılandırma, arayüzde etiketli). Emirler yalnızca Binance Demo'ya gider.
+market_data:
+  source_environment: MAINNET_PUBLIC   # fapi.binance.com / fstream.binance.com halka açık veri (anahtarsız)
+  order_environment: BINANCE_DEMO
+  allow_cross_environment: true        # mainnet verisi + demo emir bilinçli seçim; her sembolde gösterilir
+  order_env_info_refresh_s: 3600       # Demo exchangeInfo ile sembol kapsamı kontrolü
+# REST bütçesi ve yeniden deneme (sınırlar exchangeInfo + yanıt başlıklarından; aşağıdakiler ayarlanabilir)
+rest:
+  weight_budget_ratio: 0.5             # exchangeInfo REQUEST_WEIGHT sınırının kullanılan oranı
+  max_concurrent_requests: 8
+  max_retries: 5
+  retry_base_s: 1.0
+  retry_cap_s: 60.0
+  funding_page_limit: 200
+  agg_trade_repair: false              # doldurulan aggTrade hiçbir özellikte kullanılmıyor (boşluk sayılır)
+  verify_spread_s: 20
+  premium_bulk: auto
+ws:
+  proactive_reconnect_jitter_s: 3600
+  connect_stagger_s: 1.0
+  ingest_queue_max: 20000

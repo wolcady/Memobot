@@ -1,0 +1,973 @@
+diff -ruN a/CLAUDE_NOTLAR.md b/CLAUDE_NOTLAR.md
+--- a/CLAUDE_NOTLAR.md	2026-12-05 16:32:37.637916151 +0300
++++ b/CLAUDE_NOTLAR.md	2026-12-05 16:32:37.636379737 +0300
+@@ -1,4 +1,4 @@
+-# CLAUDE_NOTLAR — Memobot çalışma notu (05.12.2026)
++# CLAUDE_NOTLAR — Memobot çalışma notu (05.12.2026, ADIM4 sonrası)
+ 
+ Yeni bir sohbet açıldığında ilk okunacak dosya bu. Botun tamamını okuma: yalnızca o işe gereken dosyaları aç.
+ 
+@@ -35,12 +35,9 @@
+ - **ADIM1:** S17/S19 grupları standart hatta bağlandı (Orkestratör → haber → `RiskManager.reserve_group` → kill-switch → bacaklar). Paralel RiskBook silindi; grup emir testi aynı kontrollerden geçiyor; `multileg_bt.py` ana backtest veri yolunu kullanıyor (+ funding), kendi indirmesi yok. Uç nokta: `/api/backtest/multileg`.
+ - **ADIM2:** T06 sıfır initial risk durumu (`risk_status`), T14 ekonomik filtre (SHADOW, `signal_score.economic_observe`), T16/T17 puan monotonluğu (günlük rapor), T30 hata sınıfları (`lifecycle.error_class`).
+ - **ADIM3:** H01 adaptif rejim (`statlib/core.py AdaptiveRegime`, `H01_MODE="OFF"`), T11 MFE/MAE (`trail_methods.excursions`).
++- **ADIM4:** CUTOFF_IN_FUTURE: `Pipeline.tick` paketleri motor saatiyle iletir; `validate_packet` karar saati = max(now, orkestratör saati); `closed` bayrağı olmayan mum = CANDLE_NOT_CLOSED; S11 dakika kontrolü ölçülmüş borsa offset'iyle (önce Veri Ajanı, sonra Demo; |offset| ≤ 1000 ms), dakika sınırında olmayan T = TIMESTAMP_INCONSISTENT. BINANCE_DEMO: akış yeniden bağlanınca yeni girişler `RECONNECT_RECONCILIATION_PENDING` ile durur, poll döngüsü `reconcile(after_reconnect=True)` çalıştırır (SENDING işleme dokunmaz); `readiness()` durum görünümünde. Giriş korumaları: `guards_sync` (IN_SYNC / CONFIG_ONLY / FILE_UNREADABLE / FILE_CHANGED_EXTERNALLY / RUNTIME_DIFFERS), `base_revision` ile 409 (eski form daha yeni kaydın üzerine yazamaz), kayıt yazıldıktan sonra geri okunur, `reload: true` ile kayıttan yükleme; arayüzde senkron satırı + "Kayıttan yükle". Günlük rapor: `summary.eod_reconciliation` (defter ↔ Binance gün sonu, unrealized toplam kontrolü) ve `cycle_funnel` (signal_id → karar kaydı → adaptör → Cycle ID). Testler: `tests/test_adim4.py`.
+ - Bilinen not: grup testi düğmesi ayrı iş parçacığında Risk Ajanı'na yazıyor (kilitle sınırlı); ana döngüye taşınması bekliyor.
++- Bilinen not: `data/entry_guards.json` 05.12 14:49'da arayüzden `enabled: false`, `daily_stop_limit: 120` olarak kaydedilmiş; `tests/test_opt0031_guards_enforced.py::test_saved_settings_file_is_valid_and_enabled` bu yüzden kalıyor (kod hatası değil, kayıt farkı). Karar kullanıcının.
+ 
+-## Sıradaki iş: ADIM4 (çekirdek hatalar ve senkron)
+-1. `CUTOFF_IN_FUTURE` — `orchestrator/orchestrator.py` `validate_packet` (~satır 737) ve S11 yolu (~satır 1008); `_cutoff_diag` teşhis alanları var. Kalan: clock offset, kapanmamış mum engeli, cache/scheduler senkronu ve `tick()` / S11 yolunu sabitleyen testler.
+-2. `BINANCE_DEMO_NOT_READY` — `execution_agent/demo.py` `demo_gates` (~satır 28) ve giriş (~satır 125); kaynak `binance_link/testnet_exec.py` `entry_blockers` / `base_blockers` (~satır 297). Kalan: başlangıç / yeniden bağlanma hazır olma kontrolü.
+-3. Giriş korumaları senkronu — `risk_agent/guards.py`, `risk_agent/manager.py` (`guards_view`, `guards_post`, `seed_guards`), `data/entry_guards.json`, `ui/index.html` (renderGuards).
+-4. Gün sonu açık pozisyon / unrealized PnL mutabakatı ve Cycle ID bazlı sinyal→dolum funnel — `reports/daily.py`, `binance_link/ledger.py`, `binance_link/lifecycle.py`.
+-
+-Sonra (OPT-004 kalanları): T07 immutable snapshot, T08 gün sonu snapshot, T09/T10 koruma gecikmesi ve güvenliği, T12/T13 maliyet dahil başabaş ve kâr koruma metrikleri, T15 rejim bağlantısı, T18–T25 strateji bazlı opsiyonel filtreler (S01, S02, S04, S05, S06, S07, S10, S11; hepsi OFF), T26–T29 teşhis / cohort / funnel / maliyet raporu, T31 arayüz, T32 backtest entegrasyonu, T33–T34 testler ve final rapor. Ayrıntı: `OPT004_TASKS.md`.
++## Sıradaki iş
++OPT-004 kalanları: T07 immutable snapshot, T08 gün sonu snapshot, T09/T10 koruma gecikmesi ve güvenliği, T12/T13 maliyet dahil başabaş ve kâr koruma metrikleri, T15 rejim bağlantısı, T18–T25 strateji bazlı opsiyonel filtreler (S01, S02, S04, S05, S06, S07, S10, S11; hepsi OFF), T26–T29 teşhis / cohort / funnel / maliyet raporu, T31 arayüz, T32 backtest entegrasyonu, T33–T34 testler ve final rapor. Ayrıntı: `OPT004_TASKS.md`.
+diff -ruN a/binance_link/testnet_exec.py b/binance_link/testnet_exec.py
+--- a/binance_link/testnet_exec.py	2026-12-05 16:32:37.663838848 +0300
++++ b/binance_link/testnet_exec.py	2026-12-05 16:32:37.662208568 +0300
+@@ -284,16 +284,55 @@
+             b.append("URL_NOT_VERIFIED")
+         return b
+ 
++    def stream_connected_ms(self):
++        """When the read-only account stream last reached LIVE_SYNC (None: not connected / never)."""
++        sy = self.link.sync.get("TESTNET") or {}
++        if sy.get("state") != "LIVE_SYNC":
++            return None
++        v = (sy.get("stream") or {}).get("connected_ms")
++        return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
++
++    def reconnect_pending(self) -> bool:
++        """ADIM4: after the account stream (re)connected, positions / fills of the gap are not known until a
++        reconciliation has run AFTER that connection.  Primary mode only; the first start-up keeps its own code."""
++        if not self.primary or self.reconciled_ms is None:
++            return False
++        c = self.stream_connected_ms()
++        return c is not None and self.reconciled_ms < c
++
+     def entry_blockers(self) -> list[str]:
+         b = self.base_blockers()
+         if self.primary:
+             if self.reconciled_ms is None:
+                 b.append("EXCHANGE_RECONCILIATION_PENDING")
++            elif self.reconnect_pending():
++                b.append("RECONNECT_RECONCILIATION_PENDING")
+             b += [f"UNKNOWN_EXCHANGE_POSITION:{s}" for s in sorted(self.unknown_positions)]
+             b += [f"UNPROTECTED_POSITION:{t['symbol']}" for t in self.trades.values()
+                   if t["state"] in ("OPEN", "CLOSING") and not _protected(t)]
++        self._note_readiness(b)
+         return b
+ 
++    def _note_readiness(self, bl):
++        """READY <-> NOT_READY transitions (codes only, detail after ':' dropped) - kept in memory for the status view,
++        one entry per change, never per call."""
++        codes = tuple(sorted({str(x).split(":", 1)[0] for x in bl}))
++        if getattr(self, "_ready_codes", None) == codes:
++            return
++        self._ready_codes = codes
++        ev = getattr(self, "readiness_events", None)
++        if ev is None:
++            ev = self.readiness_events = deque(maxlen=50)
++        ev.append({"at_ms": now_ms(), "state": "NOT_READY" if codes else "READY", "codes": list(codes)})
++
++    def readiness(self) -> dict:
++        """Start-up / reconnect readiness for new entries (BINANCE_DEMO_NOT_READY explained).  Read-only."""
++        bl = self.entry_blockers() if self.primary else self.base_blockers()
++        return {"ready": not bl, "blockers": bl, "primary": self.primary, "reconciled_ms": self.reconciled_ms,
++                "stream_connected_ms": self.stream_connected_ms(), "reconnect_pending": self.reconnect_pending(),
++                "clock_offset_ms": getattr(self, "last_clock_offset_ms", None),
++                "events": list(getattr(self, "readiness_events", None) or [])[-10:]}
++
+     def base_blockers(self) -> list[str]:
+         b = []
+         if self.link.environment != "TESTNET":
+@@ -427,10 +466,13 @@
+             except asyncio.TimeoutError:
+                 pass
+             self.wake.clear()
+-            if self.primary and not self.manage_blockers() and (self.reconciled_ms is None or busy):
++            if self.primary and not self.manage_blockers() and (self.reconciled_ms is None or busy or
++                                                                  self.reconnect_pending()):
+                 try:
+                     if self.reconciled_ms is None:
+                         await asyncio.to_thread(self.reconcile)
++                    elif self.reconnect_pending():                  # ADIM4: stream reconnected -> reconcile again
++                        await asyncio.to_thread(self.reconcile, True)
+                 except Exception as e:                             # noqa: BLE001
+                     self._log("RECONCILE_ERROR", f"{type(e).__name__}: {str(e)[:200]}")
+             if self.maintenance_due():
+@@ -1429,13 +1471,17 @@
+         return True
+ 
+     @_serialized
+-    def reconcile(self):
++    def reconcile(self, after_reconnect=False):
+         """After a restart: Binance positions / protective orders vs the app records.  Nothing is invented: an
+-        unknown Binance position is shown (new entries stop); a trade left SENDING is resolved by its client id."""
++        unknown Binance position is shown (new entries stop); a trade left SENDING is resolved by its client id.
++        after_reconnect (ADIM4): the process kept running, the worker may be sending an entry right now - a SENDING
++        trade belongs to the worker and is neither queried nor resolved here; its symbol counts as known."""
+         cl = self.client()
+         allp = self._positions_all(cl)
+         notes = []
+         for tr in list(self.trades.values()):
++            if after_reconnect:
++                break
+             if tr["state"] == "SENDING" and tr.get("entry_client_id"):
+                 try:
+                     o = cl.get("/fapi/v1/order", {"symbol": tr["symbol"], "origClientOrderId": tr["entry_client_id"]},
+@@ -1451,7 +1497,8 @@
+                     else:
+                         notes.append(f"{tr['symbol']}: giriş durumu okunamadı ({e})")
+                         raise
+-        mine = {t["symbol"] for t in self.trades.values() if t["state"] in ("OPEN", "CLOSING")}
++        mine = {t["symbol"] for t in self.trades.values()
++                if t["state"] in (("OPEN", "CLOSING", "SENDING") if after_reconnect else ("OPEN", "CLOSING"))}
+         self.unknown_positions = {s: r["amount"] for s, r in allp.items() if abs(r["amount"]) > 0 and s not in mine}
+         for s, a in self.unknown_positions.items():
+             notes.append(f"{s}: Binance Demo'da uygulamanın bilmediği pozisyon ({a}); yeni girişler durdu")
+@@ -1873,6 +1920,7 @@
+                 "marks": dict(self.marks), "unknown_positions": dict(self.unknown_positions),
+                 "commission_rates": self.fees.view(),
+                 "reconciled_ms": self.reconciled_ms, "reconcile_notes": list(self.reconcile_notes)[-10:],
++                "readiness": self.readiness() if self.primary else None,
+                 "label": "BINANCE DEMO — gerçek bakiye veya gerçek para değildir. Tek emir yürütme modu (PAPER kapalı).",
+                 "decision_source": "Koordinatör + Risk Ajanı onayı; Risk emirden hemen önce yeniden denetler."}
+ 
+diff -ruN a/data_agent/pipeline.py b/data_agent/pipeline.py
+--- a/data_agent/pipeline.py	2026-12-05 16:32:37.645734337 +0300
++++ b/data_agent/pipeline.py	2026-12-05 16:32:37.644136512 +0300
+@@ -134,7 +134,11 @@
+         pkts = orch.data_tick(self.engine.tick, now_ms) if orch else self.engine.tick(now_ms)
+         self._persist(pkts, now_ms)
+         ctx = self._news_contexts(pkts)
+-        return pre + pkts + ctx + self._strategy(pkts, ctx, now_ms) + self._exec("after", now_ms)
++        # ADIM4: the same A2 rule on the timer path - a record already moved the engine clock past this tick's time,
++        # so packets frozen by engine.tick() carry the ENGINE time as cutoff; the agents get that time, not the older
++        # tick time (else every such bar was CUTOFF_IN_FUTURE).  Never later than the engine clock; the check stays.
++        t_pk = max(now_ms, int(getattr(self.engine, "now_ms", 0) or 0)) if pkts else now_ms
++        return pre + pkts + ctx + self._strategy(pkts, ctx, t_pk) + self._exec("after", t_pk)
+ 
+     def _exec(self, hook, t, light=False) -> list[dict]:
+         if self.orchestrator is not None:
+diff -ruN a/orchestrator/orchestrator.py b/orchestrator/orchestrator.py
+--- a/orchestrator/orchestrator.py	2026-12-05 16:32:37.655612703 +0300
++++ b/orchestrator/orchestrator.py	2026-12-05 16:32:37.653703422 +0300
+@@ -716,16 +716,38 @@
+                 "data_status": (q.get("data_status") or {}).get("code")}
+ 
+     clock_offset_fn = None              # set by main: Binance server time - local clock (ms), or None when unknown
++    MAX_CLOCK_SKEW_MS = 1000            # ADIM4: same bound as data_agent clock.max_skew_ms (config default)
++
++    def _clock_offset(self):
++        """(offset_ms, source) - exchange minus local clock.  The Data Agent's own measured offset first (the same
++        engine that froze the cutoff), then the demo adapter's last sync_time; (None, None) when neither was measured.
++        Never estimated."""
++        eng = getattr(self, "engine_ref", None)
++        if eng is not None and getattr(eng, "clock_synced", False):
++            off = getattr(eng, "clock_offset_ms", None)
++            if isinstance(off, (int, float)) and not isinstance(off, bool):
++                return int(off), "data_agent"
++        fn = getattr(self, "clock_offset_fn", None)
++        try:
++            off = fn() if fn is not None else None
++        except Exception:                                        # noqa: BLE001 - diagnostic only
++            off = None
++        if isinstance(off, (int, float)) and not isinstance(off, bool):
++            return int(off), "binance_demo"
++        return None, None
++
++    def _decision_clock(self, now) -> int:
++        """ADIM4: the orchestrator's own monotonic clock - a run taken from the deferred queue (symbol busy) or a
++        packet handed over with an older receive time is judged on the latest time the orchestrator has seen, never
++        on an earlier one (cache / scheduler sync).  Never later than a time actually seen."""
++        return max(int(now), int(getattr(self, "now", 0) or 0))
+ 
+     def _cutoff_diag(self, sym, timeframe, cut, candle_ms, now, source) -> dict:
+         """OPT-003 A2: every CUTOFF_IN_FUTURE carries the clocks it was judged on (no field is estimated)."""
+         import time as _t
+         local = int(_t.time() * 1000)
+-        try:
+-            off = self.clock_offset_fn() if self.clock_offset_fn is not None else None
+-        except Exception:                                        # noqa: BLE001 - diagnostic only
+-            off = None
+-        return {"symbol": sym, "strategy_id": None, "strategy_note": "veri adımı: stratejiler henüz çalışmadı",
++        off, osrc = self._clock_offset()
++        return {"clock_offset_source": osrc, "symbol": sym, "strategy_id": None, "strategy_note": "veri adımı: stratejiler henüz çalışmadı",
+                 "timeframe": timeframe, "expected_cutoff": cut, "expected_cutoff_utc": DC.iso(cut) if cut else None,
+                 "actual_candle_timestamp": candle_ms, "decision_clock_ms": now, "ahead_ms": (cut - now) if cut else None,
+                 "local_system_time": local, "clock_offset_ms": off,
+@@ -739,7 +761,7 @@
+         c = p.get("candle")
+         q = p.get("quality") or {}
+         bo, cut, av = p.get("bar_open_time_ms"), p.get("decision_cutoff_at_ms"), p.get("available_at_ms")
+-        if not c or c.get("closed") is False:
++        if not c or c.get("closed") is not True:            # ADIM4: a missing 'closed' flag is NOT a closed candle
+             r.append("CANDLE_NOT_CLOSED")
+         if q.get("state") not in DATA_OK:
+             r.append(f"DATA_{q.get('state') or 'UNKNOWN'}")
+@@ -750,7 +772,7 @@
+                 r.append("TIMESTAMP_INCONSISTENT")
+             if cut < bo + IV or av < bo + IV:
+                 r.append("TIMESTAMP_INCONSISTENT")
+-            if cut > now:
++            if cut > self._decision_clock(now):
+                 r.append("CUTOFF_IN_FUTURE")
+         return sorted(set(r))
+ 
+@@ -972,6 +994,19 @@
+         out += self._risk_update(now)
+         return out + self._drain(now)
+ 
++    def _s11_clock(self, now):
++        """(clock_ms, basis) for the S11 minute check: exchange time = local + measured offset when |offset| is within
++        MAX_CLOCK_SKEW_MS; otherwise the local decision clock alone (never ahead of it by a guess)."""
++        loc = self._decision_clock(now)
++        if self.mode == "BACKTEST":
++            return loc, "backtest_clock"
++        off, src = self._clock_offset()
++        if off is None:
++            return loc, "local_clock (offset ölçülmedi)"
++        if abs(off) > self.MAX_CLOCK_SKEW_MS:
++            return loc, f"local_clock (offset {off} ms > {self.MAX_CLOCK_SKEW_MS} ms sınırı)"
++        return loc + max(0, off), f"exchange_clock ({src} offset {off} ms)"
++
+     def _run_s11(self, sym, it, dec, ctx, now) -> list[dict]:
+         from strategy_agent.leadlag import MIN
+         T = dec["decision_ms"]
+@@ -1006,7 +1041,14 @@
+         # 1-2 data: the 1m bar at T exists (universe check) + the symbol's live data quality for execution
+         qstate = "READY" if self.mode == "BACKTEST" else S.get("data_quality")
+         vreasons = [] if qstate in DATA_OK else [f"DATA_{qstate or 'UNKNOWN'}"]
+-        if T > now:
++        # ADIM4: T is an EXCHANGE minute boundary (the 1m bar closing at T); `now` is the local clock.  With the local
++        # clock a little behind Binance, T looked 'in the future' for a few ms.  Judged on the exchange clock when the
++        # offset was measured and is within the skew bound; a minute bar that has not closed on the exchange clock,
++        # an unmeasured or too large offset keep the old check (fail closed).
++        clk, clock_basis = self._s11_clock(now)
++        if T % 60_000:
++            vreasons.append("TIMESTAMP_INCONSISTENT")
++        if T > clk:
+             vreasons.append("CUTOFF_IN_FUTURE")
+         run["data"] = {"snapshot_id": f"s11:{sym}:{T}", "data_mode": "S11_MINUTE_FEED" if self.mode != "BACKTEST"
+                        else "BACKTEST_HISTORICAL_1M", "quality_state": qstate, "quality_reasons": S.get("data_reasons"),
+@@ -1015,7 +1057,8 @@
+                        "quality_observed_ms": S.get("data_quality_seen_ms"),
+                        "quality_age_at_decision_ms": (now - S["data_quality_seen_ms"]) if S.get("data_quality_seen_ms") else None,
+                        "minute_bar_close_ms": T, "last_closed_candle_open_ms": T - 60_000,
+-                       "available_at_ms": it.get("available_ms", T), "validation_reasons": vreasons}
++                       "available_at_ms": it.get("available_ms", T), "validation_reasons": vreasons,
++                       "decision_clock_basis": clock_basis}
+         if "CUTOFF_IN_FUTURE" in vreasons:
+             run["data"]["cutoff_diagnostic"] = {**self._cutoff_diag(sym, "1m", T, T - 60_000, now, "S11 1m akışı"),
+                                                 "strategy_id": "S11", "strategy_note": None}
+diff -ruN a/reports/daily.py b/reports/daily.py
+--- a/reports/daily.py	2026-12-05 16:32:37.686097506 +0300
++++ b/reports/daily.py	2026-12-05 16:32:37.684687533 +0300
+@@ -482,6 +482,153 @@
+     return {"days": days, "enabled_now": bool(settings["enabled"]), "excluded_incomplete": incomplete, **w}
+ 
+ 
++EOD_MAX_AGE_MS = 15 * 60_000        # a positionRisk reading older than this at day end is reported as STALE
++
++
++def eod_reconciliation(open_end, eod, to_ms) -> dict:
++    """ADIM4: open positions at the end of the day - the trade ledger (cycles open at 24:00) against the stored Binance
++    Demo end-of-day reading (positionRisk), key = (symbol, direction).  Unrealized PnL: the per-position values must
++    add up to the stored total.  Missing data is UNRATED with a reason; nothing is counted as zero or reconstructed."""
++    ledger = Counter((c.get("symbol"), c.get("direction")) for c in open_end)
++    origin = {(c.get("symbol"), c.get("direction")): c.get("origin") for c in open_end}
++    cyc = defaultdict(list)
++    for c in open_end:
++        cyc[(c.get("symbol"), c.get("direction"))].append(c.get("cycle_id"))
++    out = {"status": "UNRATED", "reasons": [], "ledger_open": sum(ledger.values()), "exchange_open": None,
++           "matched": [], "ledger_only": [], "exchange_only": [], "unrealized_total_usdt": None,
++           "unrealized_sum_usdt": None, "unrealized_identity_difference_usdt": None,
++           "unrealized_bot_usdt": None, "unrealized_manual_usdt": None, "reading_ms": None, "reading_age_ms": None}
++    if eod is None:
++        out["reasons"].append("EOD_READING_MISSING")
++        return out
++    pms = eod.get("positions_ms")
++    if pms is None:
++        out["reasons"].append("POSITIONS_NOT_READ")
++        if eod.get("positions_error"):
++            out["reasons"].append(f"POSITIONS_ERROR:{str(eod['positions_error'])[:80]}")
++        return out
++    pos = [p for p in (eod.get("positions") or []) if hasattr(p, "get")]
++    out["reading_ms"], out["reading_age_ms"] = pms, to_ms - pms
++    out["exchange_open"] = len(pos)
++    ex = defaultdict(list)
++    for p in pos:
++        ex[(p.get("symbol"), p.get("direction"))].append(p)
++    for k in sorted(set(ledger) | set(ex), key=lambda x: (str(x[0]), str(x[1]))):
++        row = {"symbol": k[0], "direction": k[1], "cycle_ids": cyc.get(k, []), "origin": origin.get(k),
++               "ledger_count": ledger.get(k, 0), "exchange_count": len(ex.get(k, [])),
++               "amount": sum(float(p.get("amount") or 0) for p in ex.get(k, [])) if ex.get(k) else None,
++               "unrealized_pnl_usdt": (sum(p["unrealized_pnl"] for p in ex[k])
++                                       if ex.get(k) and all(p.get("unrealized_pnl") is not None for p in ex[k]) else None)}
++        if k in ledger and k in ex:
++            out["matched"].append(row)
++        elif k in ledger:
++            out["ledger_only"].append(row)
++        else:
++            out["exchange_only"].append(row)
++    vals = [p.get("unrealized_pnl") for p in pos]
++    tot = eod.get("unrealized_pnl_usdt")
++    out["unrealized_total_usdt"] = tot
++    if all(v is not None for v in vals):
++        out["unrealized_sum_usdt"] = sum(vals)
++        if tot is not None:
++            out["unrealized_identity_difference_usdt"] = round(tot - out["unrealized_sum_usdt"], 8)
++        bot = [r["unrealized_pnl_usdt"] for r in out["matched"] if r["origin"] == "BOT"]
++        man = [r["unrealized_pnl_usdt"] for r in out["matched"] if r["origin"] != "BOT"] + \
++              [r["unrealized_pnl_usdt"] for r in out["exchange_only"]]
++        out["unrealized_bot_usdt"] = sum(bot) if all(v is not None for v in bot) else None
++        out["unrealized_manual_usdt"] = sum(man) if all(v is not None for v in man) else None
++    else:
++        out["reasons"].append("UNREALIZED_VALUE_MISSING")
++    if out["reading_age_ms"] is not None and out["reading_age_ms"] > EOD_MAX_AGE_MS:
++        out["reasons"].append("EOD_READING_STALE")
++    if out["ledger_only"]:
++        out["reasons"].append("LEDGER_OPEN_NOT_ON_EXCHANGE")
++    if out["exchange_only"]:
++        out["reasons"].append("EXCHANGE_OPEN_NOT_IN_LEDGER")
++    if out["unrealized_identity_difference_usdt"] not in (None, 0, 0.0) and abs(out["unrealized_identity_difference_usdt"]) > 1e-6:
++        out["reasons"].append("UNREALIZED_SUM_MISMATCH")
++    if "UNREALIZED_VALUE_MISSING" in out["reasons"] or "EOD_READING_STALE" in out["reasons"]:
++        out["status"] = "UNRATED" if not (out["ledger_only"] or out["exchange_only"]) else "MISMATCH"
++    else:
++        out["status"] = "MISMATCH" if out["reasons"] else "OK"
++    return out
++
++
++def _snap_sid(sn):
++    return ((sn.get("ids") or {}).get("signal_id") or sn.get("ref_id")) if hasattr(sn, "get") else None
++
++
++def cycle_funnel(runs, snaps, snaps_lookup, trades, cycles, from_ms, to_ms, limit=200) -> dict:
++    """ADIM4: signal -> risk approved -> order submitted (decision snapshot) -> Binance Demo adapter -> fill
++    (ledger Cycle ID) -> closed, joined by signal_id per entry.  Counts come from the records only; an entry whose
++    record is missing is listed as an orphan, never filled in."""
++    from binance_link.lifecycle import classify, records
++    rc = Counter()
++    for r in runs or []:
++        for k in ("raw_candidates", "risk_approved", "orders_simulated"):
++            rc[k] += int(((r.get("counts") or {}).get(k)) or 0)
++    tr_by_sid = {}
++    for tr in records(trades):
++        if tr.get("signal_id"):
++            tr_by_sid[tr["signal_id"]] = tr
++    cy_by_sid = {}
++    for c in cycles or []:
++        if c.get("origin") == "BOT" and c.get("signal_id") and c.get("status") != "SUPERSEDED":
++            cy_by_sid.setdefault(c["signal_id"], c)
++    rows, lost, st = [], Counter(), Counter()
++    seen = set()
++    for sn in snaps or []:
++        sid = _snap_sid(sn)
++        if not sid or sid in seen:
++            continue
++        seen.add(sid)
++        st["order_submitted"] += 1
++        dec = sn.get("decision") or {}
++        tr = tr_by_sid.get(sid)
++        cls = classify(tr) if tr is not None else None
++        cy = cy_by_sid.get(sid)
++        if tr is not None:
++            st["adapter_recorded"] += 1
++        if cls in ("FILLED", "PARTIALLY_FILLED"):
++            st["exchange_filled"] += 1
++        if cy is not None:
++            st["cycle_opened"] += 1
++            if cy.get("status") == "CLOSED":
++                st["cycle_closed"] += 1
++        if tr is None:
++            at = "ADAPTER_RECORD_MISSING"
++        elif cls not in ("FILLED", "PARTIALLY_FILLED"):
++            at = f"NOT_FILLED:{cls}"
++        elif cy is None:
++            at = "FILLED_WITHOUT_CYCLE"
++        elif cy.get("status") == "CLOSED":
++            at = None
++        else:
++            at = "OPEN"
++        if at and at != "OPEN":
++            lost[at.split(":")[0] if at.startswith("NOT_FILLED") else at] += 1
++        if len(rows) < limit:
++            rows.append({"signal_id": sid, "symbol": dec.get("symbol") or sn.get("symbol"),
++                         "strategy_id": dec.get("strategy_id"), "decided_ms": sn.get("at_ms"),
++                         "adapter_state": cls, "trade_id": (tr or {}).get("trade_id"),
++                         "cycle_id": (cy or {}).get("cycle_id"), "cycle_status": (cy or {}).get("status"),
++                         "stopped_at": at})
++    known = set(seen) | {_snap_sid(x) for x in (snaps_lookup or [])}
++    orphan_cycles = [{"cycle_id": c.get("cycle_id"), "symbol": c.get("symbol"), "signal_id": c.get("signal_id"),
++                      "opened_ms": c.get("opened_ms")} for c in cycles or []
++                     if c.get("origin") == "BOT" and c.get("status") != "SUPERSEDED" and
++                     c.get("opened_ms") is not None and from_ms <= c["opened_ms"] < to_ms and
++                     (not c.get("signal_id") or c.get("signal_id") not in known)]
++    return {"stages": {"signals": rc["raw_candidates"], "risk_approved": rc["risk_approved"],
++                       "orders_in_runs": rc["orders_simulated"], "order_submitted": st["order_submitted"],
++                       "adapter_recorded": st["adapter_recorded"], "exchange_filled": st["exchange_filled"],
++                       "cycle_opened": st["cycle_opened"], "cycle_closed": st["cycle_closed"]},
++            "stopped_at": dict(lost), "rows": rows, "rows_truncated": max(0, len(seen) - len(rows)),
++            "orphan_cycles": orphan_cycles[:50], "orphan_cycles_n": len(orphan_cycles),
++            "runs_available": runs is not None, "snapshots_available": snaps is not None,
++            "note": "bağlantı anahtarı signal_id: karar anlık görüntüsü → Demo adaptör kaydı → defter Cycle ID"}
++
++
+ def build(ctx, d: date, now_ms: int, perf_fn=None, eod=None) -> tuple[dict, str, dict, dict]:
+     from_ms, to_ms = day_bounds(d)
+     z_label = tz()[1]
+@@ -595,12 +742,14 @@
+                         "bot_metrics": perf_metrics([c for c in closed if c.get("origin") == "BOT"]),
+                         "manual_metrics": perf_metrics([c for c in closed if c.get("origin") != "BOT"]),
+                         "realized": fin, "unrealized_now": unreal,
++                        "eod_reconciliation": eod_reconciliation(open_end, eod, to_ms),
+                         "close_sources": dict(Counter(r["close_source"] or "UNKNOWN" for r in closed_rows))},
+             "strategies": strategies_out, "manual_trades": [r for r in closed_rows if r["origin"] != "BOT"],
+             "new_strategy_ideas": ideas,
+             "entry_guards_whatif": guards_whatif(ctx, cycles, trades, to_ms),
+             "protection": _protection(trades, from_ms, to_ms),
+             "order_lifecycle": _lifecycle(trades, from_ms, to_ms),
++            "cycle_funnel": _funnel(runs, snaps, snaps30, trades, cycles, from_ms, to_ms),
+             "score_monotonicity": score_monotonicity([c for c in cycles
+                                                       if (c.get("closed_ms") or 0) >= to_ms - 30 * DAY_MS]),
+             "software": _software(),
+@@ -663,7 +812,9 @@
+                                    if s["unrealized_now"] else "N/A (kayıt yok)"), "",
+          "Kapanış kaynakları: " + (", ".join(f"{CLOSE_TR.get(k, k)} {v}" for k, v in s["close_sources"].items()) or "—"), "",
+          f"> {b['bias_note']}", ""] + _guards_lines(b.get("entry_guards_whatif")) + \
+-        _protection_lines(b.get("protection")) + _lifecycle_lines(b.get("order_lifecycle")) + _mono_lines(b.get("score_monotonicity")) + [
++        _eod_lines(s.get("eod_reconciliation")) + \
++        _protection_lines(b.get("protection")) + _lifecycle_lines(b.get("order_lifecycle")) + \
++        _funnel_lines(b.get("cycle_funnel")) + _mono_lines(b.get("score_monotonicity")) + [
+          "## 2. Strateji bazında analiz", ""]
+     for st in b["strategies"]:
+         dd, p = st["day"], st["card_primary"] or {}
+@@ -743,6 +894,48 @@
+         return {"error": f"{type(e).__name__}: {e}"[:200]}
+ 
+ 
++def _funnel(runs, snaps, snaps30, trades, cycles, from_ms, to_ms) -> dict:
++    try:
++        return cycle_funnel(runs, snaps, snaps30, trades, cycles, from_ms, to_ms)
++    except Exception as e:                                       # noqa: BLE001 - a report section never stops the report
++        return {"error": f"{type(e).__name__}: {e}"[:200]}
++
++
++def _eod_lines(r) -> list:
++    if not r:
++        return []
++    L = [f"Gün sonu açık pozisyon mutabakatı: **{r['status']}**" +
++         (f" ({', '.join(r['reasons'])})" if r.get("reasons") else ""),
++         f"Defter: {r['ledger_open']} açık · Binance Demo: {r['exchange_open'] if r['exchange_open'] is not None else 'N/A'}"
++         f" · eşleşen {len(r['matched'])} · yalnız defterde {len(r['ledger_only'])} · yalnız Binance'te {len(r['exchange_only'])}"
++         + (f" · okuma {fmt_ts(r['reading_ms'])}" if r.get("reading_ms") else ""),
++         "Gerçekleşmemiş PnL: toplam " + _n(r["unrealized_total_usdt"]) + " · pozisyon toplamı " + _n(r["unrealized_sum_usdt"]) +
++         " · fark " + _n(r["unrealized_identity_difference_usdt"], 6) + " · bot " + _n(r["unrealized_bot_usdt"]) +
++         " · manuel/bilinmeyen " + _n(r["unrealized_manual_usdt"]) + " USDT"]
++    for lab, k in (("Yalnız defterde", "ledger_only"), ("Yalnız Binance'te", "exchange_only")):
++        if r.get(k):
++            L.append(f"{lab}: " + "; ".join(f"{x['symbol']} {x['direction']} ({', '.join(x['cycle_ids']) or '—'})"
++                                            for x in r[k][:10]))
++    return L + [""]
++
++
++def _funnel_lines(f) -> list:
++    if not f:
++        return []
++    if f.get("error"):
++        return ["## Sinyal → dolum hunisi (Cycle ID)", "", f"Hesaplanamadı: {f['error']}", ""]
++    s = f["stages"]
++    L = ["## Sinyal → dolum hunisi (Cycle ID)", "",
++         _tbl(["Sinyal", "Risk onayı", "Emir (karar kaydı)", "Adaptör kaydı", "Binance dolum", "Cycle açıldı", "Cycle kapandı"],
++              [[s["signals"], s["risk_approved"], s["order_submitted"], s["adapter_recorded"], s["exchange_filled"],
++                s["cycle_opened"], s["cycle_closed"]]]),
++         "Kaybolduğu adım: " + (", ".join(f"{k} ×{v}" for k, v in sorted(f["stopped_at"].items())) or "yok"),
++         f"Karar kaydı bulunmayan bot Cycle'ları: {f['orphan_cycles_n']}" +
++         (" — " + ", ".join(f"{x['symbol']} {x['cycle_id']}" for x in f["orphan_cycles"][:8]) if f["orphan_cycles_n"] else ""),
++         f"_{f['note']}_", ""]
++    return L
++
++
+ def _lifecycle(trades, from_ms, to_ms) -> dict:
+     """OPT-003 A4: ORDER_SUBMITTED is not an opened trade - adapter states per strategy."""
+     try:
+diff -ruN a/risk_agent/guards.py b/risk_agent/guards.py
+--- a/risk_agent/guards.py	2026-12-05 16:32:37.671634774 +0300
++++ b/risk_agent/guards.py	2026-12-05 16:32:37.669951744 +0300
+@@ -100,6 +100,26 @@
+         return None, f"{type(e).__name__}: {e}"[:200]
+ 
+ 
++def file_mtime_ns(path):
++    """Modification time of the settings file (None: no file).  Used to tell an outside edit from our own save."""
++    import os
++    try:
++        return os.stat(path).st_mtime_ns if path else None
++    except OSError:
++        return None
++
++
++def file_meta(path) -> dict:
++    """{'updated_at_ms', 'by'} recorded in the settings file ({} when missing / unreadable)."""
++    import json
++    try:
++        with open(path, encoding="utf-8") as fh:
++            d = json.load(fh)
++        return {"updated_at_ms": d.get("updated_at_ms"), "by": d.get("by")} if isinstance(d, dict) else {}
++    except (OSError, ValueError, TypeError):
++        return {}
++
++
+ def validate(d) -> list[str]:
+     err = []
+     s = d if isinstance(d, dict) else {}
+diff -ruN a/risk_agent/manager.py b/risk_agent/manager.py
+--- a/risk_agent/manager.py	2026-12-05 16:32:37.678807363 +0300
++++ b/risk_agent/manager.py	2026-12-05 16:32:37.677370054 +0300
+@@ -72,12 +72,15 @@
+         import os as _os
+         self.guards_path = _os.path.join(_os.path.dirname(limits_path), "entry_guards.json") if limits_path else None
+         gs = _G.settings_from(getattr(cfg, "entry_guards", None))
++        self._guards_cfg = dict(gs)                  # config.yaml part (what a missing file falls back to)
+         self.guards_info = {"source": "config.yaml", "updated_at_ms": None, "by": None, "load_error": None}
+         fs, ferr = _G.read_file(self.guards_path)
+         if fs is not None:
+             gs.update(fs)
+             self.guards_info["source"] = "data/entry_guards.json (Risk sayfası)"
++            self.guards_info.update(_G.file_meta(self.guards_path))
+         self.guards_info["load_error"] = ferr
++        self.guards_info["file_mtime_ns"] = _G.file_mtime_ns(self.guards_path)
+         self.guards = EntryGuards(gs, getattr(self.r, "day_timezone", "Europe/Istanbul"))
+         # common trailing stop policy (same in every mode; only the stop adapter differs) - kept outside
+         # cfg.risk so the Risk Manager's config hash / run id is unchanged
+@@ -1258,9 +1261,35 @@
+     # -------------------------------------------------------------- view
+     def guards_view(self, t) -> dict:
+         from .guards import LABEL_ALL
+-        return {**self.guards.view(t), "labels": LABEL_ALL, "info": dict(self.guards_info),
++        info = {k: v for k, v in self.guards_info.items() if k != "file_mtime_ns"}
++        return {**self.guards.view(t), "labels": LABEL_ALL, "info": info, "sync": self.guards_sync(t),
++                "revision": self.guards_info.get("updated_at_ms"),
+                 "note": "yalnızca YENİ girişi durdurur; stop, çıkış, açık pozisyon ve kill-switch etkilenmez"}
+ 
++    def guards_sync(self, t=None) -> dict:
++        """ADIM4: saved record (data/entry_guards.json) vs the settings the Risk Manager enforces right now.
++        IN_SYNC / CONFIG_ONLY (no file: config.yaml) / FILE_UNREADABLE / FILE_CHANGED_EXTERNALLY / RUNTIME_DIFFERS.
++        Read-only: nothing is applied from here (the operator reloads or saves on the Risk page)."""
++        from . import guards as G
++        run = dict(self.guards.s)
++        if not self.guards_path:
++            return {"state": "CONFIG_ONLY", "in_sync": True, "diff": [], "note": "ayar dosyası yolu yok (config.yaml)"}
++        mt = G.file_mtime_ns(self.guards_path)
++        if mt is None:
++            want, state = dict(self._guards_cfg), "CONFIG_ONLY"
++        else:
++            fs, ferr = G.read_file(self.guards_path)
++            if fs is None:
++                return {"state": "FILE_UNREADABLE", "in_sync": False, "diff": [], "error": ferr,
++                        "note": "kayıt okunamadı: çalışan ayarlar son geçerli ayarlardır"}
++            want = {**self._guards_cfg, **fs}
++            state = "IN_SYNC"
++        diff = [{"key": k, "runtime": run.get(k), "saved": want.get(k)} for k in G.DEFAULTS if run.get(k) != want.get(k)]
++        if diff:
++            state = "FILE_CHANGED_EXTERNALLY" if mt != self.guards_info.get("file_mtime_ns") else "RUNTIME_DIFFERS"
++        return {"state": state, "in_sync": not diff, "diff": diff,
++                "saved_updated_at_ms": G.file_meta(self.guards_path).get("updated_at_ms") if mt is not None else None}
++
+     def guards_post(self, body, t, by=None) -> tuple[int, dict, list[dict]]:
+         """Risk sayfası → Giriş korumaları: validated, written to data/entry_guards.json FIRST, then applied.
+         Affects new entries only; nothing else changes."""
+@@ -1269,6 +1298,13 @@
+         from . import guards as G
+         if not isinstance(body, dict) or body.get("confirm") is not True:
+             return 400, {"error": "confirm: true gerekli"}, []
++        if body.get("reload") is True:
++            return self._guards_reload(t, by)
++        # ADIM4: lost-update guard - a form opened on another device (phone / laptop) cannot silently overwrite a newer
++        # save; old clients that send no revision keep working
++        if "base_revision" in body and body.get("base_revision") != self.guards_info.get("updated_at_ms"):
++            return 409, {"error": "Giriş koruması ayarları bu form açıldıktan sonra değişti; sayfayı yenileyip tekrar "
++                                  "deneyin (hiçbir şey değişmedi)", "revision": self.guards_info.get("updated_at_ms")}, []
+         new = dict(self.guards.s)
+         for k in G.DEFAULTS:
+             if k in body:
+@@ -1285,13 +1321,36 @@
+                 os.replace(tmp, self.guards_path)
+             except OSError as e:
+                 return 500, {"error": f"ayar dosyası yazılamadı, hiçbir şey değişmedi: {type(e).__name__}"}, []
++            back, berr = G.read_file(self.guards_path)              # ADIM4: the record is read back before it is used
++            if back is None or any(back.get(k) != new.get(k) for k in G.DEFAULTS):
++                return 500, {"error": "ayar dosyası geri okunamadı / farklı: çalışan ayarlar değişmedi",
++                             "detail": berr}, []
+         self.guards.apply(new)
+         self.guards_info.update({"source": "data/entry_guards.json (Risk sayfası)", "updated_at_ms": t, "by": by,
+-                                 "load_error": None})
++                                 "load_error": None, "file_mtime_ns": G.file_mtime_ns(self.guards_path)})
+         rec = {"kind": "ENTRY_GUARDS_CHANGED", "at_ms": t, "by": by, "before": old, "after": new,
+                "note": "giriş korumaları değişti (yalnızca yeni girişler)"}
+         return 200, {"ok": True, "entry_guards": self.guards_view(t), "record": rec}, [rec]
+ 
++    def _guards_reload(self, t, by) -> tuple[int, dict, list[dict]]:
++        """Operator: apply the SAVED record (data/entry_guards.json) to the running Risk Manager.  An unreadable or
++        missing file changes nothing."""
++        from . import guards as G
++        fs, ferr = G.read_file(self.guards_path)
++        if fs is None:
++            return 400, {"error": "kayıtlı ayar dosyası yok veya okunamadı; çalışan ayarlar değişmedi",
++                         "detail": ferr}, []
++        old = dict(self.guards.s)
++        new = {**self._guards_cfg, **fs}
++        self.guards.apply(new)
++        meta = G.file_meta(self.guards_path)
++        self.guards_info.update({"source": "data/entry_guards.json (Risk sayfası)", "load_error": None,
++                                 "updated_at_ms": meta.get("updated_at_ms"), "by": meta.get("by"),
++                                 "file_mtime_ns": G.file_mtime_ns(self.guards_path)})
++        rec = {"kind": "ENTRY_GUARDS_RELOADED", "at_ms": t, "by": by, "before": old, "after": dict(self.guards.s),
++               "note": "giriş korumaları kayıttan yeniden yüklendi (yalnızca yeni girişler)"}
++        return 200, {"ok": True, "entry_guards": self.guards_view(t), "record": rec}, [rec]
++
+     def seed_guards(self, closes) -> int:
+         """Start-up: the guard learns the closed bot trades of the last 2 days from the trade ledger, so a restart
+         does not forget today's stops.  closes: (symbol, close_ms, why, net) in close order."""
+diff -ruN a/tests/test_adim4.py b/tests/test_adim4.py
+--- a/tests/test_adim4.py	1970-01-01 02:00:00.000000000 +0200
++++ b/tests/test_adim4.py	2026-12-05 16:32:37.699139114 +0300
+@@ -0,0 +1,304 @@
++"""ADIM4 (core bugs + sync): CUTOFF_IN_FUTURE on the tick / deferred / S11 paths, BINANCE_DEMO readiness after a
++reconnect, entry-guard record <-> runtime sync, end-of-day open-position / unrealized PnL reconciliation and the
++signal -> fill funnel by Cycle ID.  Every price, position and record here is TEST FIXTURE data (no network)."""
++import json
++from types import SimpleNamespace
++
++import pytest
++
++from data_agent.pipeline import Pipeline
++
++IV = 900_000
++
++
++# ------------------------------------------------------------------ 1. CUTOFF_IN_FUTURE
++class TickEngine:
++    storage_failed = False
++    syms = {}
++
++    def __init__(self, now_ms, pkts):
++        self.now_ms, self.pkts = now_ms, pkts
++
++    def tick(self, now_ms):
++        self.now_ms = max(self.now_ms, now_ms)          # same rule as data_agent.engine.advance_time
++        out, self.pkts = self.pkts, []
++        return out
++
++
++class Orch:
++    def __init__(self):
++        self.seen = []
++
++    def data_tick(self, fn, t):
++        return fn(t)
++
++    def before(self, t):
++        return []
++
++    def after(self, t, light=False):
++        self.seen.append(("after", t))
++        return []
++
++    def on_data(self, pkts, ctxs, now):
++        self.seen.append(("on_data", now))
++        return []
++
++
++def test_tick_path_passes_engine_time_with_frozen_packets():
++    pkt = {"event_type": "bar_closed", "symbol": "BTCUSDT", "decision_cutoff_at_ms": 10_500}
++    p = Pipeline(SimpleNamespace(), TickEngine(11_000, [pkt]))
++    p.orchestrator = Orch()
++    p.tick(9_000)                                               # timer time older than the engine clock
++    assert ("on_data", 11_000) in p.orchestrator.seen
++
++
++def test_tick_without_packets_keeps_tick_time():
++    p = Pipeline(SimpleNamespace(), TickEngine(11_000, []))
++    p.orchestrator = Orch()
++    p.tick(9_000)
++    assert ("on_data", 9_000) in p.orchestrator.seen
++
++
++def _bare_orch(**kw):
++    from orchestrator.orchestrator import Orchestrator
++    o = Orchestrator.__new__(Orchestrator)
++    for k, v in kw.items():
++        setattr(o, k, v)
++    return o
++
++
++def _pkt(closed=True, cut=IV + 500):
++    c = {"open_time_ms": 0}
++    if closed is not None:
++        c["closed"] = closed
++    return {"candle": c, "quality": {"state": "READY"}, "bar_open_time_ms": 0, "decision_cutoff_at_ms": cut,
++            "available_at_ms": cut}
++
++
++def test_candle_without_closed_flag_is_not_a_closed_candle():
++    o = _bare_orch()
++    assert "CANDLE_NOT_CLOSED" in o.validate_packet(_pkt(closed=None), IV + 1_000)
++    assert "CANDLE_NOT_CLOSED" in o.validate_packet(_pkt(closed=False), IV + 1_000)
++    assert o.validate_packet(_pkt(closed=True), IV + 1_000) == []
++
++
++def test_deferred_run_is_judged_on_the_orchestrator_clock_not_on_an_older_time():
++    o = _bare_orch(now=IV + 1_000)                              # the orchestrator has already seen IV+1000
++    assert "CUTOFF_IN_FUTURE" not in o.validate_packet(_pkt(), IV + 100)
++    o.now = 0
++    assert "CUTOFF_IN_FUTURE" in o.validate_packet(_pkt(), IV + 100)     # a real future cutoff is still refused
++
++
++def test_s11_clock_uses_measured_exchange_offset_only_within_the_skew_bound():
++    eng = SimpleNamespace(clock_synced=True, clock_offset_ms=40)
++    o = _bare_orch(now=0, mode="BINANCE_DEMO", engine_ref=eng)
++    clk, basis = o._s11_clock(1_000)
++    assert clk == 1_040 and basis.startswith("exchange_clock")
++    eng.clock_offset_ms = -40                                    # local clock ahead: never moved forward
++    assert o._s11_clock(1_000)[0] == 1_000
++    eng.clock_offset_ms = 5_000                                  # too large: local clock only (fail closed)
++    assert o._s11_clock(1_000) == (1_000, "local_clock (offset 5000 ms > 1000 ms sınırı)")
++    eng.clock_synced = False
++    o.clock_offset_fn = None
++    assert o._s11_clock(1_000)[0] == 1_000 and "ölçülmedi" in o._s11_clock(1_000)[1]
++    o.clock_offset_fn = lambda: 25                               # fallback: demo adapter's sync_time
++    assert o._s11_clock(1_000) == (1_025, "exchange_clock (binance_demo offset 25 ms)")
++
++
++def test_cutoff_diag_names_the_offset_source():
++    o = _bare_orch(engine_ref=SimpleNamespace(clock_synced=True, clock_offset_ms=12, processing_backlog_ms=None))
++    d = o._cutoff_diag("BTCUSDT", "15m", 2_000, 0, 1_000, "binance")
++    assert d["clock_offset_ms"] == 12 and d["clock_offset_source"] == "data_agent"
++
++
++def test_s11_path_refuses_a_minute_not_closed_yet_and_records_the_clock_basis():
++    T_END = 1_760_000_400_000 - 1_760_000_400_000 % (3_600_000 * 4)            # fixture clock (as test_s11)
++    from execution_agent.agent import ExecutionAgent
++    from execution_agent.candle import CandleMarket
++    from orchestrator.orchestrator import Orchestrator
++    from risk_agent.manager import RiskManager
++
++    from .fixtures_market import FILTERS
++    from .test_execution import C
++    cfg = C()
++    cfg.symbols = ["BTCUSDT"]
++    mk = CandleMarket(cfg.symbols, FILTERS)
++    mk.set_close("BTCUSDT", 100.0, T_END)
++    risk = RiskManager(cfg, "REPLAY", run_id="r", data=mk, price_basis="CANDLE_CLOSE_APPROX")
++    ex = ExecutionAgent(cfg, "CANDLE_APPROXIMATION", run_id="x", data=mk, risk=risk)
++    orch = Orchestrator(cfg, "BACKTEST", data=mk, strategy=None, risk=risk, execution=ex, run_id="o",
++                        clock=lambda: 0.0)
++    dec = {"decision_ms": T_END, "status": "DECIDED", "decision_id": f"s11:{T_END}", "universe": ["BTCUSDT"],
++           "candidates": []}
++    it = {"symbol": "BTCUSDT", "direction": "LONG", "close": 100.0, "available_ms": T_END}
++    out = orch.on_s11(dec, [it], {}, T_END - 1)                # the minute closing at T has not closed yet
++    run = [x for x in out if x["record_kind"] == "run"][0]
++    assert "CUTOFF_IN_FUTURE" in run["data"]["validation_reasons"]
++    assert run["data"]["decision_clock_basis"] == "backtest_clock" and run["outcome"] != "SIMULATED_ORDER_SUBMITTED"
++    dec2 = {**dec, "decision_ms": T_END + 30_000, "decision_id": "s11:odd"}
++    out = orch.on_s11(dec2, [it], {}, T_END + 60_000)          # not a minute boundary
++    run = [x for x in out if x["record_kind"] == "run"][0]
++    assert "TIMESTAMP_INCONSISTENT" in run["data"]["validation_reasons"]
++
++
++# ------------------------------------------------------------------ 2. BINANCE_DEMO readiness
++def _tn():
++    from .test_testnet_exec import FakeDemo, _svc
++    sv = _svc(FakeDemo())
++    tn = sv.testnet
++    tn.primary = True
++    return sv, tn
++
++
++def test_entries_wait_for_a_reconciliation_after_the_stream_reconnects():
++    sv, tn = _tn()
++    assert "EXCHANGE_RECONCILIATION_PENDING" in tn.entry_blockers()
++    tn.reconcile()
++    sv.sync["TESTNET"]["stream"] = {"connected_ms": tn.reconciled_ms - 10}
++    assert not any(b.startswith("RECONNECT") for b in tn.entry_blockers())
++    sv.sync["TESTNET"]["stream"] = {"connected_ms": tn.reconciled_ms + 5_000}      # stream dropped and came back
++    assert tn.reconnect_pending() and "RECONNECT_RECONCILIATION_PENDING" in tn.entry_blockers()
++    assert tn.submit("entry", cand={"signal_id": "x"}, dec={}, symbol="BTCUSDT") is None   # nothing is queued
++    tn.reconcile(True)
++    tn.reconciled_ms = sv.sync["TESTNET"]["stream"]["connected_ms"] + 1
++    assert not tn.reconnect_pending() and "RECONNECT_RECONCILIATION_PENDING" not in tn.entry_blockers()
++    r = tn.readiness()
++    assert r["reconnect_pending"] is False and r["stream_connected_ms"] == sv.sync["TESTNET"]["stream"]["connected_ms"]
++    assert any("RECONNECT_RECONCILIATION_PENDING" in e["codes"] for e in r["events"])   # the transition was kept
++
++
++def test_reconnect_reconciliation_leaves_a_sending_entry_to_the_worker():
++    sv, tn = _tn()
++    tn.reconcile()
++    tn.trades["tn-1"] = {"trade_id": "tn-1", "signal_id": "s1", "symbol": "BTCUSDT", "state": "SENDING",
++                         "entry_client_id": "mbe1"}
++    fake_pos = tn._positions_all
++    tn._positions_all = lambda cl: {"BTCUSDT": {"amount": 0.01}}          # the in-flight entry already filled
++    tn.reconcile(True)
++    assert tn.trades["tn-1"]["state"] == "SENDING" and "BTCUSDT" not in tn.unknown_positions
++    tn._positions_all = fake_pos
++
++
++def test_stream_down_is_still_its_own_blocker():
++    sv, tn = _tn()
++    tn.reconcile()
++    sv.sync["TESTNET"]["state"] = "CONNECTING"
++    bl = tn.entry_blockers()
++    assert "USER_STREAM_NOT_CONNECTED" in bl and tn.stream_connected_ms() is None
++
++
++# ------------------------------------------------------------------ 3. entry guards sync
++def _rm(tmp_path, file_settings=None):
++    from risk_agent.manager import RiskManager
++
++    from .test_execution import C
++    if file_settings is not None:
++        (tmp_path / "entry_guards.json").write_text(json.dumps({"settings": file_settings, "updated_at_ms": 111,
++                                                                 "by": "test"}), encoding="utf-8")
++    return RiskManager(C(), "REPLAY", run_id="r", limits_path=str(tmp_path / "risk_limits.json"))
++
++
++def test_saved_record_and_runtime_are_reported_in_sync(tmp_path):
++    rm = _rm(tmp_path, {"enabled": True, "daily_stop_limit": 8})
++    v = rm.guards_view(0)
++    assert v["sync"]["state"] == "IN_SYNC" and v["enabled"] is True and v["revision"] == 111
++    (tmp_path / "x").mkdir()
++    assert _rm(tmp_path / "x").guards_view(0)["sync"]["state"] == "CONFIG_ONLY"
++
++
++def test_outside_edit_is_shown_and_applied_only_on_reload(tmp_path):
++    rm = _rm(tmp_path, {"enabled": False})
++    p = tmp_path / "entry_guards.json"
++    import os
++    import time
++    time.sleep(0.01)
++    p.write_text(json.dumps({"settings": {"enabled": True}, "updated_at_ms": 222, "by": "elle"}), encoding="utf-8")
++    os.utime(p, ns=(time.time_ns(), time.time_ns() + 10_000_000))
++    y = rm.guards_sync(0)
++    assert y["state"] == "FILE_CHANGED_EXTERNALLY" and y["diff"] == [{"key": "enabled", "runtime": False, "saved": True}]
++    assert rm.guards.enabled is False                                     # never applied silently
++    code, out, recs = rm.guards_post({"confirm": True, "reload": True}, 5, by="op")
++    assert code == 200 and rm.guards.enabled is True and recs[0]["kind"] == "ENTRY_GUARDS_RELOADED"
++    assert out["entry_guards"]["sync"]["state"] == "IN_SYNC" and out["entry_guards"]["revision"] == 222
++
++
++def test_stale_form_cannot_overwrite_a_newer_save(tmp_path):
++    rm = _rm(tmp_path, {"enabled": True})
++    code, _, _ = rm.guards_post({"confirm": True, "enabled": False, "base_revision": 111}, 1_000, by="laptop")
++    assert code == 200 and rm.guards.enabled is False
++    code, out, recs = rm.guards_post({"confirm": True, "enabled": True, "base_revision": 111}, 2_000, by="telefon")
++    assert code == 409 and recs == [] and rm.guards.enabled is False and out["revision"] == 1_000
++    saved = json.loads((tmp_path / "entry_guards.json").read_text(encoding="utf-8"))
++    assert saved["settings"]["enabled"] is False and saved["updated_at_ms"] == 1_000
++    code, _, _ = rm.guards_post({"confirm": True, "daily_stop_limit": 9}, 3_000, by="eski istemci")   # no revision
++    assert code == 200 and rm.guards.s["daily_stop_limit"] == 9
++
++
++def test_unreadable_record_keeps_runtime_and_reload_refuses(tmp_path):
++    rm = _rm(tmp_path, {"enabled": True})
++    (tmp_path / "entry_guards.json").write_text("{bozuk", encoding="utf-8")
++    assert rm.guards_sync(0)["state"] == "FILE_UNREADABLE" and rm.guards.enabled is True
++    code, _, recs = rm.guards_post({"confirm": True, "reload": True}, 5)
++    assert code == 400 and recs == [] and rm.guards.enabled is True
++
++
++# ------------------------------------------------------------------ 4. end of day + funnel
++def test_eod_reconciliation_matches_ledger_and_exchange_and_checks_the_unrealized_sum():
++    from reports.daily import eod_reconciliation
++    to = 10 * 86_400_000
++    open_end = [{"cycle_id": "cy-1", "symbol": "BTCUSDT", "direction": "LONG", "origin": "BOT"},
++                {"cycle_id": "cy-2", "symbol": "ETHUSDT", "direction": "SHORT", "origin": "BOT"}]
++    eod = {"positions_ms": to - 60_000, "unrealized_pnl_usdt": 3.0, "positions": [
++        {"symbol": "BTCUSDT", "direction": "LONG", "amount": 0.01, "unrealized_pnl": 5.0},
++        {"symbol": "SOLUSDT", "direction": "LONG", "amount": 1.0, "unrealized_pnl": -2.0}]}
++    r = eod_reconciliation(open_end, eod, to)
++    assert r["status"] == "MISMATCH" and [x["symbol"] for x in r["matched"]] == ["BTCUSDT"]
++    assert [x["cycle_ids"] for x in r["ledger_only"]] == [["cy-2"]] and r["exchange_only"][0]["symbol"] == "SOLUSDT"
++    assert r["unrealized_sum_usdt"] == 3.0 and r["unrealized_identity_difference_usdt"] == 0
++    assert r["unrealized_bot_usdt"] == 5.0 and r["unrealized_manual_usdt"] == -2.0
++    ok = eod_reconciliation(open_end[:1], {**eod, "positions": eod["positions"][:1], "unrealized_pnl_usdt": 5.0}, to)
++    assert ok["status"] == "OK" and ok["reasons"] == []
++
++
++def test_eod_reconciliation_never_counts_missing_data_as_zero():
++    from reports.daily import eod_reconciliation
++    to = 10 * 86_400_000
++    assert eod_reconciliation([], None, to)["status"] == "UNRATED"
++    r = eod_reconciliation([], {"positions_ms": None, "positions_error": "timeout"}, to)
++    assert r["status"] == "UNRATED" and "POSITIONS_NOT_READ" in r["reasons"] and r["exchange_open"] is None
++    r = eod_reconciliation([{"symbol": "BTCUSDT", "direction": "LONG", "origin": "BOT", "cycle_id": "c"}],
++                           {"positions_ms": to - 3_600_000, "unrealized_pnl_usdt": None,
++                            "positions": [{"symbol": "BTCUSDT", "direction": "LONG", "amount": 1, "unrealized_pnl": None}]}, to)
++    assert r["status"] == "UNRATED" and r["unrealized_sum_usdt"] is None
++    assert {"EOD_READING_STALE", "UNREALIZED_VALUE_MISSING"} <= set(r["reasons"])
++
++
++def test_cycle_funnel_joins_by_signal_id_and_lists_orphans():
++    from reports.daily import cycle_funnel
++    runs = [{"counts": {"raw_candidates": 5, "risk_approved": 3, "orders_simulated": 3}}]
++    snaps = [{"ids": {"signal_id": s}, "decision": {"symbol": "BTCUSDT", "strategy_id": "S01"}, "at_ms": 10}
++             for s in ("a", "b", "c")]
++    trades = {"t1": {"trade_id": "t1", "signal_id": "a", "state": "CLOSED", "entry_qty": 1},
++              "t2": {"trade_id": "t2", "signal_id": "b", "state": "SKIPPED", "blockers": ["SYMBOL_NOT_TRADING:X"]}}
++    cycles = [{"cycle_id": "cy-a", "signal_id": "a", "origin": "BOT", "status": "CLOSED", "opened_ms": 20, "symbol": "BTCUSDT"},
++              {"cycle_id": "cy-z", "signal_id": "zz", "origin": "BOT", "status": "OPEN", "opened_ms": 30, "symbol": "ETHUSDT"},
++              {"cycle_id": "cy-m", "signal_id": None, "origin": "MANUAL", "status": "OPEN", "opened_ms": 30, "symbol": "X"}]
++    f = cycle_funnel(runs, snaps, [], trades, cycles, 0, 100)
++    assert f["stages"] == {"signals": 5, "risk_approved": 3, "orders_in_runs": 3, "order_submitted": 3,
++                           "adapter_recorded": 2, "exchange_filled": 1, "cycle_opened": 1, "cycle_closed": 1}
++    assert f["stopped_at"] == {"NOT_FILLED": 1, "ADAPTER_RECORD_MISSING": 1}
++    assert [r["cycle_id"] for r in f["rows"] if r["signal_id"] == "a"] == ["cy-a"]
++    assert f["orphan_cycles_n"] == 1 and f["orphan_cycles"][0]["cycle_id"] == "cy-z"
++    f2 = cycle_funnel(runs, snaps, [{"ref_id": "zz"}], trades, cycles, 0, 100)     # decided the day before
++    assert f2["orphan_cycles_n"] == 0
++
++
++def test_daily_report_carries_both_new_sections():
++    from datetime import date
++
++    from reports import daily as D
++    d = date(2026, 12, 4)
++    body, md, _, _ = D.build(SimpleNamespace(), d, D.day_bounds(d)[1] + 1)
++    assert body["summary"]["eod_reconciliation"]["status"] == "UNRATED"
++    assert "stages" in body["cycle_funnel"] and "Sinyal → dolum hunisi" in md
++    assert "Gün sonu açık pozisyon mutabakatı" in md
+diff -ruN a/ui/index.html b/ui/index.html
+--- a/ui/index.html	2026-12-05 16:32:37.693142378 +0300
++++ b/ui/index.html	2026-12-05 16:32:37.691529003 +0300
+@@ -1309,16 +1309,21 @@
+     (g.daily_block?' · <span class="down">günlük sınır doldu: yarına kadar yeni giriş yok</span>':'')+'</div>'+
+     (ks.length?'<div class="note">Bekleyen coinler: '+ks.map(function(k){var b=bl[k];return '<b>'+esc(k.replace('USDT',''))+'</b> ('+esc((g.labels||{})[b.rule]||b.rule)+', '+ft(b.until_ms)+'\'e kadar)'}).join(' · ')+'</div>':
+       '<div class="note">Şu an bekletilen coin yok.</div>')+
+-    '<div class="note faint">Ayar kaynağı: '+esc(inf.source||'—')+(inf.updated_at_ms?' · '+ft(inf.updated_at_ms)+' · '+esc(inf.by||''):'')+(inf.load_error?' · <span class="down">dosya okunamadı: '+esc(inf.load_error)+'</span>':'')+'</div>'+
+-    '<div class="row" style="margin-top:6px;gap:6px"><button class="btn sm '+(g.enabled?'':'pri')+'" id="egToggle">'+(g.enabled?'Korumaları kapat…':'Korumaları aç…')+'</button><button class="btn sm" id="egEdit">'+(EG.open?'Ayarları gizle':'Ayarlar')+'</button></div>';
++    '<div class="note faint">Ayar kaynağı: '+esc(inf.source||'—')+(inf.updated_at_ms?' · '+ft(inf.updated_at_ms)+' · '+esc(inf.by||''):'')+(inf.load_error?' · <span class="down">dosya okunamadı: '+esc(inf.load_error)+'</span>':'')+'</div>'+egSyncLine(g.sync)+
++    '<div class="row" style="margin-top:6px;gap:6px"><button class="btn sm '+(g.enabled?'':'pri')+'" id="egToggle">'+(g.enabled?'Korumaları kapat…':'Korumaları aç…')+'</button><button class="btn sm" id="egEdit">'+(EG.open?'Ayarları gizle':'Ayarlar')+'</button>'+
++    (g.sync&&!g.sync.in_sync&&g.sync.state!=='FILE_UNREADABLE'?'<button class="btn sm" id="egReload">Kayıttan yükle…</button>':'')+'</div>';
+   if(EG.open)h+='<div class="form" id="egForm" style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">'+
+     EG_F.map(function(f){return '<label class="field"><span>'+f[1]+' <span class="faint">('+f[2]+')</span></span><input type="text" inputmode="numeric" data-eg="'+f[0]+'" value="'+esc(S[f[0]])+'"></label>'}).join('')+
+     '</div><div class="note faint">0 = o kural kapalı.</div><div class="row" style="margin-top:6px"><button class="btn sm" id="egSave">Ayarları kaydet…</button></div>';
+   return h+'<div id="egOut"></div></div>'}
+ function egVals(){var o={};document.querySelectorAll('#egForm [data-eg]').forEach(function(i){var v=i.value.trim().replace(',','.');o[i.dataset.eg]=/^-?\d+(\.\d+)?$/.test(v)?parseFloat(v):(v==='true'?true:v==='false'?false:v)});return o}
+-function egSend(body,title,text){confirmBox(title,text,'<div class="form" style="gap:8px"><label class="field"><span>Operatör adı</span><input type="text" id="egBy" maxlength="80"></label><div id="egErr"></div></div>','Onayla',
+-  function(){post('/api/risk/entry-guards',Object.assign({},body,{confirm:true,by:$('egBy').value.trim()||'arayüz (yerel kullanıcı)'})).then(loadRisk).catch(function(e){alertBanner(e)})})}
+-function bindGuards(g){if(!g||!$('egToggle'))return;
++var EG_SYNC={IN_SYNC:['g','kayıt = çalışan ayar'],CONFIG_ONLY:['n','kayıt yok: config.yaml'],FILE_UNREADABLE:['r','kayıt okunamadı'],FILE_CHANGED_EXTERNALLY:['y','kayıt dışarıdan değişti, henüz uygulanmadı'],RUNTIME_DIFFERS:['r','çalışan ayar kayıttan farklı']};
++function egSyncLine(y){if(!y)return '';var m=EG_SYNC[y.state]||['n',y.state],d=y.diff||[];
++  return '<div class="note faint">Senkron: <span class="b '+m[0]+'">'+esc(m[1])+'</span>'+(d.length?' · fark: '+d.slice(0,6).map(function(x){return esc(x.key)+' (çalışan '+esc(String(x.runtime))+' / kayıt '+esc(String(x.saved))+')'}).join(', '):'')+(y.error?' · '+esc(y.error):'')+'</div>'}
++function egSend(body,title,text){var rev=(EG.last||{}).revision;confirmBox(title,text,'<div class="form" style="gap:8px"><label class="field"><span>Operatör adı</span><input type="text" id="egBy" maxlength="80"></label><div id="egErr"></div></div>','Onayla',
++  function(){post('/api/risk/entry-guards',Object.assign({},body,{confirm:true,base_revision:rev===undefined?null:rev,by:$('egBy').value.trim()||'arayüz (yerel kullanıcı)'})).then(loadRisk).catch(function(e){if(e&&e.status===409){EG.draft=null;loadRisk()}alertBanner(e)})})}
++function bindGuards(g){EG.last=g||null;if(!g||!$('egToggle'))return;
++  if($('egReload'))$('egReload').onclick=function(){egSend({reload:true},'Kayıtlı ayarlar uygulansın mı?','data/entry_guards.json içindeki kayıtlı ayarlar çalışan Risk Ajanı\'na uygulanır. Yalnızca yeni girişleri etkiler.')};
+   $('egToggle').onclick=function(){var on=!g.enabled;egSend({enabled:on},on?'Giriş korumaları açılsın mı?':'Giriş korumaları kapatılsın mı?',
+     on?'Kurallara takılan coinde YENİ giriş açılmaz. Stoplar, çıkışlar, açık pozisyonlar ve kill-switch etkilenmez. Ayar data/entry_guards.json dosyasına yazılır ve yeniden başlatmada da geçerli kalır.':'Kurallar yeni girişleri durdurmaz; kapanışlar kaydedilmeye devam eder.')};
+   $('egEdit').onclick=function(){EG.open=!EG.open;EG.draft=null;loadRisk()};

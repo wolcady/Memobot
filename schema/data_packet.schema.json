@@ -1,0 +1,342 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "data_packet.schema.json",
+  "title": "Veri Ajan\u0131 packet",
+  "description": "schema_version 1.0.0. Decision packets (bar_closed) and history (historical_backfill) carry the full body; data_correction, source_inconsistency and health_update are side records. No trading signal, confidence or score fields.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "feature_version",
+    "venue",
+    "market",
+    "symbol",
+    "interval",
+    "data_mode",
+    "event_type",
+    "snapshot_id",
+    "available_at_ms",
+    "quality"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "feature_version": {
+      "const": "1.0.0"
+    },
+    "venue": {
+      "const": "binance"
+    },
+    "market": {
+      "const": "usdm_perp"
+    },
+    "symbol": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]+USDT$"
+    },
+    "interval": {
+      "const": "15m"
+    },
+    "data_mode": {
+      "enum": [
+        "LIVE",
+        "REPLAY"
+      ]
+    },
+    "event_type": {
+      "enum": [
+        "bar_closed",
+        "historical_backfill",
+        "data_correction",
+        "source_inconsistency",
+        "health_update"
+      ]
+    },
+    "snapshot_id": {
+      "type": "string"
+    },
+    "bar_open_time_ms": {
+      "type": "integer"
+    },
+    "decision_cutoff_at_ms": {
+      "type": "integer",
+      "description": "exclusive upper bound on record recv_ms"
+    },
+    "available_at_ms": {
+      "type": "integer"
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "valid"
+        ],
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "enum": [
+                  "BACKFILL_FAILED",
+                  "BOOK_COVERAGE",
+                  "BOOK_SEQUENCE_GAP",
+                  "BOOK_STALE",
+                  "BOOK_SYNCING",
+                  "BUFFER_OVERFLOW",
+                  "CLOCK_SKEW",
+                  "CONTRACT_MISMATCH",
+                  "CROSSED_BOOK",
+                  "FUNDING_HISTORY_PENDING",
+                  "HISTORICAL_NOT_LIVE",
+                  "INSUFFICIENT_HISTORY",
+                  "INVALID_SYMBOL",
+                  "KLINE_GAP",
+                  "KLINE_STREAM_STALE",
+                  "LATE_CORRECTION",
+                  "LOCAL_PROCESSING_LAG",
+                  "MALFORMED_PAYLOAD",
+                  "MARK_STALE",
+                  "NOT_IN_ENVIRONMENT",
+                  "NOT_OBSERVED",
+                  "OHLC_INVALID",
+                  "OI_HIST_UNAVAILABLE",
+                  "OI_STALE",
+                  "PARTIAL_INTERVAL",
+                  "QUOTE_STALE",
+                  "RATE_LIMITED",
+                  "SOURCE_MISMATCH",
+                  "SOURCE_UNAVAILABLE",
+                  "STORAGE_FAILURE",
+                  "SYMBOL_NOT_TRADING",
+                  "ZERO_DENOMINATOR"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "feature_validity": {
+      "type": "object"
+    },
+    "quality": {
+      "type": "object",
+      "required": [
+        "state",
+        "reason_codes"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "WARMING_UP",
+            "READY",
+            "DEGRADED",
+            "STALE",
+            "INVALID"
+          ],
+          "description": "Quality STATE only. Never a reason code."
+        },
+        "reason_codes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "BACKFILL_FAILED",
+              "BOOK_COVERAGE",
+              "BOOK_SEQUENCE_GAP",
+              "BOOK_STALE",
+              "BOOK_SYNCING",
+              "BUFFER_OVERFLOW",
+              "CLOCK_SKEW",
+              "CONTRACT_MISMATCH",
+              "CROSSED_BOOK",
+              "FUNDING_HISTORY_PENDING",
+              "HISTORICAL_NOT_LIVE",
+              "INSUFFICIENT_HISTORY",
+              "INVALID_SYMBOL",
+              "KLINE_GAP",
+              "KLINE_STREAM_STALE",
+              "LATE_CORRECTION",
+              "LOCAL_PROCESSING_LAG",
+              "MALFORMED_PAYLOAD",
+              "MARK_STALE",
+              "NOT_IN_ENVIRONMENT",
+              "NOT_OBSERVED",
+              "OHLC_INVALID",
+              "OI_HIST_UNAVAILABLE",
+              "OI_STALE",
+              "PARTIAL_INTERVAL",
+              "QUOTE_STALE",
+              "RATE_LIMITED",
+              "SOURCE_MISMATCH",
+              "SOURCE_UNAVAILABLE",
+              "STORAGE_FAILURE",
+              "SYMBOL_NOT_TRADING",
+              "ZERO_DENOMINATOR"
+            ]
+          },
+          "description": "Reason codes only. Never a state name."
+        },
+        "scope": {
+          "enum": [
+            "live",
+            "historical_kline_only"
+          ]
+        },
+        "missing_required": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "data_status": {
+          "type": "object",
+          "required": [
+            "code",
+            "why"
+          ],
+          "description": "Per-symbol DATA STATUS (separate field: derived from state + reason codes + environment coverage; it never replaces the quality state).",
+          "properties": {
+            "code": {
+              "enum": [
+                "READY",
+                "DEGRADED",
+                "STALE",
+                "SOURCE_UNAVAILABLE",
+                "UNSUPPORTED_IN_ENVIRONMENT",
+                "INSUFFICIENT_HISTORY"
+              ]
+            },
+            "why": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "quality_state": {
+              "enum": [
+                "WARMING_UP",
+                "READY",
+                "DEGRADED",
+                "STALE",
+                "INVALID"
+              ]
+            },
+            "data_env": {
+              "type": "string"
+            },
+            "order_env": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "book_sync": {
+      "type": "object"
+    },
+    "coverage": {
+      "type": "object"
+    },
+    "raw_refs": {
+      "type": "object"
+    },
+    "review_flags": {
+      "type": "array"
+    },
+    "corrects_snapshot_id": {
+      "type": "string"
+    },
+    "corrected_fields": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "event_type": {
+            "enum": [
+              "bar_closed",
+              "historical_backfill"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "schema_version",
+          "feature_version",
+          "venue",
+          "market",
+          "symbol",
+          "interval",
+          "data_mode",
+          "event_type",
+          "snapshot_id",
+          "bar_open_time_ms",
+          "bar_end_time_exclusive_ms",
+          "decision_cutoff_at_ms",
+          "available_at_ms",
+          "candle",
+          "features",
+          "feature_validity",
+          "quality",
+          "book_sync",
+          "coverage",
+          "raw_refs"
+        ]
+      }
+    }
+  ],
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "signal"
+        ]
+      },
+      {
+        "required": [
+          "side"
+        ]
+      },
+      {
+        "required": [
+          "confidence"
+        ]
+      },
+      {
+        "required": [
+          "score"
+        ]
+      },
+      {
+        "required": [
+          "action"
+        ]
+      },
+      {
+        "required": [
+          "order"
+        ]
+      },
+      {
+        "required": [
+          "leverage"
+        ]
+      },
+      {
+        "required": [
+          "position_size"
+        ]
+      }
+    ]
+  }
+}

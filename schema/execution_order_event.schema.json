@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "execution_order_event (simulated)",
+  "type": "object",
+  "required": [
+    "order_id",
+    "from_state",
+    "to_state",
+    "accepted",
+    "record_id",
+    "run_id",
+    "symbol",
+    "at_ms",
+    "execution_mode",
+    "simulated",
+    "test_fixture"
+  ],
+  "properties": {
+    "record_id": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "symbol": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "at_ms": {
+      "type": "integer"
+    },
+    "execution_mode": {
+      "enum": [
+        "PAPER_REALTIME",
+        "HISTORICAL_REPLAY",
+        "CANDLE_APPROXIMATION",
+        "TEST_FIXTURE"
+      ]
+    },
+    "simulated": {
+      "const": true
+    },
+    "test_fixture": {
+      "type": "boolean"
+    },
+    "event_type": {
+      "const": "execution_order_event"
+    },
+    "order_id": {
+      "type": "string"
+    },
+    "order_kind": {
+      "enum": [
+        "ENTRY",
+        "STOP",
+        "TARGET"
+      ]
+    },
+    "from_state": {
+      "anyOf": [
+        {
+          "enum": [
+            "CREATED",
+            "AWAITING_RISK_APPROVAL",
+            "APPROVED",
+            "SUBMITTED_SIMULATED",
+            "PARTIALLY_FILLED",
+            "FILLED",
+            "CANCEL_PENDING",
+            "CANCELED",
+            "REJECTED",
+            "EXPIRED"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "to_state": {
+      "enum": [
+        "CREATED",
+        "AWAITING_RISK_APPROVAL",
+        "APPROVED",
+        "SUBMITTED_SIMULATED",
+        "PARTIALLY_FILLED",
+        "FILLED",
+        "CANCEL_PENDING",
+        "CANCELED",
+        "REJECTED",
+        "EXPIRED"
+      ]
+    },
+    "accepted": {
+      "type": "boolean"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "SIM_CONFIG_INCOMPLETE",
+            "KILL_SWITCH",
+            "LEDGER_INCONSISTENT",
+            "EXIT_MONITOR_UNAVAILABLE",
+            "MODE_DATA_MISMATCH",
+            "STORAGE_FAILURE",
+            "RISK_HALT",
+            "RISK_REJECTED",
+            "RISK_APPROVAL_EXPIRED",
+            "RISK_APPROVAL_INCOMPLETE",
+            "RISK_RESERVATION_MISSING",
+            "RISK_PREFILL_REJECT",
+            "CANDIDATE_EXPIRED",
+            "CANDIDATE_INVALID",
+            "STRATEGY_PREFILL_REJECT",
+            "NEWS_WAIT",
+            "NEWS_HALTED",
+            "NEWS_DIRECTION_BLOCK",
+            "NEWS_POLICY_UNKNOWN",
+            "ORDER_BOOK_UNAVAILABLE",
+            "ORDER_BOOK_NOT_SYNCED",
+            "ORDER_BOOK_STALE",
+            "ORDER_BOOK_EMPTY",
+            "QUOTE_STALE",
+            "TRIGGER_PRICE_UNAVAILABLE",
+            "DATA_QUALITY_BLOCK",
+            "MAX_SLIPPAGE_REACHED",
+            "INSUFFICIENT_LIQUIDITY",
+            "ENTRY_FILL_WINDOW_ENDED",
+            "DUPLICATE_EXPOSURE",
+            "RESTART_UNFILLED_REMAINDER",
+            "RESTART_BEFORE_SUBMIT",
+            "POSITION_EXIT_TRIGGERED",
+            "STOP_TRIGGERED",
+            "TARGET_TRIGGERED",
+            "OCO_SIBLING_TRIGGERED",
+            "EXIT_WAITING_FOR_VALID_BOOK",
+            "ILLEGAL_TRANSITION",
+            "RESIZED"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "order": {
+      "type": "object",
+      "required": [
+        "order_id",
+        "kind",
+        "symbol",
+        "direction",
+        "side",
+        "state",
+        "order_type",
+        "liquidity",
+        "reduce_only",
+        "latency_assumption_ms",
+        "requested_qty",
+        "max_qty",
+        "filled_qty",
+        "unfilled_qty",
+        "avg_fill_price",
+        "fees_usdt",
+        "execution_mode"
+      ]
+    }
+  }
+}

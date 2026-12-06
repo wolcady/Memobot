@@ -1,0 +1,323 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "news_event.schema.json",
+  "title": "Haber Ajan\u0131 event version",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "analysis_version",
+    "event_id",
+    "event_version",
+    "symbols",
+    "news_event_type",
+    "verification",
+    "claims",
+    "lifecycle",
+    "impact",
+    "direction",
+    "rationale",
+    "uncertainties",
+    "items",
+    "event_time",
+    "available_at_ms",
+    "first_seen_at_ms",
+    "history_load",
+    "summary_tr",
+    "summary_method",
+    "data_mode"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "data_mode": {
+      "enum": [
+        "LIVE",
+        "REPLAY"
+      ]
+    },
+    "symbols": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "enum": [
+          "BTCUSDT",
+          "ETHUSDT"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "news_event_type": {
+      "enum": [
+        "MACRO_RELEASE",
+        "MONETARY_POLICY",
+        "REGULATORY_DECISION",
+        "ETF_EVENT",
+        "PROTOCOL_UPGRADE",
+        "SECURITY_INCIDENT",
+        "NETWORK_DISRUPTION",
+        "EXCHANGE_MAINTENANCE",
+        "CONTRACT_CHANGE",
+        "STABLECOIN_EVENT",
+        "MARKET_COMMENTARY",
+        "OTHER"
+      ]
+    },
+    "verification": {
+      "enum": [
+        "PRIMARY_SUPPORTED",
+        "SECONDARY_REPORTED",
+        "UNVERIFIED",
+        "DISPUTED",
+        "RETRACTED"
+      ]
+    },
+    "lifecycle": {
+      "enum": [
+        "SCHEDULED",
+        "REPORTED",
+        "ONGOING",
+        "RESOLVED",
+        "CANCELLED"
+      ]
+    },
+    "impact": {
+      "enum": [
+        "LOW",
+        "MEDIUM",
+        "HIGH",
+        "CRITICAL",
+        "UNKNOWN"
+      ]
+    },
+    "direction": {
+      "enum": [
+        "POSSIBLY_POSITIVE",
+        "POSSIBLY_NEGATIVE",
+        "MIXED",
+        "UNKNOWN"
+      ]
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "claim_id",
+          "text",
+          "verification",
+          "verification_scope"
+        ],
+        "properties": {
+          "verification": {
+            "enum": [
+              "PRIMARY_SUPPORTED",
+              "SECONDARY_REPORTED",
+              "UNVERIFIED",
+              "DISPUTED",
+              "RETRACTED"
+            ]
+          },
+          "verification_scope": {
+            "type": "string"
+          },
+          "independent_origins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "item_id",
+          "version",
+          "source_id",
+          "url",
+          "published_at_ms",
+          "source_updated_at_ms",
+          "first_seen_at_ms",
+          "analysis_available_at_ms",
+          "ingest_sequence",
+          "history_load"
+        ],
+        "properties": {
+          "published_at_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "source_updated_at_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "first_seen_at_ms": {
+            "type": "integer"
+          },
+          "analysis_available_at_ms": {
+            "type": "integer"
+          },
+          "ingest_sequence": {
+            "type": "integer"
+          },
+          "content_labels": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "SPONSORED",
+                "OPINION",
+                "PRICE_PREDICTION"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "event_time": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "ms": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "precision": {
+          "enum": [
+            "second",
+            "minute",
+            "day",
+            "none"
+          ]
+        }
+      }
+    },
+    "rationale": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "field",
+          "rationale",
+          "source_ref"
+        ]
+      }
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unknown_fields": {
+      "type": "object",
+      "additionalProperties": {
+        "const": "ANALYSIS_UNAVAILABLE"
+      }
+    },
+    "macro": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "expectation": {},
+        "surprise": {}
+      }
+    },
+    "summary_method": {
+      "enum": [
+        "llm",
+        "template_no_semantic_analysis"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "macro": {
+            "type": "object",
+            "properties": {
+              "expectation": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        "required": [
+          "macro"
+        ]
+      },
+      "then": {
+        "properties": {
+          "macro": {
+            "properties": {
+              "surprise": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "confidence"
+        ]
+      },
+      {
+        "required": [
+          "score"
+        ]
+      },
+      {
+        "required": [
+          "signal"
+        ]
+      },
+      {
+        "required": [
+          "price_target"
+        ]
+      },
+      {
+        "required": [
+          "side"
+        ]
+      },
+      {
+        "required": [
+          "position_size"
+        ]
+      },
+      {
+        "required": [
+          "leverage"
+        ]
+      },
+      {
+        "required": [
+          "order"
+        ]
+      }
+    ]
+  }
+}

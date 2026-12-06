@@ -1,0 +1,3009 @@
+{
+ "mode": "offline",
+ "data_origin": "SYNTHETIC_TEST_FIXTURE - gerçek piyasa verisi DEĞİL; yalnızca yerel işlem maliyetini ölçmek için",
+ "started_ms": 1795882586541,
+ "levels": {
+  "10": {
+   "symbols": 10,
+   "warm_bars": 3426,
+   "warm_up": {
+    "per_symbol_ms_p50": 75.3,
+    "per_symbol_ms_max": 94.7,
+    "old_single_block_ms": 775.0,
+    "new_longest_stretch_ms": 94.7,
+    "note": "eski: tüm coinler tek döngüde (olay döngüsü bu süre boyunca kilitli); yeni: her coinden sonra yield"
+   },
+   "message_cost_us": {
+    "bookTicker": 25.4,
+    "aggTrade": 20.6,
+    "markPrice": 20.8,
+    "kline": 125.3,
+    "depth": 26.9
+   },
+   "loop_saturation_msgs_per_s": 22831,
+   "bar_close": {
+    "ws_close_msgs_ms": 4.8,
+    "freeze_tick_ms": 10.9,
+    "packets_published": 10,
+    "verify_requests": 10,
+    "verify_spread_s": 20.0
+   },
+   "reconnect_all": {
+    "outage_ms": 5000,
+    "engine_actions": 30,
+    "by_kind": {
+     "fetch_klines": 10,
+     "fetch_aggtrades": 10,
+     "fetch_snapshot": 10
+    },
+    "old_requests": 30,
+    "old_weight": 350,
+    "new_requests": 20,
+    "new_weight": 60,
+    "weight_budget_1m": 1200,
+    "old_minutes_to_serve": 0.29,
+    "new_minutes_to_serve": 0.05
+   },
+   "startup": {
+    "per_symbol": {
+     "klines_weight_old": 30,
+     "klines_weight_new": 25,
+     "klines_requests": 3,
+     "funding_requests_old": 1,
+     "funding_window_old": "100/5dk (limit 1000 > 200)",
+     "funding_requests_new": 1,
+     "funding_window_new": "500/300sn",
+     "fundinginfo_requests_old": 1,
+     "snapshot_weight": 5,
+     "premium_weight": 1,
+     "oi_weight": 1,
+     "history_days": 37,
+     "history_bars": 3552,
+     "weight_old": 37,
+     "weight_new": 32
+    },
+    "backfill_cpu_ms_per_symbol": 735.0,
+    "estimated_startup_s": 4.0,
+    "funding_requests_old_in_window": 10,
+    "funding_window_cap_old": 100,
+    "funding_old_over_cap": false,
+    "fundinginfo_requests_old": 10,
+    "fundinginfo_requests_new": 1,
+    "total_weight_old": 370,
+    "total_weight_new": 320
+   },
+   "steady_weight_per_min": {
+    "old": 12.666666666666666,
+    "new": 12.666666666666666,
+    "note": "OI 1/dk/sembol + premiumIndex 5 dk (eski: sembol başına, yeni: toplu 10) + 15m doğrulama"
+   },
+   "per_symbol": [
+    {
+     "symbol": "LT000USDT",
+     "warm_ms": 76.0,
+     "messages": 100,
+     "avg_us_per_msg": 45.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT001USDT",
+     "warm_ms": 77.0,
+     "messages": 100,
+     "avg_us_per_msg": 44.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT002USDT",
+     "warm_ms": 74.0,
+     "messages": 100,
+     "avg_us_per_msg": 43.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT003USDT",
+     "warm_ms": 74.3,
+     "messages": 100,
+     "avg_us_per_msg": 42.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT004USDT",
+     "warm_ms": 94.7,
+     "messages": 100,
+     "avg_us_per_msg": 42.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT005USDT",
+     "warm_ms": 75.3,
+     "messages": 100,
+     "avg_us_per_msg": 44.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT006USDT",
+     "warm_ms": 73.5,
+     "messages": 100,
+     "avg_us_per_msg": 43.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT007USDT",
+     "warm_ms": 79.3,
+     "messages": 100,
+     "avg_us_per_msg": 43.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT008USDT",
+     "warm_ms": 74.9,
+     "messages": 100,
+     "avg_us_per_msg": 44.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT009USDT",
+     "warm_ms": 76.0,
+     "messages": 100,
+     "avg_us_per_msg": 41.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    }
+   ],
+   "steady_actions": 20,
+   "wall_s": 2.4
+  },
+  "25": {
+   "symbols": 25,
+   "warm_bars": 3426,
+   "warm_up": {
+    "per_symbol_ms_p50": 80.5,
+    "per_symbol_ms_max": 189.6,
+    "old_single_block_ms": 2318.0,
+    "new_longest_stretch_ms": 189.6,
+    "note": "eski: tüm coinler tek döngüde (olay döngüsü bu süre boyunca kilitli); yeni: her coinden sonra yield"
+   },
+   "message_cost_us": {
+    "bookTicker": 39.3,
+    "aggTrade": 28.9,
+    "markPrice": 27.8,
+    "kline": 204.6,
+    "depth": 39.0
+   },
+   "loop_saturation_msgs_per_s": 14723,
+   "bar_close": {
+    "ws_close_msgs_ms": 13.1,
+    "freeze_tick_ms": 25.4,
+    "packets_published": 25,
+    "verify_requests": 25,
+    "verify_spread_s": 20.0
+   },
+   "reconnect_all": {
+    "outage_ms": 5000,
+    "engine_actions": 75,
+    "by_kind": {
+     "fetch_klines": 25,
+     "fetch_aggtrades": 25,
+     "fetch_snapshot": 25
+    },
+    "old_requests": 75,
+    "old_weight": 875,
+    "new_requests": 50,
+    "new_weight": 150,
+    "weight_budget_1m": 1200,
+    "old_minutes_to_serve": 0.73,
+    "new_minutes_to_serve": 0.12
+   },
+   "startup": {
+    "per_symbol": {
+     "klines_weight_old": 30,
+     "klines_weight_new": 25,
+     "klines_requests": 3,
+     "funding_requests_old": 1,
+     "funding_window_old": "100/5dk (limit 1000 > 200)",
+     "funding_requests_new": 1,
+     "funding_window_new": "500/300sn",
+     "fundinginfo_requests_old": 1,
+     "snapshot_weight": 5,
+     "premium_weight": 1,
+     "oi_weight": 1,
+     "history_days": 37,
+     "history_bars": 3552,
+     "weight_old": 37,
+     "weight_new": 32
+    },
+    "backfill_cpu_ms_per_symbol": 774.0,
+    "estimated_startup_s": 10.0,
+    "funding_requests_old_in_window": 25,
+    "funding_window_cap_old": 100,
+    "funding_old_over_cap": false,
+    "fundinginfo_requests_old": 25,
+    "fundinginfo_requests_new": 1,
+    "total_weight_old": 925,
+    "total_weight_new": 800
+   },
+   "steady_weight_per_min": {
+    "old": 31.666666666666668,
+    "new": 28.666666666666668,
+    "note": "OI 1/dk/sembol + premiumIndex 5 dk (eski: sembol başına, yeni: toplu 10) + 15m doğrulama"
+   },
+   "per_symbol": [
+    {
+     "symbol": "LT000USDT",
+     "warm_ms": 189.6,
+     "messages": 100,
+     "avg_us_per_msg": 71.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT001USDT",
+     "warm_ms": 78.7,
+     "messages": 100,
+     "avg_us_per_msg": 65.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT002USDT",
+     "warm_ms": 76.6,
+     "messages": 100,
+     "avg_us_per_msg": 66.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT003USDT",
+     "warm_ms": 78.6,
+     "messages": 100,
+     "avg_us_per_msg": 68.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT004USDT",
+     "warm_ms": 79.4,
+     "messages": 100,
+     "avg_us_per_msg": 68.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT005USDT",
+     "warm_ms": 74.9,
+     "messages": 100,
+     "avg_us_per_msg": 65.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT006USDT",
+     "warm_ms": 107.5,
+     "messages": 100,
+     "avg_us_per_msg": 67.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT007USDT",
+     "warm_ms": 78.2,
+     "messages": 100,
+     "avg_us_per_msg": 64.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT008USDT",
+     "warm_ms": 79.7,
+     "messages": 100,
+     "avg_us_per_msg": 67.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT009USDT",
+     "warm_ms": 92.3,
+     "messages": 100,
+     "avg_us_per_msg": 67.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT010USDT",
+     "warm_ms": 123.7,
+     "messages": 100,
+     "avg_us_per_msg": 65.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT011USDT",
+     "warm_ms": 92.1,
+     "messages": 100,
+     "avg_us_per_msg": 66.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT012USDT",
+     "warm_ms": 75.2,
+     "messages": 100,
+     "avg_us_per_msg": 67.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT013USDT",
+     "warm_ms": 118.3,
+     "messages": 100,
+     "avg_us_per_msg": 67.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT014USDT",
+     "warm_ms": 75.1,
+     "messages": 100,
+     "avg_us_per_msg": 78.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT015USDT",
+     "warm_ms": 76.4,
+     "messages": 100,
+     "avg_us_per_msg": 67.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT016USDT",
+     "warm_ms": 91.9,
+     "messages": 100,
+     "avg_us_per_msg": 66.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT017USDT",
+     "warm_ms": 96.1,
+     "messages": 100,
+     "avg_us_per_msg": 67.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT018USDT",
+     "warm_ms": 97.2,
+     "messages": 100,
+     "avg_us_per_msg": 65.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT019USDT",
+     "warm_ms": 131.3,
+     "messages": 100,
+     "avg_us_per_msg": 71.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT020USDT",
+     "warm_ms": 75.8,
+     "messages": 100,
+     "avg_us_per_msg": 68.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT021USDT",
+     "warm_ms": 80.5,
+     "messages": 100,
+     "avg_us_per_msg": 65.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT022USDT",
+     "warm_ms": 84.1,
+     "messages": 100,
+     "avg_us_per_msg": 66.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT023USDT",
+     "warm_ms": 79.3,
+     "messages": 100,
+     "avg_us_per_msg": 67.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT024USDT",
+     "warm_ms": 85.3,
+     "messages": 100,
+     "avg_us_per_msg": 65.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    }
+   ],
+   "steady_actions": 50,
+   "wall_s": 5.0
+  },
+  "50": {
+   "symbols": 50,
+   "warm_bars": 3426,
+   "warm_up": {
+    "per_symbol_ms_p50": 74.8,
+    "per_symbol_ms_max": 308.6,
+    "old_single_block_ms": 4593.0,
+    "new_longest_stretch_ms": 308.6,
+    "note": "eski: tüm coinler tek döngüde (olay döngüsü bu süre boyunca kilitli); yeni: her coinden sonra yield"
+   },
+   "message_cost_us": {
+    "bookTicker": 41.5,
+    "aggTrade": 36.5,
+    "markPrice": 38.9,
+    "kline": 330.1,
+    "depth": 51.5
+   },
+   "loop_saturation_msgs_per_s": 10030,
+   "bar_close": {
+    "ws_close_msgs_ms": 30.5,
+    "freeze_tick_ms": 63.3,
+    "packets_published": 50,
+    "verify_requests": 50,
+    "verify_spread_s": 20.0
+   },
+   "reconnect_all": {
+    "outage_ms": 5000,
+    "engine_actions": 150,
+    "by_kind": {
+     "fetch_klines": 50,
+     "fetch_aggtrades": 50,
+     "fetch_snapshot": 50
+    },
+    "old_requests": 150,
+    "old_weight": 1750,
+    "new_requests": 100,
+    "new_weight": 300,
+    "weight_budget_1m": 1200,
+    "old_minutes_to_serve": 1.46,
+    "new_minutes_to_serve": 0.25
+   },
+   "startup": {
+    "per_symbol": {
+     "klines_weight_old": 30,
+     "klines_weight_new": 25,
+     "klines_requests": 3,
+     "funding_requests_old": 1,
+     "funding_window_old": "100/5dk (limit 1000 > 200)",
+     "funding_requests_new": 1,
+     "funding_window_new": "500/300sn",
+     "fundinginfo_requests_old": 1,
+     "snapshot_weight": 5,
+     "premium_weight": 1,
+     "oi_weight": 1,
+     "history_days": 37,
+     "history_bars": 3552,
+     "weight_old": 37,
+     "weight_new": 32
+    },
+    "backfill_cpu_ms_per_symbol": 846.0,
+    "estimated_startup_s": 21.0,
+    "funding_requests_old_in_window": 50,
+    "funding_window_cap_old": 100,
+    "funding_old_over_cap": false,
+    "fundinginfo_requests_old": 50,
+    "fundinginfo_requests_new": 1,
+    "total_weight_old": 1850,
+    "total_weight_new": 1600
+   },
+   "steady_weight_per_min": {
+    "old": 63.333333333333336,
+    "new": 55.333333333333336,
+    "note": "OI 1/dk/sembol + premiumIndex 5 dk (eski: sembol başına, yeni: toplu 10) + 15m doğrulama"
+   },
+   "per_symbol": [
+    {
+     "symbol": "LT000USDT",
+     "warm_ms": 308.6,
+     "messages": 100,
+     "avg_us_per_msg": 106.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT001USDT",
+     "warm_ms": 92.7,
+     "messages": 100,
+     "avg_us_per_msg": 99.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT002USDT",
+     "warm_ms": 98.9,
+     "messages": 100,
+     "avg_us_per_msg": 98.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT003USDT",
+     "warm_ms": 82.1,
+     "messages": 100,
+     "avg_us_per_msg": 98.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT004USDT",
+     "warm_ms": 76.0,
+     "messages": 100,
+     "avg_us_per_msg": 102.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT005USDT",
+     "warm_ms": 73.4,
+     "messages": 100,
+     "avg_us_per_msg": 98.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT006USDT",
+     "warm_ms": 100.1,
+     "messages": 100,
+     "avg_us_per_msg": 100.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT007USDT",
+     "warm_ms": 75.0,
+     "messages": 100,
+     "avg_us_per_msg": 99.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT008USDT",
+     "warm_ms": 74.5,
+     "messages": 100,
+     "avg_us_per_msg": 97.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT009USDT",
+     "warm_ms": 72.7,
+     "messages": 100,
+     "avg_us_per_msg": 98.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT010USDT",
+     "warm_ms": 72.7,
+     "messages": 100,
+     "avg_us_per_msg": 99.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT011USDT",
+     "warm_ms": 74.8,
+     "messages": 100,
+     "avg_us_per_msg": 99.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT012USDT",
+     "warm_ms": 117.0,
+     "messages": 100,
+     "avg_us_per_msg": 100.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT013USDT",
+     "warm_ms": 73.3,
+     "messages": 100,
+     "avg_us_per_msg": 98.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT014USDT",
+     "warm_ms": 74.6,
+     "messages": 100,
+     "avg_us_per_msg": 97.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT015USDT",
+     "warm_ms": 74.2,
+     "messages": 100,
+     "avg_us_per_msg": 102.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT016USDT",
+     "warm_ms": 74.8,
+     "messages": 100,
+     "avg_us_per_msg": 100.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT017USDT",
+     "warm_ms": 75.6,
+     "messages": 100,
+     "avg_us_per_msg": 99.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT018USDT",
+     "warm_ms": 74.2,
+     "messages": 100,
+     "avg_us_per_msg": 98.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT019USDT",
+     "warm_ms": 122.0,
+     "messages": 100,
+     "avg_us_per_msg": 98.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT020USDT",
+     "warm_ms": 80.9,
+     "messages": 100,
+     "avg_us_per_msg": 97.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT021USDT",
+     "warm_ms": 84.1,
+     "messages": 100,
+     "avg_us_per_msg": 100.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT022USDT",
+     "warm_ms": 83.0,
+     "messages": 100,
+     "avg_us_per_msg": 99.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT023USDT",
+     "warm_ms": 81.9,
+     "messages": 100,
+     "avg_us_per_msg": 100.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT024USDT",
+     "warm_ms": 87.2,
+     "messages": 100,
+     "avg_us_per_msg": 98.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT025USDT",
+     "warm_ms": 202.6,
+     "messages": 100,
+     "avg_us_per_msg": 98.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT026USDT",
+     "warm_ms": 75.7,
+     "messages": 100,
+     "avg_us_per_msg": 100.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT027USDT",
+     "warm_ms": 128.7,
+     "messages": 100,
+     "avg_us_per_msg": 100.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT028USDT",
+     "warm_ms": 79.8,
+     "messages": 100,
+     "avg_us_per_msg": 98.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT029USDT",
+     "warm_ms": 73.9,
+     "messages": 100,
+     "avg_us_per_msg": 99.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT030USDT",
+     "warm_ms": 74.3,
+     "messages": 100,
+     "avg_us_per_msg": 99.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT031USDT",
+     "warm_ms": 146.2,
+     "messages": 100,
+     "avg_us_per_msg": 97.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT032USDT",
+     "warm_ms": 72.6,
+     "messages": 100,
+     "avg_us_per_msg": 100.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT033USDT",
+     "warm_ms": 72.9,
+     "messages": 100,
+     "avg_us_per_msg": 101.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT034USDT",
+     "warm_ms": 73.7,
+     "messages": 100,
+     "avg_us_per_msg": 99.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT035USDT",
+     "warm_ms": 74.8,
+     "messages": 100,
+     "avg_us_per_msg": 99.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT036USDT",
+     "warm_ms": 74.7,
+     "messages": 100,
+     "avg_us_per_msg": 99.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT037USDT",
+     "warm_ms": 73.9,
+     "messages": 100,
+     "avg_us_per_msg": 98.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT038USDT",
+     "warm_ms": 154.5,
+     "messages": 100,
+     "avg_us_per_msg": 101.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT039USDT",
+     "warm_ms": 75.6,
+     "messages": 100,
+     "avg_us_per_msg": 101.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT040USDT",
+     "warm_ms": 73.2,
+     "messages": 100,
+     "avg_us_per_msg": 97.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT041USDT",
+     "warm_ms": 74.9,
+     "messages": 100,
+     "avg_us_per_msg": 99.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT042USDT",
+     "warm_ms": 75.7,
+     "messages": 100,
+     "avg_us_per_msg": 99.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT043USDT",
+     "warm_ms": 74.8,
+     "messages": 100,
+     "avg_us_per_msg": 102.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT044USDT",
+     "warm_ms": 165.6,
+     "messages": 100,
+     "avg_us_per_msg": 99.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT045USDT",
+     "warm_ms": 74.4,
+     "messages": 100,
+     "avg_us_per_msg": 99.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT046USDT",
+     "warm_ms": 74.8,
+     "messages": 100,
+     "avg_us_per_msg": 97.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT047USDT",
+     "warm_ms": 74.6,
+     "messages": 100,
+     "avg_us_per_msg": 98.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT048USDT",
+     "warm_ms": 72.6,
+     "messages": 100,
+     "avg_us_per_msg": 98.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT049USDT",
+     "warm_ms": 74.3,
+     "messages": 100,
+     "avg_us_per_msg": 98.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    }
+   ],
+   "steady_actions": 100,
+   "wall_s": 9.3
+  },
+  "75": {
+   "symbols": 75,
+   "warm_bars": 3426,
+   "warm_up": {
+    "per_symbol_ms_p50": 75.4,
+    "per_symbol_ms_max": 514.7,
+    "old_single_block_ms": 7184.0,
+    "new_longest_stretch_ms": 514.7,
+    "note": "eski: tüm coinler tek döngüde (olay döngüsü bu süre boyunca kilitli); yeni: her coinden sonra yield"
+   },
+   "message_cost_us": {
+    "bookTicker": 52.1,
+    "aggTrade": 47.6,
+    "markPrice": 74.3,
+    "kline": 544.0,
+    "depth": 66.3
+   },
+   "loop_saturation_msgs_per_s": 6375,
+   "bar_close": {
+    "ws_close_msgs_ms": 54.9,
+    "freeze_tick_ms": 79.7,
+    "packets_published": 75,
+    "verify_requests": 75,
+    "verify_spread_s": 20.0
+   },
+   "reconnect_all": {
+    "outage_ms": 5000,
+    "engine_actions": 225,
+    "by_kind": {
+     "fetch_klines": 75,
+     "fetch_aggtrades": 75,
+     "fetch_snapshot": 75
+    },
+    "old_requests": 225,
+    "old_weight": 2625,
+    "new_requests": 150,
+    "new_weight": 450,
+    "weight_budget_1m": 1200,
+    "old_minutes_to_serve": 2.19,
+    "new_minutes_to_serve": 0.38
+   },
+   "startup": {
+    "per_symbol": {
+     "klines_weight_old": 30,
+     "klines_weight_new": 25,
+     "klines_requests": 3,
+     "funding_requests_old": 1,
+     "funding_window_old": "100/5dk (limit 1000 > 200)",
+     "funding_requests_new": 1,
+     "funding_window_new": "500/300sn",
+     "fundinginfo_requests_old": 1,
+     "snapshot_weight": 5,
+     "premium_weight": 1,
+     "oi_weight": 1,
+     "history_days": 37,
+     "history_bars": 3552,
+     "weight_old": 37,
+     "weight_new": 32
+    },
+    "backfill_cpu_ms_per_symbol": 903.0,
+    "estimated_startup_s": 34.0,
+    "funding_requests_old_in_window": 75,
+    "funding_window_cap_old": 100,
+    "funding_old_over_cap": false,
+    "fundinginfo_requests_old": 75,
+    "fundinginfo_requests_new": 1,
+    "total_weight_old": 2775,
+    "total_weight_new": 2400
+   },
+   "steady_weight_per_min": {
+    "old": 95.0,
+    "new": 82.0,
+    "note": "OI 1/dk/sembol + premiumIndex 5 dk (eski: sembol başına, yeni: toplu 10) + 15m doğrulama"
+   },
+   "per_symbol": [
+    {
+     "symbol": "LT000USDT",
+     "warm_ms": 80.1,
+     "messages": 100,
+     "avg_us_per_msg": 169.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT001USDT",
+     "warm_ms": 514.7,
+     "messages": 100,
+     "avg_us_per_msg": 157.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT002USDT",
+     "warm_ms": 90.6,
+     "messages": 100,
+     "avg_us_per_msg": 164.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT003USDT",
+     "warm_ms": 90.5,
+     "messages": 100,
+     "avg_us_per_msg": 162.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT004USDT",
+     "warm_ms": 92.7,
+     "messages": 100,
+     "avg_us_per_msg": 160.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT005USDT",
+     "warm_ms": 110.2,
+     "messages": 100,
+     "avg_us_per_msg": 157.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT006USDT",
+     "warm_ms": 91.2,
+     "messages": 100,
+     "avg_us_per_msg": 153.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT007USDT",
+     "warm_ms": 78.7,
+     "messages": 100,
+     "avg_us_per_msg": 153.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT008USDT",
+     "warm_ms": 106.7,
+     "messages": 100,
+     "avg_us_per_msg": 159.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT009USDT",
+     "warm_ms": 77.5,
+     "messages": 100,
+     "avg_us_per_msg": 154.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT010USDT",
+     "warm_ms": 74.7,
+     "messages": 100,
+     "avg_us_per_msg": 154.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT011USDT",
+     "warm_ms": 73.7,
+     "messages": 100,
+     "avg_us_per_msg": 156.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT012USDT",
+     "warm_ms": 76.4,
+     "messages": 100,
+     "avg_us_per_msg": 173.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT013USDT",
+     "warm_ms": 75.2,
+     "messages": 100,
+     "avg_us_per_msg": 159.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT014USDT",
+     "warm_ms": 114.2,
+     "messages": 100,
+     "avg_us_per_msg": 162.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT015USDT",
+     "warm_ms": 73.9,
+     "messages": 100,
+     "avg_us_per_msg": 158.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT016USDT",
+     "warm_ms": 73.9,
+     "messages": 100,
+     "avg_us_per_msg": 160.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT017USDT",
+     "warm_ms": 74.4,
+     "messages": 100,
+     "avg_us_per_msg": 164.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT018USDT",
+     "warm_ms": 73.2,
+     "messages": 100,
+     "avg_us_per_msg": 157.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT019USDT",
+     "warm_ms": 74.3,
+     "messages": 100,
+     "avg_us_per_msg": 156.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT020USDT",
+     "warm_ms": 128.2,
+     "messages": 100,
+     "avg_us_per_msg": 161.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT021USDT",
+     "warm_ms": 73.3,
+     "messages": 100,
+     "avg_us_per_msg": 162.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT022USDT",
+     "warm_ms": 74.5,
+     "messages": 100,
+     "avg_us_per_msg": 157.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT023USDT",
+     "warm_ms": 74.9,
+     "messages": 100,
+     "avg_us_per_msg": 158.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT024USDT",
+     "warm_ms": 76.1,
+     "messages": 100,
+     "avg_us_per_msg": 154.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT025USDT",
+     "warm_ms": 74.3,
+     "messages": 100,
+     "avg_us_per_msg": 158.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT026USDT",
+     "warm_ms": 73.5,
+     "messages": 100,
+     "avg_us_per_msg": 154.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT027USDT",
+     "warm_ms": 133.1,
+     "messages": 100,
+     "avg_us_per_msg": 155.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT028USDT",
+     "warm_ms": 74.8,
+     "messages": 100,
+     "avg_us_per_msg": 152.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT029USDT",
+     "warm_ms": 72.7,
+     "messages": 100,
+     "avg_us_per_msg": 155.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT030USDT",
+     "warm_ms": 73.8,
+     "messages": 100,
+     "avg_us_per_msg": 151.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT031USDT",
+     "warm_ms": 73.9,
+     "messages": 100,
+     "avg_us_per_msg": 152.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT032USDT",
+     "warm_ms": 75.4,
+     "messages": 100,
+     "avg_us_per_msg": 161.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT033USDT",
+     "warm_ms": 143.8,
+     "messages": 100,
+     "avg_us_per_msg": 153.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT034USDT",
+     "warm_ms": 73.5,
+     "messages": 100,
+     "avg_us_per_msg": 155.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT035USDT",
+     "warm_ms": 75.4,
+     "messages": 100,
+     "avg_us_per_msg": 162.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT036USDT",
+     "warm_ms": 75.1,
+     "messages": 100,
+     "avg_us_per_msg": 153.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT037USDT",
+     "warm_ms": 73.8,
+     "messages": 100,
+     "avg_us_per_msg": 154.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT038USDT",
+     "warm_ms": 73.8,
+     "messages": 100,
+     "avg_us_per_msg": 160.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT039USDT",
+     "warm_ms": 158.5,
+     "messages": 100,
+     "avg_us_per_msg": 152.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT040USDT",
+     "warm_ms": 72.3,
+     "messages": 100,
+     "avg_us_per_msg": 164.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT041USDT",
+     "warm_ms": 72.5,
+     "messages": 100,
+     "avg_us_per_msg": 159.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT042USDT",
+     "warm_ms": 73.6,
+     "messages": 100,
+     "avg_us_per_msg": 154.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT043USDT",
+     "warm_ms": 74.6,
+     "messages": 100,
+     "avg_us_per_msg": 152.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT044USDT",
+     "warm_ms": 72.6,
+     "messages": 100,
+     "avg_us_per_msg": 159.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT045USDT",
+     "warm_ms": 72.5,
+     "messages": 100,
+     "avg_us_per_msg": 152.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT046USDT",
+     "warm_ms": 165.8,
+     "messages": 100,
+     "avg_us_per_msg": 153.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT047USDT",
+     "warm_ms": 73.9,
+     "messages": 100,
+     "avg_us_per_msg": 158.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT048USDT",
+     "warm_ms": 74.8,
+     "messages": 100,
+     "avg_us_per_msg": 153.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT049USDT",
+     "warm_ms": 75.3,
+     "messages": 100,
+     "avg_us_per_msg": 153.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT050USDT",
+     "warm_ms": 75.9,
+     "messages": 100,
+     "avg_us_per_msg": 154.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT051USDT",
+     "warm_ms": 74.5,
+     "messages": 100,
+     "avg_us_per_msg": 150.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT052USDT",
+     "warm_ms": 185.7,
+     "messages": 100,
+     "avg_us_per_msg": 150.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT053USDT",
+     "warm_ms": 75.0,
+     "messages": 100,
+     "avg_us_per_msg": 152.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT054USDT",
+     "warm_ms": 75.5,
+     "messages": 100,
+     "avg_us_per_msg": 152.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT055USDT",
+     "warm_ms": 75.6,
+     "messages": 100,
+     "avg_us_per_msg": 154.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT056USDT",
+     "warm_ms": 73.2,
+     "messages": 100,
+     "avg_us_per_msg": 153.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT057USDT",
+     "warm_ms": 74.2,
+     "messages": 100,
+     "avg_us_per_msg": 153.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT058USDT",
+     "warm_ms": 195.8,
+     "messages": 100,
+     "avg_us_per_msg": 155.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT059USDT",
+     "warm_ms": 81.0,
+     "messages": 100,
+     "avg_us_per_msg": 157.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT060USDT",
+     "warm_ms": 77.3,
+     "messages": 100,
+     "avg_us_per_msg": 156.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT061USDT",
+     "warm_ms": 74.7,
+     "messages": 100,
+     "avg_us_per_msg": 155.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT062USDT",
+     "warm_ms": 88.7,
+     "messages": 100,
+     "avg_us_per_msg": 158.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT063USDT",
+     "warm_ms": 96.6,
+     "messages": 100,
+     "avg_us_per_msg": 153.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT064USDT",
+     "warm_ms": 76.3,
+     "messages": 100,
+     "avg_us_per_msg": 156.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT065USDT",
+     "warm_ms": 232.7,
+     "messages": 100,
+     "avg_us_per_msg": 155.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT066USDT",
+     "warm_ms": 76.5,
+     "messages": 100,
+     "avg_us_per_msg": 158.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT067USDT",
+     "warm_ms": 75.4,
+     "messages": 100,
+     "avg_us_per_msg": 158.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT068USDT",
+     "warm_ms": 76.0,
+     "messages": 100,
+     "avg_us_per_msg": 155.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT069USDT",
+     "warm_ms": 77.1,
+     "messages": 100,
+     "avg_us_per_msg": 147.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT070USDT",
+     "warm_ms": 77.4,
+     "messages": 100,
+     "avg_us_per_msg": 150.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT071USDT",
+     "warm_ms": 240.8,
+     "messages": 100,
+     "avg_us_per_msg": 154.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT072USDT",
+     "warm_ms": 76.6,
+     "messages": 100,
+     "avg_us_per_msg": 151.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT073USDT",
+     "warm_ms": 76.6,
+     "messages": 100,
+     "avg_us_per_msg": 151.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT074USDT",
+     "warm_ms": 77.0,
+     "messages": 100,
+     "avg_us_per_msg": 158.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    }
+   ],
+   "steady_actions": 150,
+   "wall_s": 14.0
+  },
+  "100": {
+   "symbols": 100,
+   "warm_bars": 3426,
+   "warm_up": {
+    "per_symbol_ms_p50": 76.5,
+    "per_symbol_ms_max": 483.2,
+    "old_single_block_ms": 10176.0,
+    "new_longest_stretch_ms": 483.2,
+    "note": "eski: tüm coinler tek döngüde (olay döngüsü bu süre boyunca kilitli); yeni: her coinden sonra yield"
+   },
+   "message_cost_us": {
+    "bookTicker": 62.7,
+    "aggTrade": 58.6,
+    "markPrice": 61.3,
+    "kline": 677.9,
+    "depth": 83.8
+   },
+   "loop_saturation_msgs_per_s": 5294,
+   "bar_close": {
+    "ws_close_msgs_ms": 94.5,
+    "freeze_tick_ms": 122.7,
+    "packets_published": 100,
+    "verify_requests": 100,
+    "verify_spread_s": 20.0
+   },
+   "reconnect_all": {
+    "outage_ms": 5000,
+    "engine_actions": 300,
+    "by_kind": {
+     "fetch_klines": 100,
+     "fetch_aggtrades": 100,
+     "fetch_snapshot": 100
+    },
+    "old_requests": 300,
+    "old_weight": 3500,
+    "new_requests": 200,
+    "new_weight": 600,
+    "weight_budget_1m": 1200,
+    "old_minutes_to_serve": 2.92,
+    "new_minutes_to_serve": 0.5
+   },
+   "startup": {
+    "per_symbol": {
+     "klines_weight_old": 30,
+     "klines_weight_new": 25,
+     "klines_requests": 3,
+     "funding_requests_old": 1,
+     "funding_window_old": "100/5dk (limit 1000 > 200)",
+     "funding_requests_new": 1,
+     "funding_window_new": "500/300sn",
+     "fundinginfo_requests_old": 1,
+     "snapshot_weight": 5,
+     "premium_weight": 1,
+     "oi_weight": 1,
+     "history_days": 37,
+     "history_bars": 3552,
+     "weight_old": 37,
+     "weight_new": 32
+    },
+    "backfill_cpu_ms_per_symbol": 814.0,
+    "estimated_startup_s": 41.0,
+    "funding_requests_old_in_window": 100,
+    "funding_window_cap_old": 100,
+    "funding_old_over_cap": true,
+    "fundinginfo_requests_old": 100,
+    "fundinginfo_requests_new": 1,
+    "total_weight_old": 3700,
+    "total_weight_new": 3200
+   },
+   "steady_weight_per_min": {
+    "old": 126.66666666666667,
+    "new": 108.66666666666667,
+    "note": "OI 1/dk/sembol + premiumIndex 5 dk (eski: sembol başına, yeni: toplu 10) + 15m doğrulama"
+   },
+   "per_symbol": [
+    {
+     "symbol": "LT000USDT",
+     "warm_ms": 76.3,
+     "messages": 100,
+     "avg_us_per_msg": 202.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT001USDT",
+     "warm_ms": 74.3,
+     "messages": 100,
+     "avg_us_per_msg": 193.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT002USDT",
+     "warm_ms": 73.8,
+     "messages": 100,
+     "avg_us_per_msg": 192.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT003USDT",
+     "warm_ms": 483.2,
+     "messages": 100,
+     "avg_us_per_msg": 190.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT004USDT",
+     "warm_ms": 74.3,
+     "messages": 100,
+     "avg_us_per_msg": 189.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT005USDT",
+     "warm_ms": 74.6,
+     "messages": 100,
+     "avg_us_per_msg": 196.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT006USDT",
+     "warm_ms": 75.2,
+     "messages": 100,
+     "avg_us_per_msg": 190.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT007USDT",
+     "warm_ms": 74.1,
+     "messages": 100,
+     "avg_us_per_msg": 186.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT008USDT",
+     "warm_ms": 74.7,
+     "messages": 100,
+     "avg_us_per_msg": 191.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT009USDT",
+     "warm_ms": 105.1,
+     "messages": 100,
+     "avg_us_per_msg": 192.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT010USDT",
+     "warm_ms": 72.8,
+     "messages": 100,
+     "avg_us_per_msg": 184.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT011USDT",
+     "warm_ms": 77.0,
+     "messages": 100,
+     "avg_us_per_msg": 186.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT012USDT",
+     "warm_ms": 77.0,
+     "messages": 100,
+     "avg_us_per_msg": 207.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT013USDT",
+     "warm_ms": 76.1,
+     "messages": 100,
+     "avg_us_per_msg": 185.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT014USDT",
+     "warm_ms": 75.6,
+     "messages": 100,
+     "avg_us_per_msg": 184.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT015USDT",
+     "warm_ms": 77.4,
+     "messages": 100,
+     "avg_us_per_msg": 183.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT016USDT",
+     "warm_ms": 129.2,
+     "messages": 100,
+     "avg_us_per_msg": 185.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT017USDT",
+     "warm_ms": 80.0,
+     "messages": 100,
+     "avg_us_per_msg": 181.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT018USDT",
+     "warm_ms": 104.1,
+     "messages": 100,
+     "avg_us_per_msg": 187.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT019USDT",
+     "warm_ms": 91.1,
+     "messages": 100,
+     "avg_us_per_msg": 183.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT020USDT",
+     "warm_ms": 74.5,
+     "messages": 100,
+     "avg_us_per_msg": 181.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT021USDT",
+     "warm_ms": 74.8,
+     "messages": 100,
+     "avg_us_per_msg": 191.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT022USDT",
+     "warm_ms": 129.1,
+     "messages": 100,
+     "avg_us_per_msg": 185.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT023USDT",
+     "warm_ms": 75.0,
+     "messages": 100,
+     "avg_us_per_msg": 182.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT024USDT",
+     "warm_ms": 75.8,
+     "messages": 100,
+     "avg_us_per_msg": 182.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT025USDT",
+     "warm_ms": 75.8,
+     "messages": 100,
+     "avg_us_per_msg": 181.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT026USDT",
+     "warm_ms": 72.6,
+     "messages": 100,
+     "avg_us_per_msg": 182.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT027USDT",
+     "warm_ms": 75.2,
+     "messages": 100,
+     "avg_us_per_msg": 181.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT028USDT",
+     "warm_ms": 146.3,
+     "messages": 100,
+     "avg_us_per_msg": 182.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT029USDT",
+     "warm_ms": 75.3,
+     "messages": 100,
+     "avg_us_per_msg": 183.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT030USDT",
+     "warm_ms": 77.8,
+     "messages": 100,
+     "avg_us_per_msg": 181.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT031USDT",
+     "warm_ms": 76.4,
+     "messages": 100,
+     "avg_us_per_msg": 186.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT032USDT",
+     "warm_ms": 76.7,
+     "messages": 100,
+     "avg_us_per_msg": 182.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT033USDT",
+     "warm_ms": 79.0,
+     "messages": 100,
+     "avg_us_per_msg": 184.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT034USDT",
+     "warm_ms": 75.3,
+     "messages": 100,
+     "avg_us_per_msg": 180.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT035USDT",
+     "warm_ms": 156.2,
+     "messages": 100,
+     "avg_us_per_msg": 183.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT036USDT",
+     "warm_ms": 75.3,
+     "messages": 100,
+     "avg_us_per_msg": 185.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT037USDT",
+     "warm_ms": 76.1,
+     "messages": 100,
+     "avg_us_per_msg": 181.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT038USDT",
+     "warm_ms": 76.7,
+     "messages": 100,
+     "avg_us_per_msg": 199.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT039USDT",
+     "warm_ms": 74.9,
+     "messages": 100,
+     "avg_us_per_msg": 182.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT040USDT",
+     "warm_ms": 75.2,
+     "messages": 100,
+     "avg_us_per_msg": 189.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT041USDT",
+     "warm_ms": 167.5,
+     "messages": 100,
+     "avg_us_per_msg": 207.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT042USDT",
+     "warm_ms": 75.8,
+     "messages": 100,
+     "avg_us_per_msg": 184.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT043USDT",
+     "warm_ms": 74.1,
+     "messages": 100,
+     "avg_us_per_msg": 186.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT044USDT",
+     "warm_ms": 74.9,
+     "messages": 100,
+     "avg_us_per_msg": 184.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT045USDT",
+     "warm_ms": 73.9,
+     "messages": 100,
+     "avg_us_per_msg": 181.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT046USDT",
+     "warm_ms": 76.9,
+     "messages": 100,
+     "avg_us_per_msg": 180.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT047USDT",
+     "warm_ms": 186.3,
+     "messages": 100,
+     "avg_us_per_msg": 179.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT048USDT",
+     "warm_ms": 73.9,
+     "messages": 100,
+     "avg_us_per_msg": 181.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT049USDT",
+     "warm_ms": 75.0,
+     "messages": 100,
+     "avg_us_per_msg": 183.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT050USDT",
+     "warm_ms": 74.5,
+     "messages": 100,
+     "avg_us_per_msg": 190.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT051USDT",
+     "warm_ms": 75.4,
+     "messages": 100,
+     "avg_us_per_msg": 182.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT052USDT",
+     "warm_ms": 75.4,
+     "messages": 100,
+     "avg_us_per_msg": 192.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT053USDT",
+     "warm_ms": 74.7,
+     "messages": 100,
+     "avg_us_per_msg": 186.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT054USDT",
+     "warm_ms": 190.9,
+     "messages": 100,
+     "avg_us_per_msg": 181.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT055USDT",
+     "warm_ms": 75.7,
+     "messages": 100,
+     "avg_us_per_msg": 182.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT056USDT",
+     "warm_ms": 74.8,
+     "messages": 100,
+     "avg_us_per_msg": 189.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT057USDT",
+     "warm_ms": 76.2,
+     "messages": 100,
+     "avg_us_per_msg": 182.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT058USDT",
+     "warm_ms": 82.9,
+     "messages": 100,
+     "avg_us_per_msg": 180.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT059USDT",
+     "warm_ms": 75.6,
+     "messages": 100,
+     "avg_us_per_msg": 178.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT060USDT",
+     "warm_ms": 198.6,
+     "messages": 100,
+     "avg_us_per_msg": 180.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT061USDT",
+     "warm_ms": 72.9,
+     "messages": 100,
+     "avg_us_per_msg": 205.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT062USDT",
+     "warm_ms": 74.2,
+     "messages": 100,
+     "avg_us_per_msg": 185.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT063USDT",
+     "warm_ms": 75.3,
+     "messages": 100,
+     "avg_us_per_msg": 202.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT064USDT",
+     "warm_ms": 73.2,
+     "messages": 100,
+     "avg_us_per_msg": 184.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT065USDT",
+     "warm_ms": 74.7,
+     "messages": 100,
+     "avg_us_per_msg": 187.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT066USDT",
+     "warm_ms": 314.2,
+     "messages": 100,
+     "avg_us_per_msg": 186.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT067USDT",
+     "warm_ms": 122.3,
+     "messages": 100,
+     "avg_us_per_msg": 187.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT068USDT",
+     "warm_ms": 77.7,
+     "messages": 100,
+     "avg_us_per_msg": 185.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT069USDT",
+     "warm_ms": 80.3,
+     "messages": 100,
+     "avg_us_per_msg": 186.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT070USDT",
+     "warm_ms": 78.6,
+     "messages": 100,
+     "avg_us_per_msg": 187.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT071USDT",
+     "warm_ms": 75.0,
+     "messages": 100,
+     "avg_us_per_msg": 184.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT072USDT",
+     "warm_ms": 74.7,
+     "messages": 100,
+     "avg_us_per_msg": 192.0,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT073USDT",
+     "warm_ms": 288.2,
+     "messages": 100,
+     "avg_us_per_msg": 200.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT074USDT",
+     "warm_ms": 78.7,
+     "messages": 100,
+     "avg_us_per_msg": 202.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT075USDT",
+     "warm_ms": 75.9,
+     "messages": 100,
+     "avg_us_per_msg": 197.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT076USDT",
+     "warm_ms": 77.2,
+     "messages": 100,
+     "avg_us_per_msg": 192.8,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT077USDT",
+     "warm_ms": 78.9,
+     "messages": 100,
+     "avg_us_per_msg": 191.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT078USDT",
+     "warm_ms": 80.1,
+     "messages": 100,
+     "avg_us_per_msg": 189.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT079USDT",
+     "warm_ms": 269.0,
+     "messages": 100,
+     "avg_us_per_msg": 193.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT080USDT",
+     "warm_ms": 78.5,
+     "messages": 100,
+     "avg_us_per_msg": 195.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT081USDT",
+     "warm_ms": 79.7,
+     "messages": 100,
+     "avg_us_per_msg": 189.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT082USDT",
+     "warm_ms": 80.1,
+     "messages": 100,
+     "avg_us_per_msg": 191.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT083USDT",
+     "warm_ms": 77.5,
+     "messages": 100,
+     "avg_us_per_msg": 192.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT084USDT",
+     "warm_ms": 76.5,
+     "messages": 100,
+     "avg_us_per_msg": 188.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT085USDT",
+     "warm_ms": 284.1,
+     "messages": 100,
+     "avg_us_per_msg": 190.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT086USDT",
+     "warm_ms": 76.9,
+     "messages": 100,
+     "avg_us_per_msg": 195.2,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT087USDT",
+     "warm_ms": 76.5,
+     "messages": 100,
+     "avg_us_per_msg": 208.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT088USDT",
+     "warm_ms": 77.8,
+     "messages": 100,
+     "avg_us_per_msg": 191.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT089USDT",
+     "warm_ms": 77.1,
+     "messages": 100,
+     "avg_us_per_msg": 193.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT090USDT",
+     "warm_ms": 75.7,
+     "messages": 100,
+     "avg_us_per_msg": 186.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT091USDT",
+     "warm_ms": 76.8,
+     "messages": 100,
+     "avg_us_per_msg": 187.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT092USDT",
+     "warm_ms": 293.6,
+     "messages": 100,
+     "avg_us_per_msg": 195.4,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT093USDT",
+     "warm_ms": 77.9,
+     "messages": 100,
+     "avg_us_per_msg": 196.5,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT094USDT",
+     "warm_ms": 76.3,
+     "messages": 100,
+     "avg_us_per_msg": 190.1,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT095USDT",
+     "warm_ms": 78.2,
+     "messages": 100,
+     "avg_us_per_msg": 198.3,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT096USDT",
+     "warm_ms": 79.3,
+     "messages": 100,
+     "avg_us_per_msg": 193.9,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT097USDT",
+     "warm_ms": 78.1,
+     "messages": 100,
+     "avg_us_per_msg": 193.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT098USDT",
+     "warm_ms": 77.8,
+     "messages": 100,
+     "avg_us_per_msg": 187.7,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    },
+    {
+     "symbol": "LT099USDT",
+     "warm_ms": 343.3,
+     "messages": 100,
+     "avg_us_per_msg": 191.6,
+     "bar_close_packet": true,
+     "missing_candles": "N/A (sentetik)",
+     "retries": "N/A (ağ yok)",
+     "source_errors": "N/A (ağ yok)"
+    }
+   ],
+   "steady_actions": 200,
+   "wall_s": 19.1
+  }
+ },
+ "machine": {
+  "cpu_count": 2,
+  "python": "3.13.18"
+ },
+ "orders_sent": 0,
+ "api_key_used": false,
+ "finished_ms": 1795882636302
+}

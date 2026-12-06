@@ -1,0 +1,152 @@
+# Veri Ajanı yapılandırması. Tüm eşikler mühendislik başlangıç değeridir; optimize edilmiş değildir.
+symbols: [BTCUSDT, ETHUSDT]
+history_days: 90            # açılışta REST klines ile geriye doldurma
+close_grace_ms: 2000        # bar kapanışından sonra toplama penceresi (karar kesimi)
+freshness_ms:
+  book_ticker: 5000
+  mark_price: 5000
+  open_interest: 180000
+  depth: 5000
+poll:
+  open_interest_s: 60
+storage:
+  dir: data
+server:
+  host: 127.0.0.1
+  port: 8787
+archive:
+  enabled: true             # Public Data arşivi önce, eksik kalan dönemler REST ile (README)
+news:                       # Haber Ajanı (bkz. README "Haber Ajanı")
+  enabled: true
+  contact: ""               # SEC adil erişim için User-Agent'a iletişim bilgisi eklemeniz önerilir
+  rss_interval_s: 60        # RSS varsayılanı; 304/ETag ile koşullu istek
+  calendar_interval_s: 21600
+  page_interval_s: 300      # anahtarsız Binance/Tether sayfaları: kontrollü, seyrek
+  llm:
+    provider: none          # 'anthropic' + ANTHROPIC_API_KEY ile isteğe bağlı; yoksa kurallar
+    model: ""
+strategy:                   # Strateji Ajanı (bkz. README "Strateji Ajanı"); eşikler başlangıç varsayımıdır
+  enabled: true
+  warmup_bars: 500
+  engine: SUITE10             # Memobot 10 strateji paketi (LEGACY = eski 3 strateji); ayarlar data/strategy_settings.json
+  news_policy: EVENT_GATED_V1   # karşılaştırma için: TECHNICAL_ONLY | CALENDAR_ONLY | CALENDAR_DIRECTIONAL
+  policy:
+    scheduled_overrides: []     # kaynağı belli FOMC saatleri vb.: [{topic: fomc_decision, start_utc: "...Z", end_utc: null, source_url: "..."}]
+  sim:
+    taker_fee_bps: 5.0          # varsayım; Binance USDⓈ-M güncel ücret tablosuyla doğrulayın
+risk:                       # Risk Yöneticisi. Değerler başlangıç varsayımıdır; performans/güvenlik garantisi değildir
+  # Pozisyon / risk limitleri arayüzden (Risk Paneli → Risk Ayarları) değiştirilebilir; kaydedilen değerler
+  # data/risk_limits.json içindedir (güvenlik üst sınırlarıyla doğrulanır, yalnızca yeni girişleri etkiler).
+  enabled: true
+  bot_capital_usdt: 10000   # bota ayrılan sermaye (BINANCE DEMO risk hesabı); null -> yeni giriş yok (ACCOUNT_STATE_UNKNOWN)
+  stop_trigger: MARK_PRICE  # açıkça seçildi: MARK_PRICE | CONTRACT_PRICE (boş bırakılırsa CONFIG_INVALID -> yeni giriş yok)
+  valuation_price: MARK_PRICE
+  liquidation:
+    min_buffer_pct_of_price: 0.5
+    # KONSERVATİF VARSAYIM — Binance tablosu DEĞİLDİR. Gerçek 1. kademe değerleri doğrulanamadı.
+    # Bakım marjı oranı bilerek yüksek (%2,5) ve bakım tutarı 0 seçildi: tasfiye fiyatı gerçekte
+    # olacağından daha YAKIN hesaplanır (temkinli taraf). Binance "Leverage & Margin" sayfasındaki
+    # gerçek değerleri girdiğinizde bu satırları değiştirin. Nominal 50.000 USDT üstü reddedilir.
+    brackets_source: "KONSERVATIF VARSAYIM (Binance tablosu degil), 2026-11-23"
+    brackets:
+      BTCUSDT: [{notional_cap: 50000, mmr: 0.025, maint_amount: 0}]
+      ETHUSDT: [{notional_cap: 50000, mmr: 0.025, maint_amount: 0}]
+
+execution:                  # Yürütme Ajanı — BINANCE DEMO hesabına emir (gerçek para değil). PAPER emir yürütmesi kapalı;
+                            # aşağıdaki simülasyon değerleri yalnızca Backtest / test simülatöründe kullanılır.
+  enabled: true
+  simulated_latency_ms: 250 # simülasyon varsayımı; ölçülmüş gecikme DEĞİLDİR
+  taker_fee_rate: 0.0005    # %0,05 = Binance normal kullanıcı (VIP 0) taker ücreti; boşken
+                            # yeni paper girişleri SIM_CONFIG_INCOMPLETE ile durur ve PnL "kalibre değil" görünür
+  fee_rate_source: "Binance ucret sayfasi, normal kullanici (VIP 0), BNB indirimi yok, 2026-11-23"
+  max_entry_slippage_bps: 10   # giriş, emir varışındaki en iyi fiyattan bu kadar kötüleşemez (daha kötü dolum uydurulmaz)
+  entry_remainder: WORK_UNTIL_WINDOW   # veya CANCEL (dolmayan kalan hemen iptal)
+  entry_fill_window_ms: 2000
+  book_max_age_ms: 2000
+  trigger_price_source: MARK_PRICE     # açıkça seçildi (stop ve hedef); risk.stop_trigger ile aynı olmalı
+  trigger_price_max_age_ms: 5000
+
+trailing_stop:              # Ortak takip eden stop (Risk Yöneticisi politikası; tüm stratejiler, tüm modlar)
+  # BAŞLANGIÇ ADAYI — optimum değildir. Arayüzden (Strateji Ajanı → Takip eden stop) genel ve strateji
+  # bazında değiştirilebilir; arayüzde kaydedilen sürüm data/trailing_stop.json içindedir ve buradakinin önüne geçer.
+  enabled: true
+  activation_r: 0.5         # pozisyon lehine +0,5R hareketle etkinleşir (R = gerçek giriş − ilk stop)
+  atr_mult: 0.75            # takip mesafesi = en iyi mark − 0,75 × ATR(14); ATR stratejinin sinyal mum aralığında, kapanmış mumlardan
+  atr_period: 14
+  management_interval: 15m  # ATR kapanmış mumlarla; BINANCE DEMO stopu her demo mark güncellemesinde, backtest her kapanmış
+                            # 15 dk mumda değerlendirir (sonraki mumdan uygulanır). Başabaş: masraflar sonrası net PnL > 0.
+  settings_file: trailing_stop.json
+
+binance_link:               # Binance Bağlantısı (adresler kodda: data_agent/config.py; resmi belgelerden)
+  # Bu aşamada ana ağ (LIVE) anahtarı kabul edilmez/kullanılmaz. TESTNET/DEMO anahtarı arayüzden girilir ve
+  # şifreli saklanır (Windows: DPAPI; diğer: MEMOBOT_SECRET_KEY + cryptography). Anahtarı bu dosyaya YAZMAYIN.
+  live_keys_accepted: false
+  testnet_exec_db: testnet_exec.db   # TESTNET/DEMO emir ve işlem kayıtları (PAPER kayıtlarından ayrı)
+
+orchestrator:               # Orkestratör — ajanları sırayla çağırır, kaydeder; sinyal/risk/dolum ÜRETMEZ
+  enabled: true
+  mode: BINANCE_DEMO        # açıkça seçildi (canlı çalıştırıcı için zorunlu): emirler Binance Demo'ya. PAPER kapalı.
+  rank_window_ms: 1500      # aynı anda gelen uygun sinyaller koordinatör puanına göre sıralanıp Risk'e gönderilir
+  timeouts_ms: {data: 2000, news: 5000, strategy: 2000, risk: 1000, execution: 1000}
+  agent_error_hold_ms: 60000   # Veri/Haber ajanı hatasından sonra bu süre yeni giriş yok
+
+# ---------------------------------------------------------------------------
+# Strateji Koordinatörü (coordinator/) — deterministik, LLM yok.
+# Puan = kalite puanı (0–100), KAZANMA OLASILIĞI DEĞİLDİR.
+# Politika alanları arayüzden de değişir (Strateji Ajanı → Çakışma politikası); arayüzde kaydedilen
+# sürüm data/coordinator_policy.json içinde tutulur ve buradaki varsayılanların önüne geçer.
+coordinator:
+  enabled: true
+  policy:
+    position_policy: HOLD_EXISTING      # HOLD_EXISTING (güvenli) | SCORE_BASED_REPLACE (önce PAPER)
+    min_score_margin: 10.0              # pozisyon yokken karşıt sinyallerde kazanan için asgari puan farkı
+    replace_score_margin: 15.0
+    replace_confirm_bars: 2
+    replace_cooldown_minutes: 240
+    replace_allowed_in_live: false
+    allow_same_direction_add: false     # desteklenmiyor (sembol başına tek paper pozisyonu)
+    max_adds_per_position: 0
+    unrated_single_signal: ALLOW        # ALLOW | BLOCK  (çakışmasız tek sinyal puansız stratejiden gelirse)
+    min_score_to_open: null             # null = kullanılmaz
+    signal_max_age_ms: 120000
+  scoring:
+    source: BACKTEST                    # BACKTEST | PAPER (ayrı tutulur; LIVE sonucu yok)
+    require_funding: true
+    cost_stress_bps_per_side: 5.0
+    weights: {expectancy_r: 0.30, cost_robustness: 0.15, drawdown: 0.20, tail: 0.10, consistency: 0.15, sample: 0.10}
+    normalization: {expectancy_r_min: -0.20, expectancy_r_max: 0.50, drawdown_r_best: 3.0, drawdown_r_worst: 20.0,
+                    tail_r_best: -1.0, tail_r_worst: -3.0}
+    gates: {min_trades: 30, min_windows: 3, min_period_days: 60, full_sample_trades: 150, windows: 4,
+            min_trades_per_window: 3}
+    confidence: {medium_trades: 60, high_trades: 120}
+    refresh_minutes: 10
+
+scanner:                    # Top-100 tarayıcı (bkz. README "Top-100 Tarama"). Değerler başlangıç varsayımıdır.
+  enabled: true
+  max_symbols: 100          # BTC/ETH dışında en fazla taranan coin (stratejilerde seçilenlerin birleşimi)
+  symbols_per_connection: 20
+  depth_speed: 500ms        # taranan coinlerde diff depth hızı
+  snapshot_limit: 100
+  history: WARM_NEED        # geri doldurma = stratejilerin ısınma ihtiyacı
+  use_archive: false
+  record_raw_streams: false # true: ham akışlar da diske yazılır (çok yer kaplar)
+  backfill_concurrency: 2   # aynı anda geçmiş mum yüklenen coin sayısı (kuyruk: açık pozisyonlu coin önce, sonra hacim sırası)
+  # KONSERVATİF VARSAYIM — Binance tablosu DEĞİLDİR (kademeler imzalı uçtan alınmıyor)
+  # nominal 25.000 USDT üstü reddedilir
+  default_liquidation_brackets:
+    - {notional_cap: 5000, mmr: 0.05, maint_amount: 0}
+    - {notional_cap: 25000, mmr: 0.10, maint_amount: 0}
+
+performance:               # bol RAM / disk için (bkz. README "Performans")
+  sqlite_cache_mb: 256     # SQLite bağlantısı başına önbellek
+  sqlite_mmap_mb: 1024
+  sqlite_temp_store_memory: true
+  backtest_workers: 1   # paralel backtest süreci (auto = CPU çekirdeği - 1); sayı da yazılabilir
+  agent_record_window: 50000
+  ingest_chunk_bars: 50    # geçmiş mum sayfası bu kadar mumluk parçalarla işlenir; aralarda olay döngüsü serbest kalır (WS/arayüz donmaz)
+  # NORMAL: ajan kayıt / veri depoları WAL + synchronous=NORMAL (kayıt başına fsync yok). Elektrik kesilmesinde
+  # son birkaç kayıt kaybolabilir, veritabanı bozulmaz. Yürütme (emir/dolum) defteri her zaman FULL kalır.
+  # Eski davranış için FULL yazın.
+  sqlite_synchronous: NORMAL
+remote_control:
+  tailscale_logins: ["wolcady@gmail.com"]

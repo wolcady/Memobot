@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "news_context.schema.json",
+  "title": "Haber Ajan\u0131 news context (per bar_closed)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "analysis_version",
+    "news_snapshot_id",
+    "data_snapshot_id",
+    "symbol",
+    "interval",
+    "decision_cutoff_at_ms",
+    "available_at_ms",
+    "data_mode",
+    "events",
+    "upcoming",
+    "coverage",
+    "quality"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "symbol": {
+      "enum": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ]
+    },
+    "interval": {
+      "const": "15m"
+    },
+    "data_mode": {
+      "enum": [
+        "LIVE",
+        "REPLAY"
+      ]
+    },
+    "decision_cutoff_at_ms": {
+      "type": "integer"
+    },
+    "available_at_ms": {
+      "type": "integer"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "news_event.schema.json"
+      }
+    },
+    "upcoming": {
+      "type": "array",
+      "items": {
+        "$ref": "news_event.schema.json"
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "sources",
+        "required_missing",
+        "no_news_is_known"
+      ]
+    },
+    "quality": {
+      "type": "object",
+      "required": [
+        "state",
+        "reason_codes"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "WARMING_UP",
+            "READY",
+            "DEGRADED",
+            "STALE",
+            "INVALID"
+          ]
+        },
+        "reason_codes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "SOURCE_UNAVAILABLE",
+              "SOURCE_STALE",
+              "PARSER_ERROR",
+              "ANALYSIS_UNAVAILABLE",
+              "PARTIAL_COVERAGE",
+              "NOT_YET_CHECKED",
+              "STORAGE_FAILURE"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "confidence"
+        ]
+      },
+      {
+        "required": [
+          "score"
+        ]
+      },
+      {
+        "required": [
+          "signal"
+        ]
+      },
+      {
+        "required": [
+          "news_weight"
+        ]
+      },
+      {
+        "required": [
+          "data_weight"
+        ]
+      },
+      {
+        "required": [
+          "side"
+        ]
+      },
+      {
+        "required": [
+          "order"
+        ]
+      }
+    ]
+  }
+}

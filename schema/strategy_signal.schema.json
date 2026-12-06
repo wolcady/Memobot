@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "strategy_signal.schema.json",
+  "title": "Strateji Ajan\u0131 ortak aday (ger\u00e7ekle\u015fmemi\u015f)",
+  "type": "object",
+  "required": [
+    "signal_id",
+    "evaluation_id",
+    "run_id",
+    "symbol",
+    "direction",
+    "supporting_strategies",
+    "owner_strategy",
+    "entry_reference_price",
+    "stop_price",
+    "target_r",
+    "setup_id",
+    "created_ms",
+    "available_ms",
+    "valid_until_ms",
+    "permission_at_creation",
+    "status"
+  ],
+  "properties": {
+    "direction": {
+      "enum": [
+        "LONG",
+        "SHORT"
+      ]
+    },
+    "target_r": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "status": {
+      "const": "PENDING"
+    }
+  },
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "confidence"
+        ]
+      },
+      {
+        "required": [
+          "score"
+        ]
+      },
+      {
+        "required": [
+          "news_weight"
+        ]
+      },
+      {
+        "required": [
+          "data_weight"
+        ]
+      },
+      {
+        "required": [
+          "leverage"
+        ]
+      },
+      {
+        "required": [
+          "position_size"
+        ]
+      },
+      {
+        "required": [
+          "order_id"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Memobot · Klasik Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Komuta merkezi: ust bant, komuta halkasi (orkestrator + 5 ajan), grafik | kayit akisi,
+   Veri Ajani ayrintisi | son paketler. Yalnizca Veri Ajani bagli; digerleri kapsam disi. */
+:root{
+  --bg:#0a0b10;--panel:#11131b;--panel-2:#171a25;--line:#242838;
+  --fg:#e8eaf2;--muted:#8c92a8;--faint:#5d6379;--accent:#ff8a3d;
+  --c-veri:#4dd2e6;--c-haber:#e86bb4;--c-strateji:#ff8a3d;--c-risk:#f2c14e;--c-yurutme:#9a8cff;
+  --up:#3ddc97;--down:#ff5d6c;--warn:#f2c14e;
+  --font-display:'Space Grotesk',system-ui,sans-serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.5;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:14px}
+.up{color:var(--up)}.down{color:var(--down)}.warn{color:var(--warn)}.faint{color:var(--faint)}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px}
+.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.mark{width:34px;height:34px;flex:none}
+h1{font:700 20px/1.15 var(--font-display);letter-spacing:-.01em}
+.sub{font:500 12px var(--font-mono);color:var(--muted);margin-top:3px}
+.badge{font:600 10.5px var(--font-mono);letter-spacing:.1em;padding:4px 8px;border-radius:6px;white-space:nowrap;
+  color:var(--bc,var(--accent));border:1px solid color-mix(in srgb,var(--bc,var(--accent)) 55%,transparent);
+  background:color-mix(in srgb,var(--bc,var(--accent)) 10%,transparent)}
+.headstat{display:grid;gap:3px;text-align:right}
+.headstat .lab{font:500 10.5px var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.headstat strong{font:700 28px/1 var(--font-display);letter-spacing:.01em}
+.headstat .pnl{font:500 12px var(--font-mono);color:var(--muted)}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.panel-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px;margin-bottom:10px}
+.label{font:600 11px var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.stage{font:500 12px var(--font-mono);color:var(--fg)}
+.stepper{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font:500 11px var(--font-mono);color:var(--faint)}
+.step{display:inline-flex;align-items:center;gap:6px}
+.step i{width:8px;height:8px;border-radius:50%;background:var(--c);opacity:.35;transition:opacity .2s,box-shadow .2s}
+.step.on{color:var(--fg)}
+.step.on i{opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 28%,transparent)}
+.step.off{opacity:.45}
+.sep{color:var(--line)}
+.row{display:grid;gap:14px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+.row.two{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+@media (max-width:880px){.row,.row.two{grid-template-columns:minmax(0,1fr)}}
+
+.ring{width:100%}.ring svg{display:block}
+.link{fill:none;stroke:var(--line);stroke-width:1.5}
+.link.off{stroke-dasharray:2 6;opacity:.6}
+.flow{fill:none;stroke:var(--c);stroke-width:2.2;stroke-dasharray:5 11;stroke-linecap:round;opacity:0}
+.flow.on{opacity:1;animation:flow .7s linear infinite}
+.flow.on.in{animation-direction:reverse}
+@keyframes flow{to{stroke-dashoffset:-16}}
+.node{cursor:pointer;outline:none}
+.node .box{fill:var(--panel-2);stroke:color-mix(in srgb,var(--c) 42%,var(--line));stroke-width:1.2}
+.node.off .box{stroke:var(--line);stroke-dasharray:3 4}
+.node.off .nm{fill:var(--muted)}
+.node.sel .box{fill:color-mix(in srgb,var(--c) 13%,var(--panel-2))}
+.node.active .box{stroke:var(--c);stroke-width:1.8}
+.node.active{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--c) 45%,transparent))}
+.node:focus-visible .box{stroke:var(--fg);stroke-width:2.2}
+.node .nm{fill:var(--fg);font:600 13px var(--font-display)}
+.node .st{fill:var(--muted);font:500 10.5px var(--font-mono)}
+.node .dot{fill:var(--c);opacity:.4}
+.node.off .dot{fill:var(--faint);opacity:.5}
+.node.active .dot{opacity:1;animation:pulse 1s ease-in-out infinite}
+.node .qd{stroke:var(--panel-2);stroke-width:2}
+@keyframes pulse{50%{opacity:.3}}
+.hub-ring{fill:none;stroke:var(--hubc,var(--accent));stroke-width:1.5;stroke-dasharray:3 6;opacity:.75;transform-box:fill-box;transform-origin:center;animation:spin 26s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hub-core{fill:var(--panel-2);stroke:var(--hubc,var(--accent));stroke-width:2;transition:stroke .25s}
+.hub-label{fill:var(--muted);font:600 9.5px var(--font-mono);letter-spacing:.12em;text-anchor:middle}
+.hd{fill:var(--c);opacity:.55;transform-box:fill-box;transform-origin:center;transition:transform .25s,opacity .25s}
+.hd.off{opacity:.15}
+.hd.on{opacity:1;transform:scale(1.7)}
+
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.tab{appearance:none;text-align:left;cursor:pointer;display:grid;gap:3px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.tab[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
+.t-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.t-sym{font:600 12px var(--font-display);letter-spacing:.02em;display:inline-flex;align-items:center;gap:6px}
+.t-ch{font:500 11px var(--font-mono);font-variant-numeric:tabular-nums}
+.t-px{font:500 12px var(--font-mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+#chart{width:100%;min-height:240px}
+#chart svg{display:block}
+.legend{font:400 11px var(--font-mono);color:var(--faint);margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.gl{stroke:var(--line);stroke-width:1}
+.at{fill:var(--faint);font:400 10px var(--font-mono)}
+.wk.u{stroke:var(--up)}.wk.d{stroke:var(--down)}
+.bd.u{fill:var(--up)}.bd.d{fill:var(--down)}
+.vb.u{fill:var(--up);opacity:.28}.vb.d{fill:var(--down);opacity:.28}
+.openc{opacity:.45}
+.pline{stroke-width:1;stroke-dasharray:3 4}.pline.u{stroke:var(--up)}.pline.d{stroke:var(--down)}
+.ptag.u{fill:var(--up)}.ptag.d{fill:var(--down)}
+.ptxt{fill:var(--bg);font:600 10px var(--font-mono);text-anchor:middle}
+.markl{stroke:var(--c-veri);stroke-width:1;stroke-dasharray:1 3}
+.empty-chart{fill:var(--faint);font:500 12px var(--font-mono);text-anchor:middle}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{appearance:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:500 11px var(--font-mono);color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.chip i{width:6px;height:6px;border-radius:50%;background:var(--c,var(--muted))}
+.chip[aria-pressed="true"]{color:var(--fg);border-color:var(--c,var(--muted));background:color-mix(in srgb,var(--c,var(--muted)) 14%,transparent)}
+.feed{list-style:none;margin:0;padding:0;max-height:360px;overflow:auto;display:grid;align-content:start}
+.feed li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px 10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px;line-height:1.45}
+.feed li:first-child{border-top:0}
+.feed li.new{animation:in .35s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(-4px)}}
+.feed time{font:400 11px var(--font-mono);color:var(--faint);font-variant-numeric:tabular-nums}
+.tag{font:600 10.5px var(--font-mono);color:var(--c);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
+.msg{min-width:0;overflow-wrap:anywhere}
+.b{display:inline-block;font:700 10px var(--font-mono);letter-spacing:.06em;padding:1px 6px;border-radius:4px;margin-right:6px;vertical-align:1px}
+.b.g{color:var(--up);background:color-mix(in srgb,var(--up) 15%,transparent)}
+.b.r{color:var(--down);background:color-mix(in srgb,var(--down) 15%,transparent)}
+.b.w{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.b.n{color:var(--muted);background:color-mix(in srgb,var(--muted) 15%,transparent)}
+.b.c{color:var(--c-veri);background:color-mix(in srgb,var(--c-veri) 15%,transparent)}
+.feed li.empty{display:block;color:var(--faint);font:400 12px var(--font-mono)}
+@media (max-width:520px){.feed li{grid-template-columns:auto minmax(0,1fr)}.feed .msg{grid-column:1/-1}}
+
+.qhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}
+.qstate{font:700 13px var(--font-mono);letter-spacing:.06em;padding:3px 10px;border-radius:6px}
+.s-READY{color:var(--up);background:color-mix(in srgb,var(--up) 15%,transparent)}
+.s-DEGRADED,.s-STALE{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.s-WARMING_UP{color:var(--c-veri);background:color-mix(in srgb,var(--c-veri) 15%,transparent)}
+.s-INVALID{color:var(--down);background:color-mix(in srgb,var(--down) 15%,transparent)}
+.s-NONE{color:var(--faint);background:var(--panel-2)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:10px 0}
+.kv div{background:var(--panel-2);border-radius:8px;padding:8px 10px;min-width:0}
+.kv small{display:block;font:500 10px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.kv span{font:500 13px var(--font-mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.reasons{display:grid;gap:6px;margin:6px 0 4px}
+.reason{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:baseline;font-size:12.5px}
+.reason code{font:600 10.5px var(--font-mono);color:var(--warn);background:var(--panel-2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.sect{font:600 10.5px var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:14px 0 6px}
+.err{border:1px solid color-mix(in srgb,var(--down) 55%,transparent);background:color-mix(in srgb,var(--down) 10%,transparent);border-radius:8px;padding:8px 10px;font:400 12px/1.5 var(--font-mono);margin-top:8px;overflow-wrap:anywhere}
+.err b{color:var(--down)}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font:400 12.5px var(--font-mono);font-variant-numeric:tabular-nums}
+table.wide{min-width:560px}
+th{font:500 10.5px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{text-align:right;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td.empty{text-align:left;color:var(--faint);padding-left:0;white-space:normal}
+tr:last-child td{border-bottom:0}
+.note{font:400 11.5px/1.55 var(--font-mono);color:var(--faint);margin-top:12px}
+/* Strateji Ajani */
+.strat .raws{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:8px 0}
+.raw{background:var(--panel-2);border-radius:8px;padding:9px 10px;min-width:0}
+.raw h3{margin:0 0 6px;font:600 11px var(--font-mono);letter-spacing:.06em;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
+.raw ul{list-style:none;margin:0;padding:0;display:grid;gap:3px;font:400 11.5px var(--font-mono)}
+.raw li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:4px;overflow-wrap:anywhere}
+.ok-i{color:var(--up)}.no-i{color:var(--down)}
+.plan{border:1px dashed var(--line);border-radius:8px;padding:9px 10px;margin-top:8px;font:400 12px var(--font-mono)}
+.plan.sim{border-style:solid;border-color:color-mix(in srgb,var(--c-strateji) 50%,transparent)}
+.plan b{font:600 10.5px var(--font-mono);letter-spacing:.08em;color:var(--c-strateji)}
+.pmode{font:700 13px var(--font-mono);padding:3px 10px;border-radius:6px}
+.m-NORMAL{color:var(--up);background:color-mix(in srgb,var(--up) 15%,transparent)}
+.m-WAIT,.m-LONG_ONLY,.m-SHORT_ONLY{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.m-HALTED{color:var(--down);background:color-mix(in srgb,var(--down) 15%,transparent)}
+.foot{font:400 11.5px/1.6 var(--font-mono);color:var(--faint);max-width:92ch}
+/* Haber Ajani */
+.news .panel-head{margin-bottom:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{appearance:none;background:transparent;border:0;padding:5px 12px;font:600 11px var(--font-mono);color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:color-mix(in srgb,var(--c-haber) 18%,transparent);color:var(--fg)}
+.nq{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 10px;font:500 12px var(--font-mono);color:var(--muted)}
+.nev{list-style:none;margin:0;padding:0;display:grid;gap:0;max-height:520px;overflow:auto}
+.nev li{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:5px}
+.nev li:first-child{border-top:0}
+.nev .t{font:600 13px/1.4 var(--font-body);overflow-wrap:anywhere}
+.nev .t a{color:var(--fg);text-decoration:none;border-bottom:1px dotted var(--faint)}
+.nev .t a:hover{border-bottom-color:var(--c-haber)}
+.nev .s{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.nev .m{font:400 11px var(--font-mono);color:var(--faint);display:flex;flex-wrap:wrap;gap:4px 12px}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tg{font:600 10px var(--font-mono);letter-spacing:.04em;padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tg.v-PRIMARY_SUPPORTED{color:var(--up);border-color:color-mix(in srgb,var(--up) 50%,transparent)}
+.tg.v-SECONDARY_REPORTED{color:var(--c-veri);border-color:color-mix(in srgb,var(--c-veri) 50%,transparent)}
+.tg.v-UNVERIFIED{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,transparent)}
+.tg.v-DISPUTED,.tg.v-RETRACTED{color:var(--down);border-color:color-mix(in srgb,var(--down) 50%,transparent)}
+.tg.i-HIGH,.tg.i-CRITICAL{color:var(--down)}.tg.i-MEDIUM{color:var(--warn)}
+.tg.hist{color:var(--faint);border-style:dashed}
+.srcs td{white-space:normal}
+.srcs td:first-child{white-space:nowrap}
+.srcs small{color:var(--faint)}
+.nempty{color:var(--faint);font:400 12px var(--font-mono);padding:8px 0}
+.offline{display:none;border:1px solid color-mix(in srgb,var(--down) 55%,transparent);background:color-mix(in srgb,var(--down) 10%,transparent);border-radius:10px;padding:10px 14px;font:500 12.5px var(--font-mono)}
+body.nobackend .offline{display:block}
+@media (max-width:560px){.headstat{text-align:left}}
+@media (prefers-reduced-motion:reduce){
+  .flow.on,.hub-ring,.node.active .dot,.feed li.new{animation:none}.hd,.step i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 34 34" aria-hidden="true">
+        <circle cx="17" cy="17" r="15" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+        <circle cx="17" cy="17" r="4" fill="var(--accent)"/>
+        <circle cx="17" cy="6" r="2.6" fill="var(--c-veri)"/>
+        <circle cx="27.4" cy="13.6" r="2.6" fill="var(--c-haber)"/>
+        <circle cx="23.4" cy="25.8" r="2.6" fill="var(--c-strateji)"/>
+        <circle cx="10.6" cy="25.8" r="2.6" fill="var(--c-risk)"/>
+        <circle cx="6.6" cy="13.6" r="2.6" fill="var(--c-yurutme)" opacity=".35"/>
+      </svg>
+      <div>
+        <h1>Tradebot Komuta Merkezi</h1>
+        <p class="sub"><a href="/" style="color:var(--accent)">← Memobot ana ekran</a></p><p class="sub" id="subline">Binance USDⓈ-M Perpetual · 15m · Orkestratör → Veri · Haber · Strateji · Risk · Yürütme (paper)</p>
+      </div>
+      <span class="badge" id="modeBadge">BAĞLANIYOR</span>
+    </div>
+    <div class="headstat">
+      <span class="lab">Veri Ajanı kalitesi</span>
+      <strong id="headState">—</strong>
+      <span class="pnl" id="headSub">arka uç bekleniyor</span>
+    </div>
+  </header>
+
+  <div class="offline" id="offline">Arka uca ulaşılamıyor. Bu sayfa yalnızca <code>python -m data_agent.main</code> ile sunulduğunda gerçek veri gösterir; ulaşılamazken hiçbir değer üretilmez.</div>
+
+  <section class="panel" aria-labelledby="ccT">
+    <div class="panel-head">
+      <h2 class="label" id="ccT">Komuta merkezi</h2>
+      <div class="stepper" id="stepper" aria-label="İşlem hattı sırası"></div>
+      <span class="stage" id="stageTxt">Bekleniyor</span>
+    </div>
+    <div class="ring" id="ring"></div>
+  </section>
+
+  <div class="row two orch">
+    <section class="panel" aria-labelledby="orT">
+      <div class="panel-head"><h2 class="label" id="orT">Orkestratör · ajan durumları</h2><span class="stage" id="orMode">—</span></div>
+      <div id="orAlerts"></div>
+      <div class="tbl-wrap"><table class="wide"><thead><tr><th>Ajan</th><th>Durum</th><th>Neden · son hata</th><th>Çağrı/hata/timeout</th></tr></thead><tbody id="orAgents"></tbody></table></div>
+      <div class="sect">Kill-switch ve risk kilitleri</div>
+      <div class="kv" id="orLocks"></div>
+      <p class="note">Orkestratör yalnızca ajanları sırayla çağırır ve kaydeder; sinyal, haber yorumu, risk hesabı veya dolum üretmez ve ajan sonuçlarını değiştirmez. Yanıt vermeyen, hata veren veya geçersiz yanıt veren ajan izin verici sayılmaz. Emirler yalnızca simülasyondur; Binance'e emir gönderilmez.</p>
+    </section>
+    <section class="panel" aria-labelledby="osT">
+      <div class="panel-head"><h2 class="label" id="osT">Sembol akışı ve son kararlar</h2><span class="stage" id="osInfo"></span></div>
+      <div id="orSyms"></div>
+      <div class="sect">Son çalıştırmalar (sembol · 15m mum)</div>
+      <div class="tbl-wrap"><table class="wide"><thead><tr><th>Mum (TSİ)</th><th>Sembol</th><th>Son adım</th><th>Sonuç</th><th>Neden</th><th>Ham → haber → risk → emir</th></tr></thead><tbody id="orRuns"></tbody></table></div>
+      <div class="sect">Son olaylar</div>
+      <div class="tbl-wrap"><table class="wide"><thead><tr><th>Zaman (TSİ)</th><th>Olay</th><th>Sembol</th><th>Ayrıntı</th></tr></thead><tbody id="orEvents"></tbody></table></div>
+    </section>
+  </div>
+
+  <div class="row">
+    <section class="panel" aria-labelledby="chT">
+      <div class="panel-head"><h2 class="label" id="chT">Fiyat grafiği · 15 dk mumlar (Binance)</h2><span class="stage" id="chInfo"></span></div>
+      <div class="tabs" id="tabs"></div>
+      <div id="chart"></div>
+      <div class="legend">
+        <span>kapanmış mumlar: REST/arşiv + WebSocket</span>
+        <span class="faint">soluk: henüz kapanmamış mum (karar girdisi değil)</span>
+        <span><span style="color:var(--c-veri)">· · ·</span> mark fiyat</span>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="fdT">
+      <div class="panel-head"><h2 class="label" id="fdT">Ajan kayıtları</h2></div>
+      <div class="chips" id="chips"></div>
+      <ul class="feed" id="feed" role="log" aria-live="off"></ul>
+    </section>
+  </div>
+
+  <div class="row two">
+    <section class="panel" aria-labelledby="vaT">
+      <div class="panel-head"><h2 class="label" id="vaT">Veri Ajanı · <span id="vaSym">—</span></h2><span class="stage" id="vaMarket"></span></div>
+      <div class="qhead"><span class="qstate s-NONE" id="qState">—</span><span class="stage" id="qScope"></span></div>
+      <div class="kv">
+        <div><small>Son işlem</small><span id="kLast">—</span></div>
+        <div><small>Mark</small><span id="kMark">—</span></div>
+        <div><small>Bid / Ask</small><span id="kBA">—</span></div>
+        <div><small>Spread</small><span id="kSpread">—</span></div>
+      </div>
+      <div class="sect">Kalite açıklaması (neden kodları)</div>
+      <div class="reasons" id="reasons"></div>
+      <div class="note" id="missingReq"></div>
+      <div class="sect">Son kapanmış 15m mum</div>
+      <div class="kv" id="lastCandle"></div>
+      <div class="sect">Kanal yaşı · eşikler mühendislik başlangıç değeri</div>
+      <div class="tbl-wrap"><table><thead><tr><th>Kanal</th><th>Yaş</th><th>Eşik</th><th>Durum</th></tr></thead><tbody id="ages"></tbody></table></div>
+      <div class="sect">Emir defteri · eksik kayıtlar</div>
+      <div class="kv" id="bookKv"></div>
+      <div class="kv" id="missKv"></div>
+      <div class="sect">Bağlantılar · geçmiş kaynağı</div>
+      <div class="kv" id="connKv"></div>
+      <div id="errors"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="pkT">
+      <div class="panel-head"><h2 class="label" id="pkT">Son karar paketleri · bar_closed</h2><span class="stage" id="pkInfo"></span></div>
+      <div class="tbl-wrap">
+        <table class="wide">
+          <thead><tr><th>Bar (UTC)</th><th>Kapanış</th><th>r₁ (ln)</th><th>r₁₆ (ln)</th><th>vol₁₆</th><th>Spread ort.</th><th>Kalite</th></tr></thead>
+          <tbody id="pkBody"></tbody>
+        </table>
+      </div>
+      <p class="note">Paketler değişmezdir; geç gelen veri ayrı <code>data_correction</code> kaydı olur. Veri paketlerinde AL/SAT, güven veya bileşik skor yoktur; strateji kararları ayrı kayıtlardır. Risk Yöneticisi yalnızca paper simülasyonda onay verir; Yürütme Ajanı yalnızca simüle edilmiş emir üretir, Binance'e emir gönderilmez. Her bar_closed için ayrı, değişmez bir haber bağlamı (news_context) üretilir.</p>
+    </section>
+  </div>
+
+  <div class="row two strat">
+    <section class="panel" aria-labelledby="stT">
+      <div class="panel-head"><h2 class="label" id="stT">Strateji Ajanı · <span id="stSym">—</span></h2><span class="stage" id="stWarm"></span></div>
+      <div class="qhead"><span class="qstate s-NONE" id="stFinal">—</span><span class="stage" id="stPerm"></span></div>
+      <div class="reasons" id="stReasons"></div>
+      <div class="sect">Ham teknik sonuçlar (birbirinden bağımsız)</div>
+      <div class="raws" id="stRaws"></div>
+      <div id="stPlan"></div>
+      <p class="note">Ham sonuçlar haber politikasından önce, nihai sonuç sonra hesaplanır. Haber tek başına işlem açtırmaz; her giriş için S1, S2 veya S4’ten geçerli teknik aday gerekir. Gerçek borsa emri gönderilmez.</p>
+    </section>
+    <section class="panel" aria-labelledby="spT">
+      <div class="panel-head"><h2 class="label" id="spT">Aktif haber politikası</h2><span class="stage" id="spName"></span></div>
+      <div class="qhead"><span class="pmode m-NORMAL" id="spMode">—</span><span class="stage" id="spAllowed"></span></div>
+      <div id="spCons"></div>
+      <div class="sect">Yaklaşan önemli açıklama</div>
+      <div id="spUp" class="note" style="margin-top:0"></div>
+      <div class="sect">Simülasyon (paper) · gerçek işlem değildir</div>
+      <div id="spSim"></div>
+      <div class="sect">İzin kontrolleri ve politika geçişleri</div>
+      <div class="tbl-wrap"><table><thead><tr><th>Zaman (TSİ)</th><th>Kayıt</th><th>Sonuç</th></tr></thead><tbody id="spChecks"></tbody></table></div>
+      <div id="spErr"></div>
+    </section>
+  </div>
+
+  <div class="row two risk">
+    <section class="panel" aria-labelledby="rkT">
+      <div class="panel-head"><h2 class="label" id="rkT">Risk Yöneticisi · paper</h2><span class="stage" id="rkDay"></span></div>
+      <div class="qhead"><span class="pmode m-NORMAL" id="rkState">—</span><span class="stage" id="rkMode"></span></div>
+      <div class="kv" id="rkKv"></div>
+      <div id="rkLocks"></div>
+      <p class="note">Eşikler başlangıç varsayımıdır; performans veya güvenlik garantisi değildir. Planlanan risk azami zarar değildir: stop kayması ve fiyat boşlukları zararı büyütebilir. Kilitler mevcut pozisyonların stoplarını ve kapanışlarını engellemez.</p>
+    </section>
+    <section class="panel" aria-labelledby="rdT">
+      <div class="panel-head"><h2 class="label" id="rdT">Son risk kararları</h2><span class="stage" id="rdInfo"></span></div>
+      <div class="tbl-wrap"><table class="wide"><thead><tr><th>Zaman (TSİ)</th><th>Sembol</th><th>Aşama</th><th>Karar</th><th>Miktar</th><th>Risk USDT</th><th>Neden</th></tr></thead><tbody id="rdBody"></tbody></table></div>
+      <div id="rkPos"></div>
+    </section>
+  </div>
+
+  <div class="row two exec">
+    <section class="panel" aria-labelledby="exT">
+      <div class="panel-head"><h2 class="label" id="exT">Yürütme Ajanı · simüle edilmiş emirler</h2><span class="stage" id="exMode">—</span></div>
+      <div class="qhead"><span class="pmode m-HALTED" id="exState">—</span><span class="stage" id="exStateTxt"></span></div>
+      <div id="exGates"></div>
+      <div class="sect">Piyasa verisi ve order book</div>
+      <div class="kv" id="exMkt"></div>
+      <div class="sect">Simülasyon varsayımları</div>
+      <div class="kv" id="exAsm"></div>
+      <p class="note">Bu ajan yalnızca <b>simüle edilmiş emir</b> üretir; Binance'e emir gönderilmez, hesap API'si veya anahtar kullanılmaz. Girişler taker (piyasa emri benzeri) modellenir; limit/maker emir uygulanmadı. Gecikme bir varsayımdır, ölçüm değildir. Sonuçlar beklenen veya garanti kâr değildir.</p>
+    </section>
+    <section class="panel" aria-labelledby="eoT">
+      <div class="panel-head"><h2 class="label" id="eoT">Emirler, dolumlar ve pozisyonlar</h2><span class="stage" id="eoInfo"></span></div>
+      <div class="sect">Bekleyen / açık simüle edilmiş emirler</div>
+      <div class="tbl-wrap"><table class="wide"><thead><tr><th>Sembol</th><th>Tür</th><th>Durum</th><th>İstenen</th><th>Dolan</th><th>Kalan</th><th>Ort. fiyat</th><th>Tetik</th></tr></thead><tbody id="eoBody"></tbody></table></div>
+      <div id="exPos"></div>
+      <div class="sect">Son simüle dolumlar</div>
+      <div class="tbl-wrap"><table class="wide"><thead><tr><th>Zaman (TSİ)</th><th>Sembol</th><th>Emir</th><th>Miktar</th><th>Fiyat</th><th>Spread</th><th>Kayma</th><th>Taker ücreti</th></tr></thead><tbody id="efBody"></tbody></table></div>
+      <div class="sect">Son emir olayları</div>
+      <div class="tbl-wrap"><table class="wide"><thead><tr><th>Zaman (TSİ)</th><th>Sembol</th><th>Emir</th><th>Geçiş</th><th>Neden</th></tr></thead><tbody id="evBody"></tbody></table></div>
+      <div class="kv" id="exTot"></div>
+    </section>
+  </div>
+
+  <div class="row two news">
+    <section class="panel" aria-labelledby="nwT">
+      <div class="panel-head"><h2 class="label" id="nwT">Haber Ajanı · ilgili olaylar</h2>
+        <div class="seg" id="newsSeg" role="group" aria-label="Sembol filtresi"><button type="button" data-s="" aria-pressed="true">Tümü</button><button type="button" data-s="BTCUSDT" aria-pressed="false">BTC</button><button type="button" data-s="ETHUSDT" aria-pressed="false">ETH</button></div></div>
+      <div class="nq" id="newsQ">—</div>
+      <ul class="nev" id="newsEvents"></ul>
+      <div class="sect">Yaklaşan açıklamalar (resmî takvimler)</div>
+      <ul class="nev" id="newsUpcoming"></ul>
+    </section>
+    <section class="panel" aria-labelledby="nsT">
+      <div class="panel-head"><h2 class="label" id="nsT">Haber kaynakları · sağlık</h2><span class="stage" id="newsLast"></span></div>
+      <div class="tbl-wrap"><table class="srcs"><thead><tr><th>Kaynak</th><th>Durum</th><th>Son başarılı</th><th>HTTP / aşama</th></tr></thead><tbody id="newsSrc"></tbody></table></div>
+      <div id="newsGaps"></div>
+      <p class="note">“Haber yok”, “kaynak kontrol edilemedi” ve “içerik çözümlenemedi” ayrı durumlardır. READY yalnızca yapılandırılmış kaynak profilinin sağlıklı olduğunu söyler; dünyadaki bütün haberlerin tarandığı anlamına gelmez. Sayaçlar yalnızca gerçekten kontrol edilen kaynakları ve işlenen kayıtları gösterir.</p>
+    </section>
+  </div>
+
+  <p class="foot" id="foot">Bu panel yalnızca yerel arka uçtan (<code>/api/state</code>, <code>/api/candles</code>, <code>/api/packets</code>, <code>/api/news/*</code>, <code>/api/events</code>) beslenir. Kaynaklar: Binance USDⓈ-M halka açık piyasa verisi ve Haber Ajanı’nın resmî/ikincil haber kaynakları. Haber saatleri Türkiye saatiyle (TSİ) gösterilir, kayıtlar UTC’dir. Simüle fiyat, rastgele değişim veya sahte portföy yoktur; veri yoksa alanlar boş kalır.</p>
+</div>
+
+<script>
+(function(){
+'use strict';
+const STATES = ["WARMING_UP", "READY", "DEGRADED", "STALE", "INVALID"];
+const SYMBOLS_FALLBACK = ["BTCUSDT", "ETHUSDT"];
+var $=function(s,r){return (r||document).querySelector(s)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var nf=function(n,d){d=d==null?2:d;return Number(n).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d})};
+var pdec=function(px){return px>=1000?1:px>=10?2:4};
+var fmtPx=function(s){if(s==null)return '—';var n=Number(s);return isFinite(n)?nf(n,pdec(n)):'—'};
+var age=function(ms){if(ms==null)return '—';if(ms<1000)return ms+' ms';if(ms<120000)return (ms/1000).toFixed(1)+' s';return Math.round(ms/60000)+' dk'};
+var utc=function(ms){if(ms==null)return '—';var d=new Date(ms);return d.toISOString().slice(5,16).replace('T',' ')};
+var hhmm=function(ms){return new Date(ms).toISOString().slice(11,16)};
+var hhmmss=function(ts){return new Date(ts).toLocaleTimeString('tr-TR',{hour12:false})};
+var tone=function(st){return st==='READY'?'g':st==='INVALID'?'r':st==='WARMING_UP'?'c':st?'w':'n'};
+
+var REASON_TR={
+  KLINE_GAP:'15m mum dizisinde boşluk var; pencere tamamlanmadı',
+  INSUFFICIENT_HISTORY:'Pencere için yeterli kapanmış mum yok (96 bar için 97 kapanış gerekir)',
+  BOOK_SEQUENCE_GAP:'Emir defteri sırası koptu (pu ≠ önceki u); yeniden eşitleniyor',
+  BOOK_STALE:'Emir defteri güncel değil veya bağlantı koptu',
+  BOOK_SYNCING:'Emir defteri anlık görüntü + diff ile eşitleniyor',
+  BOOK_COVERAGE:'Defter derinliği istenen bps bandını kapsamıyor',
+  CROSSED_BOOK:'Bid ≥ ask: defter tutarsız, kullanılmıyor',
+  QUOTE_STALE:'bookTicker eşikten eski',MARK_STALE:'Mark fiyat eşikten eski',OI_STALE:'Açık pozisyon eşikten eski',
+  OI_HIST_UNAVAILABLE:'15m OI geçmişi henüz yok; değişim hesaplanmadı',
+  PARTIAL_INTERVAL:'Bar süresinin tamamı gözlenmedi',CLOCK_SKEW:'Yerel saat ile sunucu saati farkı eşiği aşıyor',
+  RATE_LIMITED:'Rate limit: istekler bekletiliyor',
+  SOURCE_UNAVAILABLE:'Kaynağa ulaşılamıyor (aşama ve ayrıntı aşağıda)',
+  STORAGE_FAILURE:'Diske yazılamıyor',OHLC_INVALID:'Mum OHLC değerleri tutarsız',MALFORMED_PAYLOAD:'Bozuk mesaj alındı',
+  ZERO_DENOMINATOR:'Payda sıfır; değer tanımsız',NOT_OBSERVED:'Bu kaynak henüz gözlenmedi',
+  FUNDING_HISTORY_PENDING:'Funding geçmişi yükleniyor',KLINE_STREAM_STALE:'kline akışı sessiz',
+  SYMBOL_NOT_TRADING:'Sembol işlemde değil',CONTRACT_MISMATCH:'Sözleşme USDT-marjlı PERPETUAL değil',
+  HISTORICAL_NOT_LIVE:'Tarihsel pakette canlı alan yok',BUFFER_OVERFLOW:'Tampon doldu; kayıp sayıldı',
+  SOURCE_MISMATCH:'Aynı mum farklı kaynaklarda farklı; ilk değer korundu',LATE_CORRECTION:'Geç gelen veri düzeltme kaydı'
+};
+var STAGE_TR={proxy_connect:'proxy CONNECT reddi (Binance yanıtı değil)',dns:'DNS çözümleme',tcp_connect:'TCP bağlantısı',
+  tls:'TLS el sıkışması',source_http:'kaynak HTTP yanıtı',websocket_handshake:'WebSocket yükseltme',
+  websocket_protocol:'WebSocket protokolü',timeout:'zaman aşımı',malformed:'bozuk yanıt',unknown:'bilinmiyor'};
+
+var AG=[
+  {id:'veri',name:'Veri Ajanı',short:'Veri',color:'--c-veri',on:true,status:'bekleniyor'},
+  {id:'haber',name:'Haber Ajanı',short:'Haber',color:'--c-haber',on:true,status:'bekleniyor'},
+  {id:'strateji',name:'Strateji Ajanı',short:'Strateji',color:'--c-strateji',on:true,status:'bekleniyor'},
+  {id:'risk',name:'Risk Yöneticisi',short:'Risk',color:'--c-risk',on:true,status:'bekleniyor'},
+  {id:'yurutme',name:'Yürütme Ajanı',short:'Yürütme',color:'--c-yurutme',on:true,status:'bekleniyor · yalnızca simülasyon'}
+];
+var AGM={};AG.forEach(function(a){AGM[a.id]=a});
+var ORCH={id:'orch',name:'Orkestratör',short:'Sistem',color:'--accent'};
+var ANG=[-90,-18,54,126,198];
+
+var S={state:null,symbols:SYMBOLS_FALLBACK.slice(),cur:null,candles:{},packets:{},feed:[],filter:null,
+  active:null,dir:'in',backfill:{},prevConn:{},prevQ:{},backend:false,lastPacket:null};
+try{S.cur=localStorage.getItem('cc.sym')}catch(e){}
+
+/* ------------------------------------------------------------ feed */
+var feedEl=$('#feed'),chipsEl=$('#chips');
+function log(id,txt,badge,t){
+  S.feed.unshift({ts:Date.now(),id:id,txt:txt,badge:badge,tone:t});
+  if(S.feed.length>120)S.feed.pop();
+  renderFeed(true);
+}
+function renderFeed(flash){
+  var list=S.feed.filter(function(e){return !S.filter||e.id===S.filter}).slice(0,60);
+  if(!list.length){
+    var a=S.filter&&AGM[S.filter];
+    feedEl.innerHTML='<li class="empty">'+(a&&!a.on?esc(a.name)+' bu sürümde bağlı değil; kaydı yok.':'Henüz kayıt yok.')+'</li>';return}
+  feedEl.innerHTML=list.map(function(e,i){
+    var a=AGM[e.id]||ORCH;
+    var b=e.badge?'<span class="b '+(e.tone||'n')+'">'+esc(e.badge)+'</span>':'';
+    return '<li class="'+(flash&&i===0?'new':'')+'"><time>'+hhmmss(e.ts)+'</time><span class="tag" style="--c:var('+a.color+')">'+a.short+'</span><span class="msg">'+b+e.txt+'</span></li>';
+  }).join('');
+}
+function buildChips(){
+  var h='<button class="chip" type="button" data-f="" aria-pressed="true"><i></i>Tümü</button>';
+  AG.forEach(function(a){h+='<button class="chip" type="button" data-f="'+a.id+'" aria-pressed="false" style="--c:var('+a.color+')"><i></i>'+a.short+'</button>'});
+  chipsEl.innerHTML=h;
+}
+function setFilter(id){
+  S.filter=(id&&S.filter!==id)?id:null;
+  chipsEl.querySelectorAll('.chip').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.f||null)===S.filter))});
+  renderFeed(false);updateRing();
+}
+chipsEl.addEventListener('click',function(e){var b=e.target.closest('.chip');if(b)setFilter(b.dataset.f)});
+
+/* ------------------------------------------------------------ ring */
+var ringEl=$('#ring'),ringW=0,ringMax=22;
+function buildRing(W){
+  var narrow=W<560,H,hub,pos=[],nw,nh=58,i;
+  if(!narrow){H=330;hub={x:W/2,y:170,r:44};nw=Math.min(200,Math.max(160,W*0.27));
+    var rx=Math.max(120,W/2-nw/2-12),ry=125;
+    ANG.forEach(function(a){var t=a*Math.PI/180;pos.push({x:hub.x+rx*Math.cos(t),y:hub.y+ry*Math.sin(t)})});
+  }else{nw=W-104;H=5*68+16;hub={x:44,y:H/2,r:30};for(i=0;i<5;i++)pos.push({x:100+nw/2,y:16+34+i*68})}
+  ringMax=Math.max(10,Math.floor((nw-28-22)/6.3));
+  var s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="group" aria-label="Orkestratör ve beş ajan">';
+  s+='<defs><radialGradient id="hubGlow"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.26"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></radialGradient></defs>';
+  s+='<circle cx="'+hub.x+'" cy="'+hub.y+'" r="'+(hub.r*2.6)+'" fill="url(#hubGlow)"/>';
+  AG.forEach(function(a,i){var q=pos[i],d;
+    if(!narrow)d='M'+hub.x+' '+hub.y+'L'+q.x+' '+q.y;
+    else d='M'+hub.x+' '+hub.y+'C'+(hub.x+70)+' '+hub.y+' '+(q.x-nw/2-60)+' '+q.y+' '+(q.x-nw/2)+' '+q.y;
+    s+='<path class="link'+(a.on?'':' off')+'" d="'+d+'"/><path class="flow" data-flow="'+a.id+'" style="--c:var('+a.color+')" d="'+d+'"/>';
+  });
+  s+='<g class="hub"><circle class="hub-ring" cx="'+hub.x+'" cy="'+hub.y+'" r="'+(hub.r+10)+'"/><circle class="hub-core" cx="'+hub.x+'" cy="'+hub.y+'" r="'+hub.r+'"/>';
+  AG.forEach(function(a,i){var t=ANG[i]*Math.PI/180;
+    s+='<circle class="hd'+(a.on?'':' off')+'" data-hd="'+a.id+'" style="--c:var('+a.color+')" cx="'+(hub.x+hub.r*0.52*Math.cos(t))+'" cy="'+(hub.y+hub.r*0.52*Math.sin(t))+'" r="3.4"/>';});
+  s+='<text class="hub-label" x="'+hub.x+'" y="'+(hub.y+hub.r+22)+'">ORKESTRATÖR</text></g>';
+  AG.forEach(function(a,i){var q=pos[i],x0=q.x-nw/2,y0=q.y-nh/2;
+    s+='<g class="node'+(a.on?'':' off')+'" data-agent="'+a.id+'" style="--c:var('+a.color+')" tabindex="0" role="button" aria-pressed="false" aria-label="'+a.name+': yalnızca bu ajanın kayıtlarını göster">'
+      +'<rect class="box" x="'+x0+'" y="'+y0+'" width="'+nw+'" height="'+nh+'" rx="10"/>'
+      +'<text class="nm" x="'+(x0+14)+'" y="'+(y0+24)+'">'+a.name+'</text>'
+      +'<text class="st" x="'+(x0+14)+'" y="'+(y0+43)+'"></text>'
+      +'<circle class="dot" cx="'+(x0+nw-18)+'" cy="'+(y0+20)+'" r="4"/></g>';});
+  s+='</svg>';ringEl.innerHTML=s;updateRing();
+}
+function trunc(t){return t.length>ringMax?t.slice(0,ringMax-1)+'…':t}
+function updateRing(){
+  AG.forEach(function(a){
+    var g=ringEl.querySelector('.node[data-agent="'+a.id+'"]');if(!g)return;
+    var on=S.active===a.id;
+    g.classList.toggle('active',on);g.classList.toggle('sel',S.filter===a.id);
+    g.setAttribute('aria-pressed',String(S.filter===a.id));
+    g.querySelector('.st').textContent=trunc(a.status);
+    var f=ringEl.querySelector('.flow[data-flow="'+a.id+'"]');f.classList.toggle('on',on);f.classList.toggle('in',S.dir==='in');
+    ringEl.querySelector('.hd[data-hd="'+a.id+'"]').classList.toggle('on',on);
+  });
+  var hub=ringEl.querySelector('.hub');
+  if(hub)hub.style.setProperty('--hubc',S.active?'var(--c-'+S.active+')':'var(--accent)');
+  document.querySelectorAll('.step').forEach(function(el){el.classList.toggle('on',el.dataset.step===S.active)});
+}
+ringEl.addEventListener('click',function(e){var n=e.target.closest('.node');if(n)setFilter(n.dataset.agent)});
+ringEl.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var n=e.target.closest('.node');if(n){e.preventDefault();setFilter(n.dataset.agent)}});
+$('#stepper').innerHTML=AG.map(function(a){return '<span class="step'+(a.on?'':' off')+'" data-step="'+a.id+'" style="--c:var('+a.color+')"><i></i>'+a.short+'</span>'}).join('<span class="sep">›</span>');
+var pulseT=null;
+function pulse(text){
+  S.active='veri';S.dir='in';$('#stageTxt').textContent=text;updateRing();
+  clearTimeout(pulseT);pulseT=setTimeout(function(){S.active=null;$('#stageTxt').textContent='Bekleniyor';updateRing()},1400);
+}
+
+/* ------------------------------------------------------------ tabs + chart */
+var tabsEl=$('#tabs'),chartEl=$('#chart'),chartW=0;
+function buildTabs(){
+  tabsEl.innerHTML=S.symbols.map(function(sym){
+    return '<button class="tab" type="button" data-sym="'+sym+'" aria-pressed="'+(sym===S.cur)+'"><span class="t-top"><span class="t-sym">'+sym.replace('USDT','/USDT')+'</span><span class="t-ch"></span></span><span class="t-px"></span></button>';
+  }).join('');
+}
+tabsEl.addEventListener('click',function(e){var b=e.target.closest('.tab');if(!b)return;
+  S.cur=b.dataset.sym;try{localStorage.setItem('cc.sym',S.cur)}catch(x){}
+  renderTabs();renderChart();renderDetail();renderPackets();renderStrategy();loadCandles(S.cur);loadPackets(S.cur)});
+function renderTabs(){
+  S.symbols.forEach(function(sym){
+    var b=tabsEl.querySelector('[data-sym="'+sym+'"]');if(!b)return;
+    var v=S.state&&S.state[sym],cd=S.candles[sym],c=b.querySelector('.t-ch');
+    var px=v&&v.last_price?Number(v.last_price.price):null,lc=v&&v.last_closed_candle;
+    if(px!=null)b.querySelector('.t-px').textContent='son işlem '+nf(px,pdec(px))+(v.last_price.fresh?'':' · bayat');
+    else if(lc){px=Number(lc.close);b.querySelector('.t-px').textContent='son kapanış '+nf(px,pdec(px))}
+    else b.querySelector('.t-px').textContent='veri yok';
+    if(cd&&cd.closed.length&&px!=null){var o=Number(cd.closed[0].open),ch=(px/o-1)*100;
+      c.textContent=(ch>=0?'+':'−')+nf(Math.abs(ch),2)+'% · '+cd.closed.length+' bar';c.className='t-ch '+(ch>=0?'up':'down');}
+    else{c.textContent='';}
+    b.setAttribute('aria-pressed',String(sym===S.cur));
+  });
+}
+function renderChart(){
+  var W=Math.floor(chartEl.clientWidth);if(!W)return;chartW=W;
+  var H=W<520?240:300,cd=S.candles[S.cur];
+  var c=cd?cd.closed.map(function(k){return {o:+k.open,h:+k.high,l:+k.low,c:+k.close,v:+k.volume_quote_usdt,t:k.open_time_ms,open:false}}):[];
+  if(cd&&cd.open)c.push({o:+cd.open.open,h:+cd.open.high,l:+cd.open.low,c:+cd.open.close,v:+cd.open.volume_quote_usdt,t:cd.open.open_time_ms,open:true});
+  if(!c.length){chartEl.innerHTML='<svg width="'+W+'" height="'+H+'"><text class="empty-chart" x="'+W/2+'" y="'+H/2+'">'+(S.backend?'Bu sembol için henüz kapanmış mum yok':'Arka uç yok · veri gösterilmiyor')+'</text></svg>';$('#chInfo').textContent='';return}
+  var n=c.length,padL=6,padR=72,padT=12,padB=20,volH=36,gap=8,plotH=H-padT-padB-volH-gap,plotW=W-padL-padR;
+  var lo=Infinity,hi=-Infinity,maxV=0;c.forEach(function(k){if(k.l<lo)lo=k.l;if(k.h>hi)hi=k.h;if(k.v>maxV)maxV=k.v});
+  var v0=S.state&&S.state[S.cur],mk=v0&&v0.mark&&v0.mark.fresh?Number(v0.mark.mark_price):null;
+  if(mk!=null&&mk>lo*0.9&&mk<hi*1.1){hi=Math.max(hi,mk);lo=Math.min(lo,mk)}
+  var pd=(hi-lo)*0.08||hi*0.001;lo-=pd;hi+=pd;
+  var y=function(v){return padT+(hi-v)/(hi-lo)*plotH};var cw=plotW/n,x=function(i){return padL+cw*i+cw/2};
+  var volBase=padT+plotH+gap+volH;
+  var raw=(hi-lo)/4,mag=Math.pow(10,Math.floor(Math.log10(raw))),norm=raw/mag;
+  var step=(norm<1.5?1:norm<3?2:norm<7?5:10)*mag,dd=step>=1?0:2;
+  var s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+S.cur+' 15 dakikalık mum grafiği">';
+  for(var v=Math.ceil(lo/step)*step;v<hi;v+=step){
+    s+='<line class="gl" x1="'+padL+'" x2="'+(W-padR)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'"/><text class="at" x="'+(W-padR+6)+'" y="'+(y(v)+3).toFixed(1)+'">'+nf(v,dd)+'</text>';}
+  var bw=Math.max(2,cw*0.62);
+  c.forEach(function(k,i){var u=k.c>=k.o?'u':'d',xi=x(i),yo=y(k.o),yc=y(k.c),vh=maxV>0?Math.max(1,k.v/maxV*volH):1;
+    s+='<g'+(k.open?' class="openc"':'')+'><rect class="vb '+u+'" x="'+(xi-bw/2).toFixed(1)+'" y="'+(volBase-vh).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+vh.toFixed(1)+'"/>'
+      +'<line class="wk '+u+'" x1="'+xi.toFixed(1)+'" x2="'+xi.toFixed(1)+'" y1="'+y(k.h).toFixed(1)+'" y2="'+y(k.l).toFixed(1)+'" stroke-width="1"/>'
+      +'<rect class="bd '+u+'" x="'+(xi-bw/2).toFixed(1)+'" y="'+Math.min(yo,yc).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1,Math.abs(yo-yc)).toFixed(1)+'"/></g>';});
+  if(mk!=null)s+='<line class="markl" x1="'+padL+'" x2="'+(W-padR)+'" y1="'+y(mk).toFixed(1)+'" y2="'+y(mk).toFixed(1)+'"/>';
+  var lastClosed=c.filter(function(k){return !k.open}).pop();
+  if(lastClosed){var u=lastClosed.c>=lastClosed.o?'u':'d',py=y(lastClosed.c);
+    s+='<line class="pline '+u+'" x1="'+padL+'" x2="'+(W-padR)+'" y1="'+py.toFixed(1)+'" y2="'+py.toFixed(1)+'"/><rect class="ptag '+u+'" x="'+(W-padR+1)+'" y="'+(py-9).toFixed(1)+'" width="'+(padR-2)+'" height="18" rx="3"/><text class="ptxt" x="'+(W-padR/2+1)+'" y="'+(py+3.5).toFixed(1)+'">'+nf(lastClosed.c,pdec(lastClosed.c))+'</text>';}
+  for(var i=n-1;i>=0;i-=16){if(x(i)<padL+22)break;s+='<text class="at" text-anchor="middle" x="'+x(i).toFixed(1)+'" y="'+(H-5)+'">'+hhmm(c[i].t)+'</text>';}
+  s+='</svg>';chartEl.innerHTML=s;
+  $('#chInfo').textContent=cd.closed.length+' kapalı mum · saatler UTC';
+}
+
+/* ------------------------------------------------------------ detail */
+function kvs(list){return list.map(function(p){return '<div><small>'+esc(p[0])+'</small><span>'+p[1]+'</span></div>'}).join('')}
+function renderDetail(){
+  var v=S.state&&S.state[S.cur];$('#vaSym').textContent=S.cur||'—';
+  if(!v){$('#qState').textContent='—';$('#qState').className='qstate s-NONE';$('#reasons').innerHTML='<span class="faint">Durum alınamadı.</span>';return}
+  var q=v.quality;
+  $('#vaMarket').textContent=v.market_label+' · '+v.data_mode;
+  $('#qState').textContent=q.state;$('#qState').className='qstate s-'+(STATES.indexOf(q.state)>=0?q.state:'NONE');
+  $('#qScope').textContent='durum (state) · neden kodları ayrı listelenir';
+  $('#kLast').innerHTML=v.last_price?fmtPx(v.last_price.price)+' <span class="faint">'+(v.last_price.aggressor_side==='sell'?'agresif satış':v.last_price.aggressor_side==='buy'?'agresif alış':'')+(v.last_price.fresh?'':' · bayat')+'</span>':'<span class="faint">gözlenmedi</span>';
+  $('#kMark').innerHTML=v.mark?fmtPx(v.mark.mark_price)+(v.mark.fresh?'':' <span class="warn">bayat</span>'):'<span class="faint">gözlenmedi</span>';
+  $('#kBA').innerHTML=v.spread?fmtPx(v.spread.bid)+' / '+fmtPx(v.spread.ask):'<span class="faint">gözlenmedi</span>';
+  $('#kSpread').innerHTML=v.spread?nf(v.spread.spread_bps,2)+' bps'+(v.spread.fresh?'':' <span class="warn">bayat</span>'):'<span class="faint">—</span>';
+  $('#reasons').innerHTML=q.reason_codes.length?q.reason_codes.map(function(r){return '<div class="reason"><code>'+esc(r)+'</code><span>'+esc(REASON_TR[r]||'')+'</span></div>'}).join(''):'<span class="up">Neden kodu yok · tüm gerekli özellikler geçerli</span>';
+  $('#missingReq').textContent=q.missing_required&&q.missing_required.length?'Geçersiz/eksik gerekli özellikler: '+q.missing_required.join(', '):'';
+  var c=v.last_closed_candle;
+  $('#lastCandle').innerHTML=c?kvs([['Açılış (UTC)',utc(c.open_time_ms)],['O',fmtPx(c.open)],['H',fmtPx(c.high)],['L',fmtPx(c.low)],['C',fmtPx(c.close)],['Hacim USDT',nf(Number(c.volume_quote_usdt),0)],['Kaynak',esc(c.source)]]):'<div><small>Mum</small><span class="faint">henüz yok</span></div>';
+  $('#ages').innerHTML=Object.keys(v.channel_age).map(function(k){var a=v.channel_age[k];
+    var st=a.age_ms==null?'<span class="faint">gözlenmedi</span>':a.fresh?'<span class="up">taze</span>':'<span class="down">bayat</span>';
+    return '<tr><td>'+esc(k)+'</td><td>'+age(a.age_ms)+'</td><td>'+(a.threshold_ms?age(a.threshold_ms):'—')+'</td><td>'+st+'</td></tr>'}).join('');
+  var b=v.book,m=v.missing;
+  $('#bookKv').innerHTML=kvs([['Defter',(b.state==='SYNCED'?'<span class="up">SYNCED</span>':'<span class="warn">'+esc(b.state)+'</span>')],
+    ['Seviye bid/ask',b.bid_levels+' / '+b.ask_levels],['Sıra kopması',b.sequence_gap_count],['Yeniden eşitleme',b.resync_count],['Neden',esc(b.invalid_reason||'—')]]);
+  $('#missKv').innerHTML=kvs([['Kline boşluğu',m.kline_gaps],['aggTrade eksik',m.agg_trade_records_missing],['Çift kapanış',m.duplicate_close_messages],['Çift aggTrade',m.duplicate_agg_trades],['Geç düzeltme',m.late_corrections],['Kaynak uyuşmazlığı',m.source_conflicts],['Kaynaklar arası teyit',m.cross_source_confirmed]]);
+  var conn=v.connections||{},ar=v.archive,h=v.history||{};
+  $('#connKv').innerHTML=kvs([['WS /market',connTxt(conn.market)],['WS /public',connTxt(conn.public)],
+    ['Geçmiş',(h.backfill_done?'<span class="up">yüklendi</span>':'<span class="warn">yükleniyor</span>')+' · '+h.closed_candles_in_memory+' mum'],
+    ['Arşiv',ar?ar.files_ok+' dosya ok · '+ar.files_failed+' hata':'<span class="faint">kullanılmadı</span>'],
+    ['Saat farkı',v.clock&&v.clock.synced?v.clock.offset_ms+' ms (rtt '+v.clock.rtt_ms+')':'<span class="faint">eşitlenmedi</span>']]);
+  var e='',se=v.errors.source_error;
+  if(se)e+='<div class="err"><b>Kaynak erişilemiyor</b> · aşama: '+esc(STAGE_TR[se.stage]||se.stage)+(se.proxy_status?' · proxy durum kodu '+se.proxy_status:'')+(se.http_status?' · kaynak HTTP '+se.http_status:'')+(se.endpoint?' · '+esc(se.endpoint):'')+'<br>'+esc(se.detail)+'</div>';
+  Object.keys(conn).forEach(function(k){var x=conn[k];if(x.state==='down'){var d=x.diag||{};
+    e+='<div class="err"><b>WebSocket /'+esc(k)+' kapalı</b>'+(d.stage?' · aşama: '+esc(STAGE_TR[d.stage]||d.stage):'')+(d.proxy_status?' · proxy '+d.proxy_status:'')+(d.http_status?' · HTTP '+d.http_status:'')+'<br>'+esc(x.detail||'neden bildirilmedi')+'</div>'}});
+  if(v.errors.rate_limited_until_ms){var rl=v.errors.last_rate_limit||{};e+='<div class="err"><b>Rate limit</b> · '+utc(v.errors.rate_limited_until_ms)+' UTC’ye kadar · '+(rl.retry_after_source==='retry-after-header'?'Retry-After başlığı':'sınırlı üstel bekleme')+'</div>'}
+  if(v.errors.storage_failed)e+='<div class="err"><b>Depolama yazma hatası</b> · kayıtlar diske yazılamıyor</div>';
+  if(ar&&ar.issues&&ar.issues.length)e+='<div class="err"><b>Arşiv sorunları</b> · '+esc(ar.issues.join(', '))+' (bu dönemler REST’ten istendi)</div>';
+  $('#errors').innerHTML=e;
+}
+function connTxt(x){if(!x)return '—';var s=x.state;return s==='up'?'<span class="up">bağlı</span>':s==='down'?'<span class="down">kapalı</span>':'<span class="faint">'+esc(s||'?')+'</span>'}
+
+/* ------------------------------------------------------------ packets table */
+function fv(f,k){if(!f||!f.value)return null;var x=k?f.value[k]:f;return x&&x.valid?x.value:null}
+function renderPackets(){
+  var list=S.packets[S.cur]||[],body=$('#pkBody');
+  if(!list.length){body.innerHTML='<tr><td colspan="7" class="empty">'+(S.backend?'Henüz canlı bar_closed paketi yok. İlk paket bir sonraki 15 dakikalık UTC kapanışından ~2 sn sonra oluşur.':'Arka uç yok.')+'</td></tr>';$('#pkInfo').textContent='';return}
+  body.innerHTML=list.map(function(p){var f=p.features||{},r=f.returns,vl=f.volatility,sb=f.spread_bar,q=p.quality||{};
+    var r1=fv(r,'log_return_1'),r16=fv(r,'log_return_16'),v16=fv(vl,'window_vol_16'),sp=sb&&sb.valid&&sb.value?sb.value.time_weighted_mean_bps:null;
+    var n=function(x,d){return x==null?'<span class="faint">—</span>':nf(x,d)};
+    return '<tr><td>'+utc(p.bar_open_time_ms)+'</td><td>'+fmtPx(p.candle&&p.candle.close)+'</td><td class="'+(r1>0?'up':r1<0?'down':'')+'">'+n(r1,5)+'</td><td class="'+(r16>0?'up':r16<0?'down':'')+'">'+n(r16,5)+'</td><td>'+n(v16,5)+'</td><td>'+(sp==null?'<span class="faint">—</span>':nf(sp,2)+' bps')+'</td><td><span class="b '+tone(q.state)+'">'+esc(q.state)+'</span>'+(q.reason_codes&&q.reason_codes.length?'<span class="faint">'+q.reason_codes.length+' neden</span>':'')+'</td></tr>'}).join('');
+  $('#pkInfo').textContent=list.length+' paket · '+S.cur;
+}
+
+/* ------------------------------------------------------------ head + ring status */
+function worst(){var order={INVALID:5,STALE:4,DEGRADED:3,WARMING_UP:2,READY:1},w=null;
+  S.symbols.forEach(function(s){var v=S.state&&S.state[s];if(v&&(!w||order[v.quality.state]>order[w]))w=v.quality.state});return w}
+function renderHead(){
+  var badge=$('#modeBadge');
+  if(!S.backend){badge.textContent='ARKA UÇ YOK';badge.style.setProperty('--bc','var(--down)');$('#headState').textContent='—';$('#headSub').textContent='veri alınmıyor';document.body.classList.add('nobackend');AGM.veri.status='arka uç yok';updateRing();return}
+  document.body.classList.remove('nobackend');
+  var any=S.state[S.symbols[0]];
+  badge.textContent=any&&any.data_mode==='REPLAY'?'REPLAY · KAYITTAN':'CANLI VERİ · PAPER';badge.style.setProperty('--bc',any&&any.data_mode==='REPLAY'?'var(--c-yurutme)':'var(--up)');
+  var w=worst();$('#headState').textContent=w||'—';$('#headState').className=w==='READY'?'up':w==='INVALID'?'down':w==='WARMING_UP'?'':'warn';
+  $('#headSub').textContent=S.symbols.map(function(s){var v=S.state[s];return s.replace('USDT','')+' '+(v?v.quality.state:'—')}).join(' · ')+(S.lastPacket?' · son paket '+hhmm(S.lastPacket)+' UTC':'');
+  if(!(OR&&OR.state))AGM.veri.status=S.symbols.map(function(s){var v=S.state[s];return s.replace('USDT','')+' '+(v?v.quality.state.replace('WARMING_UP','WARMUP'):'—')}).join(' · ');
+  $('#subline').textContent=(any?any.market_label:'Binance USDⓈ-M Perpetual')+' · 15m · Orkestratör → Veri · Haber · Strateji · Risk · Yürütme (paper)';
+  updateRing();
+}
+
+/* ------------------------------------------------------------ state diffs -> feed */
+function diffState(st){
+  S.symbols.forEach(function(sym){var v=st[sym];if(!v)return;
+    Object.keys(v.connections||{}).forEach(function(k){var x=v.connections[k],key=k,prev=S.prevConn[key];
+      if(sym!==S.symbols[0])return;
+      if(prev!==undefined&&prev!==x.state){
+        if(x.state==='up')log('veri','WebSocket /'+k+' bağlandı','BAĞLI','g');
+        else if(x.state==='down'){var d=x.diag||{};log('veri','WebSocket /'+k+' kapandı'+(d.stage?' · '+esc(STAGE_TR[d.stage]||d.stage):'')+(d.proxy_status?' · proxy '+d.proxy_status:'')+(d.http_status?' · HTTP '+d.http_status:'')+' · '+esc(x.detail||''),'KOPTU','r')}}
+      if(prev===undefined&&x.state==='down'){var d2=x.diag||{};log('veri','WebSocket /'+k+' bağlı değil'+(d2.stage?' · '+esc(STAGE_TR[d2.stage]||d2.stage):'')+(d2.proxy_status?' · proxy '+d2.proxy_status:'')+' · '+esc(x.detail||''),'KOPUK','r')}
+      S.prevConn[key]=x.state;});
+    var b=v.book.state,pb=S.prevQ['book:'+sym];
+    if(pb!==undefined&&pb!==b)log('veri',sym+' emir defteri '+esc(b)+(v.book.invalid_reason?' · '+esc(v.book.invalid_reason):''),b==='SYNCED'?'SYNC':'DEFTER',b==='SYNCED'?'g':'w');
+    S.prevQ['book:'+sym]=b;});
+}
+function onPacket(p){
+  if(p.event_type==='news_event'||p.event_type==='news_source_health'){onNewsPacket(p);return}
+  if(p.event_type==='news_context'){return}
+  if(p.event_type.indexOf('strategy_')===0){onStrategyPacket(p);return}
+  if(p.event_type.indexOf('risk_')===0){onRiskPacket(p);return}
+  if(p.event_type.indexOf('execution_')===0){onExecPacket(p);return}
+  if(p.event_type.indexOf('orchestrator_')===0){onOrchPacket(p);return}
+  var sym=p.symbol;S.lastPacket=Date.now();
+  if(p.event_type==='historical_backfill'){S.backfill[sym]=(S.backfill[sym]||0)+1;
+    if(S.backfill[sym]===1||S.backfill[sym]%500===0)log('veri',sym+' geçmiş yükleniyor · '+S.backfill[sym]+' kapanmış bar (historical_backfill, canlı tetik değil)','GEÇMİŞ','n');return}
+  if(p.event_type==='bar_closed'){pulse(sym+' · 15m bar kapandı');
+    log('veri',sym+' 15m bar kapandı · '+utc(p.bar_open_time_ms)+' UTC · paket '+esc(String(p.snapshot_id).slice(0,10))+(p.reason_codes.length?' · '+esc(p.reason_codes.join(', ')):''),p.quality_state,tone(p.quality_state));
+    loadCandles(sym);loadPackets(sym);return}
+  if(p.event_type==='data_correction'){log('veri',sym+' düzeltme kaydı · bar '+utc(p.bar_open_time_ms)+' · orijinal paket değişmedi','DÜZELTME','w');loadPackets(sym);return}
+  if(p.event_type==='source_inconsistency'){log('veri',sym+' kaynak uyuşmazlığı · bar '+utc(p.bar_open_time_ms)+' · üzerine yazılmadı','TUTARSIZ','w');return}
+  if(p.event_type==='health_update'){log('veri',sym+' kalite '+esc(p.quality_state)+(p.reason_codes.length?' · '+esc(p.reason_codes.join(', ')):''),p.quality_state,tone(p.quality_state))}
+}
+
+/* ------------------------------------------------------------ Haber Ajani */
+var N={status:null,events:null,sym:'',lastLoad:0};
+try{N.sym=localStorage.getItem('cc.newsSym')||''}catch(e){}
+var TR_TZ='Europe/Istanbul';
+var tsi=function(ms){if(ms==null)return '—';return new Date(ms).toLocaleString('tr-TR',{timeZone:TR_TZ,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})+' TSİ'};
+var tsiDay=function(ms){return new Date(ms).toLocaleDateString('tr-TR',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'})};
+var VER_TR={PRIMARY_SUPPORTED:'birincil kaynak',SECONDARY_REPORTED:'ikincil · çoklu',UNVERIFIED:'doğrulanmadı',DISPUTED:'itiraz edildi',RETRACTED:'geri çekildi'};
+var LC_TR={SCHEDULED:'planlı',REPORTED:'bildirildi',ONGOING:'sürüyor',RESOLVED:'çözüldü',CANCELLED:'iptal'};
+var DIR_TR={POSSIBLY_POSITIVE:'olası +',POSSIBLY_NEGATIVE:'olası −',MIXED:'karışık',UNKNOWN:'yön bilinmiyor'};
+var ST_TR={OK_NEW_ITEMS:['yeni kayıt','up'],OK_NO_NEW_ITEMS:['haber yok · kontrol edildi','up'],NOT_MODIFIED:['değişmedi (304)','up'],
+  CHECK_FAILED:['kontrol edilemedi','down'],PARSE_FAILED:['içerik çözümlenemedi','down'],NOT_YET_CHECKED:['henüz kontrol edilmedi','faint'],DISABLED:['kapalı','faint']};
+function tg(cls,txt,title){return '<span class="tg '+cls+'"'+(title?' title="'+esc(title)+'"':'')+'>'+esc(txt)+'</span>'}
+function evMatches(ev){return !N.sym||ev.symbols[N.sym]!=null}
+function renderNews(){
+  var st=N.status;
+  if(!st){$('#newsQ').textContent=S.backend?'Haber Ajanı durumu alınamadı.':'Arka uç yok.';return}
+  var syms=N.sym?[N.sym]:['BTCUSDT','ETHUSDT'];
+  $('#newsQ').innerHTML=syms.map(function(s){var q=st.quality[s];return s.replace('USDT','')+' <span class="b '+tone(q.state)+'">'+q.state+'</span>'+(q.reason_codes.length?'<span class="faint">'+esc(q.reason_codes.join(', '))+'</span>':'')}).join(' · ')
+    +' · '+st.sources_checked+'/'+st.sources_enabled+' kaynak kontrol edildi · LLM: '+(st.llm==='configured'?'açık':'yapılandırılmamış (kurallar)');
+  $('#newsLast').textContent='son başarılı kontrol: '+(st.last_successful_check_ms?tsi(st.last_successful_check_ms)+' ('+age(Date.now()-st.last_successful_check_ms)+' önce)':'yok');
+  $('#newsSrc').innerHTML=st.sources.filter(function(x){return !N.sym||x.required_for.indexOf(N.sym)>=0||x.tier==='secondary'||!x.required_for.length}).map(function(x){
+    var t=ST_TR[x.last_status]||[x.last_status,'faint'],e=x.last_error||{};
+    var err=e.stage?(STAGE_TR[e.stage]||e.stage)+(e.http_status?' · HTTP '+e.http_status:''):(x.last_http_status?'HTTP '+x.last_http_status:'—');
+    return '<tr><td>'+esc(x.publisher)+'<br><small>'+esc(x.source_id)+(x.required_for.length?' · zorunlu':'')+' · '+esc(x.tier==='primary'?'birincil':'ikincil')+'</small></td><td class="'+t[1]+'">'+esc(t[0])+(x.items_new_total?'<br><small>'+x.items_new_total+' kayıt işlendi</small>':'')+'</td><td>'+(x.last_success_ms?tsi(x.last_success_ms):'—')+'</td><td>'+esc(err)+(e.detail?'<br><small>'+esc(String(e.detail).slice(0,90))+'</small>':'')+'</td></tr>'}).join('');
+  var gaps='';
+  syms.forEach(function(s){var q=st.quality[s];if(q.state!=='READY'){var miss=st.sources.filter(function(x){return x.required_for.indexOf(s)>=0&&['OK_NEW_ITEMS','OK_NO_NEW_ITEMS','NOT_MODIFIED'].indexOf(x.last_status)<0}).map(function(x){return x.source_id});
+    if(miss.length)gaps+='<div class="err"><b>'+s+' kapsam eksik</b> · '+esc(miss.join(', '))+' — bu kaynaklar için “haber yok” sonucu çıkarılamaz</div>'}});
+  if(st.storage_failed)gaps+='<div class="err"><b>Haber deposu yazılamıyor</b></div>';
+  $('#newsGaps').innerHTML=gaps;
+  var evs=[],up=[],seen={};
+  if(N.events){Object.keys(N.events.symbols).forEach(function(s){if(N.sym&&s!==N.sym)return;var d=N.events.symbols[s];
+    d.events.forEach(function(e){if(!seen[e.event_id]){seen[e.event_id]=1;evs.push(e)}});
+    d.upcoming.forEach(function(e){if(!seen['u'+e.event_id]){seen['u'+e.event_id]=1;up.push(e)}})})}
+  evs.sort(function(a,b){return b.available_at_ms-a.available_at_ms});up.sort(function(a,b){return a.event_time.ms-b.event_time.ms});
+  $('#newsEvents').innerHTML=evs.length?evs.slice(0,25).map(renderEvent).join(''):'<li class="nempty">'+(st.quality[syms[0]].state==='READY'?'Kontrol edilen kaynaklarda son 72 saatte ilgili olay yok.':'Gösterilecek olay yok. Kaynak kapsamı eksik olduğu için bu “haber yok” anlamına gelmez.')+'</li>';
+  $('#newsUpcoming').innerHTML=up.length?up.slice(0,10).map(renderUpcoming).join(''):'<li class="nempty">Takvimlerde önümüzdeki 14 gün için kayıt yok ya da takvimler henüz alınamadı.</li>';
+  if(!(OR&&OR.state))AGM.haber.status=['BTCUSDT','ETHUSDT'].map(function(s){return s.replace('USDT','')+' '+st.quality[s].state.replace('WARMING_UP','WARMUP')}).join(' · ');
+  updateRing();
+}
+function renderEvent(e){
+  var it=e.items[0]||{},nowms=Date.now(),first=e.first_seen_at_ms;
+  var tags=tg('v-'+e.verification,VER_TR[e.verification]||e.verification,e.claims&&e.claims[0]?e.claims[0].verification_scope:'')+tg('i-'+e.impact,'etki '+e.impact)+tg('',LC_TR[e.lifecycle]||e.lifecycle)+tg('',e.news_event_type)+tg('',DIR_TR[e.direction]||e.direction)
+    +Object.keys(e.symbols).map(function(s){return tg('',s.replace('USDT',''),e.symbols[s])}).join('')+(e.content_labels||[]).map(function(l){return tg('i-MEDIUM',l)}).join('')+(e.history_load?tg('hist','geçmiş yükleme'):'');
+  var extra=e.claims.length>1?' · '+e.claims.length+' ayrı iddia':'';
+  var unk=Object.keys(e.unknown_fields||{});
+  return '<li><div class="tags">'+tags+'</div><div class="t">'+(it.url?'<a href="'+esc(it.url)+'" target="_blank" rel="noopener noreferrer">'+esc(it.title)+'</a>':esc(it.title||e.summary_tr))+'</div>'
+    +'<div class="s">'+esc(e.summary_tr)+(e.summary_method!=='llm'?' <span class="faint">(şablon özet; anlamsal analiz yok)</span>':'')+'</div>'
+    +'<div class="m"><span>'+esc(it.publisher||'')+'</span><span>ilk görülme '+tsi(first)+' · '+age(nowms-first)+' önce</span>'
+    +(it.published_at_ms?'<span>yayın '+tsi(it.published_at_ms)+'</span>':'<span>yayın zamanı bildirilmedi</span>')+'<span>'+e.items.length+' kayıt'+extra+'</span>'
+    +(unk.length?'<span class="warn">analiz yok: '+esc(unk.join(', '))+'</span>':'')+(e.uncertainties&&e.uncertainties.length?'<span title="'+esc(e.uncertainties.join(' | '))+'">belirsizlik: '+esc(e.uncertainties[0].slice(0,70))+'</span>':'')+'</div></li>';
+}
+function renderUpcoming(e){
+  var t=e.event_time||{},when=t.precision==='day'?tsiDay(t.ms)+' (yalnızca tarih)':tsi(t.ms);
+  return '<li><div class="tags">'+tg('v-PRIMARY_SUPPORTED','resmî takvim')+tg('i-'+e.impact,'etki '+e.impact)+tg('',LC_TR[e.lifecycle]||e.lifecycle)+tg('',e.news_event_type)+'</div>'
+    +'<div class="t">'+esc(e.summary_tr)+'</div><div class="m"><span>'+when+'</span>'+(t.local_time?'<span>'+esc(t.local_time)+'</span>':'')+(t.range?'<span>toplantı '+esc(t.range)+'</span>':'')+'<span>beklenti verisi yok · sürpriz hesaplanmaz</span></div></li>';
+}
+function loadNews(){
+  if(!S.backend)return;
+  N.lastLoad=Date.now();
+  getJSON('/api/news/status').then(function(d){N.status=d;renderNews()}).catch(function(){N.status=null;renderNews()});
+  getJSON('/api/news/events?limit=30').then(function(d){N.events=d;renderNews()}).catch(function(){});
+}
+function onNewsPacket(p){
+  if(p.event_type==='news_source_health'){
+    var t=ST_TR[p.status]||[p.status];var e=p.error||{};
+    log('haber',esc(p.source_id)+' · '+esc(t[0])+(e.stage?' · '+esc(STAGE_TR[e.stage]||e.stage):'')+(e.http_status?' · HTTP '+e.http_status:''),p.status.indexOf('OK')===0||p.status==='NOT_MODIFIED'?'KAYNAK':'KAYNAK',p.status.indexOf('OK')===0||p.status==='NOT_MODIFIED'?'g':'r');
+  }else if(!p.history_load){
+    S.active='haber';S.dir='in';updateRing();clearTimeout(pulseT);pulseT=setTimeout(function(){S.active=null;updateRing()},1400);
+    log('haber',esc(p.symbols.map(function(s){return s.replace('USDT','')}).join('/'))+' · '+esc(p.title||'')+' · '+esc(p.publisher||''),VER_TR[p.verification]||p.verification,p.verification==='PRIMARY_SUPPORTED'?'g':p.verification==='DISPUTED'||p.verification==='RETRACTED'?'r':'w');
+  }
+  if(Date.now()-N.lastLoad>2000)loadNews();
+}
+$('#newsSeg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;N.sym=b.dataset.s;
+  try{localStorage.setItem('cc.newsSym',N.sym)}catch(x){}
+  this.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});renderNews()});
+(function(){var b=$('#newsSeg').querySelector('[data-s="'+N.sym+'"]');if(b){$('#newsSeg').querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})}})();
+
+/* ------------------------------------------------------------ Strateji Ajani */
+var SG={state:{},lastLoad:0};
+var RC_TR={WARMUP:'Isınma: 500 kesintisiz kapanmış mum gerekli',DATA_INVALID:'Mum verisi geçersiz',NO_TECHNICAL_SIGNAL:'Teknik aday yok',
+  NEWS_DIRECTION_RESTRICTION:'Haber yön kısıtı adayı engelledi',NEWS_WAIT:'Haber beklemesi (WAIT)',NEWS_HALT:'Kritik olay: yeni giriş durduruldu',
+  STRATEGY_CONFLICT:'Stratejiler zıt yönde: HOLD',POSITION_OPEN_NO_PYRAMIDING:'Simüle pozisyon açık: mükerrer giriş yok',STOP_WRONG_SIDE:'Stop yanlış tarafta'};
+var MODE_TR={NORMAL:'long ve short değerlendirilebilir',WAIT:'yeni girişler bekletiliyor',LONG_ONLY:'yalnız long',SHORT_ONLY:'yalnız short',HALTED:'etkilenen sözleşmede yeni giriş yok'};
+var KIND_TR={SCHEDULED_WAIT:'Planlı açıklama',DIRECTION:'Haber yönü + fiyat teyidi',HALT:'Operasyonel/kritik olay',COVERAGE:'Haber kapsamı yok',CONFLICT:'Zıt yönlü haberler'};
+function px(x){return x==null?'—':nf(Number(x),pdec(Number(x)))}
+function renderStrategy(){
+  var st=SG.state[S.cur];$('#stSym').textContent=S.cur||'—';
+  if(!st){$('#stFinal').textContent='—';$('#stRaws').innerHTML='<span class="faint">Strateji durumu alınamadı.</span>';return}
+  var w=st.warmup;$('#stWarm').textContent='ısınma '+w.contiguous_bars+'/'+w.required+' mum'+(w.warm?' · hazır':'')+' · '+st.variant_id;
+  var ev=st.last_evaluation;
+  if(!ev){$('#stFinal').textContent='değerlendirme yok';$('#stFinal').className='qstate s-NONE';$('#stPerm').textContent='ilk canlı 15m kapanış bekleniyor';$('#stRaws').innerHTML='';$('#stReasons').innerHTML='';}
+  else{
+    $('#stFinal').textContent=ev.final_result;$('#stFinal').className='qstate '+(ev.final_result==='HOLD'?'s-NONE':'s-READY');
+    $('#stPerm').textContent=tsi(ev.bar_open_ms)+' barı · giriş izni: '+ev.entry_permission+' · politika '+ev.news_policy_mode;
+    $('#stReasons').innerHTML=ev.reason_codes.map(function(r){return '<div class="reason"><code>'+esc(r)+'</code><span>'+esc(RC_TR[r]||'')+'</span></div>'}).join('')
+      +(ev.blocked||[]).map(function(b){return '<div class="reason"><code>ENGELLENDİ</code><span>'+esc(b.direction)+' ('+esc(b.strategies.join(', '))+') · '+esc(b.reason)+' · '+esc(b.policy_mode)+'</span></div>'}).join('');
+    $('#stRaws').innerHTML=Object.keys(ev.raw_technical_results).map(function(k){var r=ev.raw_technical_results[k];
+      return '<div class="raw"><h3><span>'+esc(k)+'</span><span class="b '+(r.result==='LONG'?'g':r.result==='SHORT'?'r':'n')+'">'+esc(r.result)+'</span></h3><ul>'
+        +r.conditions.slice(0,7).map(function(c){return '<li><span class="'+(c.passed?'ok-i':'no-i')+'">'+(c.passed?'✓':'✗')+'</span><span title="'+esc(c.rule||'')+'">'+esc(c.name)+'</span></li>'}).join('')
+        +(r.filtered_by||[]).map(function(f){return '<li><span class="no-i">⊘</span><span>ek eleme: '+esc(f.addon)+'</span></li>'}).join('')
+        +(r.reason_codes||[]).map(function(x){return '<li><span class="faint">·</span><span>'+esc(x)+'</span></li>'}).join('')+'</ul></div>'}).join('');
+  }
+  var plan='';
+  (st.pending_candidates||[]).forEach(function(c){plan+='<div class="plan"><b>GERÇEKLEŞMEMİŞ ADAY</b> · '+esc(c.direction)+' · '+esc(c.supporting_strategies.join(' + '))+' (stop sahibi '+esc(c.owner_strategy)+')<br>referans '+px(c.entry_reference_price)+' · stop '+px(c.stop_price)+' · hedef '+c.target_r+'R (gerçek dolumdan hesaplanır) · geçerlilik '+tsi(c.valid_until_ms)+'</div>'});
+  var p=st.simulated_position;
+  if(p)plan+='<div class="plan sim"><b>SİMÜLASYONDA GERÇEKLEŞTİ (paper)</b> · '+esc(p.direction)+' · giriş '+px(p.entry_price)+' ('+tsi(p.entry_ms)+') · stop '+px(p.stop)+' · hedef '+px(p.target)+'<br><span class="faint">'+esc(p.fill_model)+'</span></div>';
+  if(!plan)plan='<div class="plan"><span class="faint">Bekleyen aday veya simüle pozisyon yok. Gerçek hesap pozisyonu: bilinmiyor (hesaba erişim yok).</span></div>';
+  $('#stPlan').innerHTML=plan;
+  var pol=st.policy_now;
+  $('#spName').textContent=pol.news_policy;$('#spMode').textContent=pol.mode;$('#spMode').className='pmode m-'+pol.mode;
+  $('#spAllowed').textContent=(MODE_TR[pol.mode]||'')+' · izinli: '+(pol.allowed_directions.join(', ')||'yok');
+  var now=st.now_ms;
+  $('#spCons').innerHTML=pol.constraints.length?pol.constraints.map(function(c){
+      var rem=c.end_ms?(c.end_ms>now?age(c.end_ms-now)+' kaldı':'süresi doldu'):(c.release_at_ms?'yeniden değerlendirme '+tsi(c.release_at_ms):'çözülme bilgisine kadar');
+      if(c.release_at_ms&&c.kind==='SCHEDULED_WAIT')rem='yeniden değerlendirme '+tsi(c.release_at_ms)+' ('+age(Math.max(0,c.release_at_ms-now))+')';
+      return '<div class="reason"><code>'+esc(KIND_TR[c.kind]||c.kind)+'</code><span>'+esc(c.reason||'')+(c.end_is_assumed?' · <span class="warn">bitiş varsayımsal</span>':'')+' · '+rem+(c.title?' · '+esc(c.title):'')+'</span></div>'}).join('')
+    :'<div class="note" style="margin-top:0">Aktif kısıt yok.</div>';
+  var cov=pol.coverage||{};if(cov.status&&cov.status!=='COMPLETE'&&cov.status!=='NOT_USED')$('#spCons').innerHTML+='<div class="err"><b>Haber kapsamı: '+esc(cov.status)+'</b>'+(cov.missing&&cov.missing.length?' · '+esc(cov.missing.join(', ')):'')+(cov.status==='UNAVAILABLE'||cov.status==='UNKNOWN'?' — “haber yok” bilinmiyor; yeni girişler WAIT':'')+'</div>';
+  var up=pol.upcoming;var unk=(pol.notes||{}).scheduled_time_unknown||[];
+  $('#spUp').innerHTML=(up?esc(up.topic)+' · '+tsi(up.event_time_ms)+' · WAIT '+tsi(up.wait_start_ms)+' → '+tsi(up.release_at_ms)+(up.end_is_assumed?' (bitiş varsayımsal)':''):'Saatli önemli açıklama bilinmiyor.')
+    +(unk.length?'<br><span class="warn">Saati yayımlanmamış: '+esc(unk.map(function(u){return u.topic+' '+tsiDay(u.date_ms)}).slice(0,4).join(', '))+' — saat uydurulmaz, gün boyu engellenmez</span>':'');
+  var tr=(st.recent_trades||[]).filter(function(x){return x.status==='CLOSED'});
+  $('#spSim').innerHTML=(typeof EX!=='undefined'&&EX&&EX.state)?'<div class="note" style="margin-top:0">Simüle emirler, dolumlar, pozisyonlar ve kâr/zarar <b>Yürütme Ajanı</b> panelinde gösterilir (Strateji Ajanı yalnızca aday üretir).</div>':tr.length?'<div class="tbl-wrap"><table><thead><tr><th>Kapanış</th><th>Yön</th><th>Giriş→Çıkış</th><th>Neden</th><th>Net R</th><th>Funding</th></tr></thead><tbody>'+tr.slice(0,8).map(function(t){return '<tr><td>'+tsi(t.exit_ms)+'</td><td>'+esc(t.direction)+'</td><td>'+px(t.entry_price)+' → '+px(t.exit_price)+'</td><td>'+esc(t.exit_reason)+'</td><td class="'+(t.net_r>0?'up':'down')+'">'+nf(t.net_r,2)+'</td><td>'+esc(t.funding_status==='REALIZED_FROM_RECORDS'?'kayıttan':'bilinmiyor')+'</td></tr>'}).join('')+'</tbody></table></div><p class="note">Yalnızca gerçek fiyat kayıtlarından simüle edilmiş işlemler; başarı oranı veya portföy getirisi gösterilmez.</p>':'<div class="note" style="margin-top:0">Henüz kapanmış simüle işlem yok.</div>';
+  var rows=[];(st.recent_checks||[]).forEach(function(c){rows.push([c.at_ms,'izin kontrolü · '+c.check,c.result+' · '+c.reason])});
+  (st.recent_transitions||[]).forEach(function(t){rows.push([t.at_ms,'politika geçişi',(t.from_mode||'—')+' → '+t.to_mode+(t.reason_codes.length?' · '+t.reason_codes.join(', '):'')])});
+  rows.sort(function(a,b){return b[0]-a[0]});
+  $('#spChecks').innerHTML=rows.length?rows.slice(0,10).map(function(r){return '<tr><td>'+tsi(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td></tr>'}).join(''):'<tr><td colspan="3" class="empty">Kayıt yok.</td></tr>';
+  $('#spErr').innerHTML=st.storage_failed?'<div class="err"><b>Strateji deposu yazılamıyor</b></div>':'';
+  if(!(OR&&OR.state))AGM.strateji.status=S.symbols.map(function(s){var x=SG.state[s];return s.replace('USDT','')+' '+(x?(x.last_evaluation?x.last_evaluation.final_result:'—')+'/'+x.policy_now.mode:'—')}).join(' · ');
+  updateRing();
+}
+function loadStrategy(){
+  if(!S.backend)return;SG.lastLoad=Date.now();
+  S.symbols.forEach(function(sym){getJSON('/api/strategy/state?symbol='+encodeURIComponent(sym)).then(function(d){SG.state[sym]=d;if(sym===S.cur)renderStrategy()}).catch(function(){})});
+}
+function onStrategyPacket(p){
+  var k=p.record_kind,sym=(p.symbol||'').replace('USDT','');
+  if(k==='evaluation'&&(p.final_result==='LONG'||p.final_result==='SHORT')){S.active='strateji';S.dir='out';updateRing();clearTimeout(pulseT);pulseT=setTimeout(function(){S.active=null;updateRing()},1400);
+    log('strateji',sym+' aday '+p.final_result+' · izin '+esc(p.entry_permission),p.final_result,p.final_result==='LONG'?'g':'r')}
+  else if(k==='evaluation'&&p.reason_codes&&p.reason_codes.some(function(r){return r.indexOf('NEWS_')===0})){log('strateji',sym+' teknik aday haber politikası nedeniyle engellendi · '+esc(p.reason_codes.join(', ')),'ENGEL','w')}
+  else if(k==='policy_transition'){log('strateji',sym+' politika '+esc(p.from_mode||'—')+' → '+esc(p.to_mode),p.to_mode,p.to_mode==='NORMAL'?'g':p.to_mode==='HALTED'?'r':'w')}
+  else if(k==='permission_check'&&p.result!=='PASSED'){log('strateji',sym+' '+esc(p.check)+' · '+esc(p.result)+' · '+esc(p.reason),p.result,'w')}
+  else if(k==='sim_trade'){log('strateji',sym+' SİMÜLASYON '+esc(p.status)+(p.status==='CLOSED'?' · '+esc(p.exit_reason)+' · net '+nf(p.net_r,2)+'R':''),'SİM','n')}
+  if(Date.now()-SG.lastLoad>1500)loadStrategy();
+}
+
+/* ------------------------------------------------------------ Risk Yoneticisi */
+var RK={state:null,decisions:[],lastLoad:0};
+var RR_TR={STALE_CANDIDATE:'aday süresi doldu',INVALID_CANDIDATE:'aday alanları geçersiz',DATA_NOT_READY:'fiyat/veri hazır değil',ACCOUNT_STATE_UNKNOWN:'hesap durumu bilinmiyor',
+  NEWS_WAIT:'haber beklemesi',NEWS_HALTED:'haber: işlem durdurma',NEWS_DIRECTION_BLOCK:'haber yön kısıtı',DAILY_LOSS_LIMIT:'günlük zarar eşiği',DRAWDOWN_LOCK:'kümülatif düşüş kilidi',
+  DRAWDOWN_REDUCED_RISK:'düşürülmüş risk modu',TOTAL_RISK_LIMIT:'toplam risk sınırı',POSITION_LIMIT:'pozisyon yeri sınırı',GROSS_NOTIONAL_LIMIT:'brüt nominal sınırı',
+  LEVERAGE_LIMIT:'kaldıraç/marjin sınırı',STOP_INVALID:'stop geçersiz',COST_MODEL_UNAVAILABLE:'maliyet modeli yok',EXCHANGE_FILTER_REJECT:'borsa miktar filtresi',
+  LIQUIDATION_BUFFER_UNKNOWN:'tasfiye tamponu bilinmiyor (bakım marjı kademeleri yok)',LIQUIDATION_BUFFER_INSUFFICIENT:'tasfiye tamponu yetersiz',
+  DUPLICATE_OR_EXISTING_POSITION:'aynı sembolde açık/bekleyen var',CONFIG_INVALID:'yapılandırma geçersiz',NEWS_COVERAGE_UNAVAILABLE:'haber kapsamı yok'};
+function unk(x,f){return x==null?'<span class="warn">bilinmiyor</span>':f(x)}
+function renderRisk(){
+  var v=RK.state;if(!v){$('#rkState').textContent='—';return}
+  $('#rkDay').textContent='İstanbul işlem günü '+v.istanbul_day;
+  $('#rkState').textContent=v.state;$('#rkState').className='pmode m-'+(v.state==='HALT_NEW_ENTRIES'?'HALTED':v.state==='REDUCED'?'WAIT':'NORMAL');
+  $('#rkMode').textContent='risk modu '+v.risk_mode+' · işlem başı %'+v.limits.risk_per_trade_pct+' · toplam %'+v.limits.total_reserved_risk_pct+' · stop tetiği '+(v.stop_trigger||'seçilmedi');
+  var r=v.reserved;
+  $('#rkKv').innerHTML=kvs([['Öz sermaye (paper)',unk(v.equity,function(x){return nf(x,2)+' USDT'})],['Zirve',unk(v.peak_equity,function(x){return nf(x,2)})],
+    ['Günlük zarar',unk(v.daily_loss_pct,function(x){return nf(x,2)+'% / %'+v.limits.daily_loss_limit_pct})],['Kümülatif düşüş',unk(v.drawdown_pct,function(x){return nf(x,2)+'% / %'+v.limits.drawdown_lock_pct})],
+    ['Açık risk',nf(r.open_risk_usdt,2)+' USDT'],['Bekleyen risk',nf(r.pending_risk_usdt,2)+' USDT'],['Toplam ayrılmış',unk(r.total_risk_pct,function(x){return nf(x,3)+'%'})],
+    ['Pozisyon yeri',r.slots_used+' / '+v.limits.max_positions],['Brüt nominal',nf(r.gross_notional_usdt,2)+' USDT'],
+    ['Maliyet modeli',v.costs?('ücret '+v.costs.taker_fee_bps+' + kayma '+v.costs.entry_slippage_bps+'/'+v.costs.stop_slippage_bps+' bps ('+esc(v.cost_source)+')'):'<span class="warn">yok</span>'],
+    ['Tasfiye kademeleri',v.liquidation_brackets_configured.length?esc(v.liquidation_brackets_configured.join(', '))+' · '+esc(v.liquidation_brackets_source||''):'<span class="warn">yok → girişler reddedilir</span>']]);
+  var l='';
+  if(!v.config_ok)l+='<div class="err"><b>Yapılandırma geçersiz — yeni girişler durdu</b><br>'+esc(v.config_problems.join(' · '))+'</div>';
+  if(v.locks.drawdown_lock)l+='<div class="err"><b>Kümülatif düşüş kilidi</b> · '+tsi(v.locks.drawdown_lock.since_ms)+' · yalnızca manuel inceleme ile açılır (gün değişimi/yeniden başlatma açmaz)</div>';
+  if(v.locks.daily_lock)l+='<div class="err"><b>Günlük zarar kilidi</b> · sonraki İstanbul gününde sıfırlanır</div>';
+  if(v.storage_failed)l+='<div class="err"><b>Risk deposu yazılamıyor</b></div>';
+  $('#rkLocks').innerHTML=l;
+  var ld=v.last_decision;
+  $('#rdInfo').textContent=ld?'son: '+ld.decision+(ld.reason_codes.length?' · '+ld.reason_codes.map(function(c){return RR_TR[c]||c}).join(', '):''):'henüz karar yok';
+  $('#rdBody').innerHTML=RK.decisions.length?RK.decisions.slice(0,10).map(function(d){return '<tr><td>'+tsi(d.at_ms)+'</td><td>'+esc((d.symbol||'').replace('USDT',''))+' '+esc(d.side||'')+'</td><td>'+esc(d.phase)+'</td><td><span class="b '+(d.decision==='APPROVE'?'g':d.decision==='APPROVE_REDUCED'?'w':'r')+'">'+esc(d.decision)+'</span></td><td>'+(d.quantity?nf(d.quantity,3):'—')+'</td><td>'+(d.planned_risk_usdt!=null?nf(d.planned_risk_usdt,2):'—')+'</td><td>'+esc(d.reason_codes.map(function(c){return RR_TR[c]||c}).join(', ')||'—')+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">Kayıt yok.</td></tr>';
+  var ps=Object.keys(v.positions||{});
+  $('#rkPos').innerHTML=ps.length?'<div class="sect">Açık simüle pozisyonlar</div>'+ps.map(function(k){var p=v.positions[k];return '<div class="plan sim"><b>SİMÜLASYON</b> · '+esc(k)+' '+(p.side>0?'LONG':'SHORT')+' · miktar '+nf(p.qty,3)+' · giriş '+px(p.entry)+' · stop '+px(p.stop)+' · ayrılmış risk '+nf(p.reserved_risk,2)+' USDT</div>'}).join(''):'';
+  if(!(OR&&OR.state))AGM.risk.status=v.state+' · '+r.slots_used+'/'+v.limits.max_positions+' yer';updateRing();
+}
+function loadRisk(){
+  if(!S.backend)return;RK.lastLoad=Date.now();
+  getJSON('/api/risk/state').then(function(d){RK.state=d;renderRisk()}).catch(function(){RK.state=null;renderRisk()});
+  getJSON('/api/risk/decisions?limit=20').then(function(d){RK.decisions=d;renderRisk()}).catch(function(){});
+}
+function onRiskPacket(p){
+  if(p.record_kind==='decision'){S.active='risk';S.dir='in';updateRing();clearTimeout(pulseT);pulseT=setTimeout(function(){S.active=null;updateRing()},1400);
+    log('risk',esc((p.symbol||'').replace('USDT',''))+' '+esc(p.side||'')+' · '+esc(p.decision)+(p.reason_codes.length?' · '+esc(p.reason_codes.join(', ')):'')+(p.quantity?' · miktar '+nf(p.quantity,3):''),p.decision,p.decision==='APPROVE'?'g':p.decision==='APPROVE_REDUCED'?'w':'r')}
+  else if(p.record_kind==='state'&&p.why){log('risk','risk durumu: '+esc(p.why),'RİSK','w')}
+  if(Date.now()-RK.lastLoad>1500)loadRisk();
+}
+
+/* ------------------------------------------------------------ network */
+function getJSON(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+function applyState(st){
+  S.backend=true;S.state=st;var syms=Object.keys(st);
+  if(syms.length&&syms.join()!==S.symbols.join()){S.symbols=syms;buildTabs()}
+  if(!S.cur||S.symbols.indexOf(S.cur)<0)S.cur=S.symbols[0];
+  diffState(st);renderHead();renderTabs();renderDetail();
+}
+function loadCandles(sym){return getJSON('/api/candles?symbol='+encodeURIComponent(sym)+'&limit=96').then(function(d){S.candles[sym]=d;if(sym===S.cur)renderChart();renderTabs()}).catch(function(){})}
+function loadPackets(sym){return getJSON('/api/packets?symbol='+encodeURIComponent(sym)+'&types=bar_closed&limit=10').then(function(d){S.packets[sym]=d;if(sym===S.cur)renderPackets()}).catch(function(){})}
+function offline(){S.backend=false;renderHead();renderChart();renderPackets()}
+var es=null,pollT=null;
+function connect(){
+  if(!window.EventSource){poll();return}
+  es=new EventSource('/api/events');
+  es.addEventListener('state',function(e){try{applyState(JSON.parse(e.data))}catch(x){}});
+  es.addEventListener('packet',function(e){try{onPacket(JSON.parse(e.data))}catch(x){}});
+  es.onerror=function(){offline();log('orch','Arka uç olay akışı (SSE) koptu; yeniden deneniyor','KOPTU','r')};
+  es.onopen=function(){log('orch','Arka uç olay akışına bağlanıldı','BAĞLI','g')};
+}
+function poll(){getJSON('/api/state').then(applyState).catch(offline);pollT=setTimeout(poll,2000)}
+
+/* ------------------------------------------------------------ start */
+buildChips();buildTabs();renderFeed(false);
+/* ------------------------------------------------------------ Yurutme Ajani (simulated orders only) */
+var EX={state:null,fills:[],events:[],lastLoad:0};
+var MODE_TR={PAPER_REALTIME:'PAPER_REALTIME · canlı public veri, simüle emir',HISTORICAL_REPLAY:'HISTORICAL_REPLAY · kayıtlı gerçek olaylar',
+  CANDLE_APPROXIMATION:'CANDLE_APPROXIMATION · yalnızca 15m OHLC (yaklaşık; order book yok)',TEST_FIXTURE:'TEST_FIXTURE · test verisi, canlı/paper DEĞİL'};
+var XR_TR={SIM_CONFIG_INCOMPLETE:'simülasyon ayarı eksik (taker ücret oranı vb.)',KILL_SWITCH:'kill-switch etkin',LEDGER_INCONSISTENT:'emir/pozisyon defteri tutarsız',
+  EXIT_MONITOR_UNAVAILABLE:'çıkış izleme verisi yok',MODE_DATA_MISMATCH:'mod ile veri kaynağı uyuşmuyor',STORAGE_FAILURE:'yürütme deposu yazılamıyor',RISK_HALT:'Risk Yöneticisi yeni girişleri durdurdu',
+  RISK_REJECTED:'risk onayı yok',RISK_APPROVAL_EXPIRED:'risk onayının süresi doldu',RISK_APPROVAL_INCOMPLETE:'risk onayı eksik',RISK_RESERVATION_MISSING:'risk rezervasyonu yok',
+  RISK_PREFILL_REJECT:'dolum anı risk kontrolü reddetti',CANDIDATE_EXPIRED:'aday süresi doldu',STRATEGY_PREFILL_REJECT:'strateji dolum kontrolü reddetti',
+  NEWS_WAIT:'haber beklemesi',NEWS_HALTED:'haber: işlem durdurma',NEWS_DIRECTION_BLOCK:'haber yön kısıtı',NEWS_POLICY_UNKNOWN:'haber politikası bilinmiyor',
+  ORDER_BOOK_UNAVAILABLE:'order book yok',ORDER_BOOK_NOT_SYNCED:'order book senkron değil',ORDER_BOOK_STALE:'order book bayat',ORDER_BOOK_EMPTY:'order book boş',
+  QUOTE_STALE:'bid/ask bayat',TRIGGER_PRICE_UNAVAILABLE:'tetik fiyatı yok',DATA_QUALITY_BLOCK:'veri kalitesi yetersiz',MAX_SLIPPAGE_REACHED:'azami kayma sınırı',
+  INSUFFICIENT_LIQUIDITY:'yetersiz likidite',ENTRY_FILL_WINDOW_ENDED:'dolum penceresi bitti',DUPLICATE_EXPOSURE:'aynı sembolde açık/bekleyen var',
+  RESTART_UNFILLED_REMAINDER:'yeniden başlatma: kalan iptal',RESTART_BEFORE_SUBMIT:'yeniden başlatma: gönderilmeden kapandı',POSITION_EXIT_TRIGGERED:'pozisyon çıkışı tetiklendi',
+  STOP_TRIGGERED:'stop tetiklendi',TARGET_TRIGGERED:'hedef tetiklendi',OCO_SIBLING_TRIGGERED:'karşı çıkış tetiklendi (OCO)',POSITION_CLOSED:'pozisyon kapandı',
+  EXIT_WAITING_FOR_VALID_BOOK:'çıkış geçerli order book bekliyor',ILLEGAL_TRANSITION:'geçersiz durum geçişi reddedildi',RESIZED:'miktar/hedef güncellendi'};
+var ST_TR={CREATED:'oluşturuldu',AWAITING_RISK_APPROVAL:'risk onayı bekliyor',APPROVED:'onaylandı',SUBMITTED_SIMULATED:'simüle gönderildi',PARTIALLY_FILLED:'kısmi doldu',
+  FILLED:'doldu',CANCEL_PENDING:'iptal bekliyor',CANCELED:'iptal edildi',REJECTED:'reddedildi',EXPIRED:'süresi doldu'};
+function xr(c){return XR_TR[c]||c}
+function stb(s){var c=s==='FILLED'?'g':(s==='REJECTED'||s==='CANCELED'||s==='EXPIRED')?'r':(s==='PARTIALLY_FILLED'||s==='CANCEL_PENDING')?'w':'';return '<span class="b '+c+'">'+esc(ST_TR[s]||s)+'</span>'}
+function renderExec(){
+  var v=EX.state;if(!v){$('#exState').textContent='—';$('#exMode').textContent='bağlantı yok';return}
+  $('#exMode').textContent=MODE_TR[v.execution_mode]||v.execution_mode;
+  $('#exState').textContent=v.entries_allowed?'YENİ GİRİŞ AÇIK':'YENİ GİRİŞ DURDU';
+  $('#exState').className='pmode m-'+(v.entries_allowed?'NORMAL':'HALTED');
+  $('#exStateTxt').textContent=v.entries_allowed?'simüle girişler yalnızca geçerli aday + haber + risk onayı ile':
+    'neden: '+v.entry_gates.map(function(g){return xr(g.code)}).filter(function(x,i,a){return a.indexOf(x)===i}).join(' · ');
+  var g='';
+  if(v.test_fixture)g+='<div class="err"><b>TEST_FIXTURE</b> · test verisi; canlı veri veya paper sonuç olarak gösterilemez</div>';
+  if(v.kill_switch)g+='<div class="err"><b>Kill-switch etkin</b> · '+esc(v.kill_switch.by||'')+' · '+tsi(v.kill_switch.at_ms)+' · '+esc(v.kill_switch.note||'')+' — yeni girişler durdu, bekleyen girişler iptal; koruyucu çıkışlar çalışır. Yalnızca operatör kapatabilir.</div>';
+  if(!v.config_ok)g+='<div class="err"><b>SIM_CONFIG_INCOMPLETE</b> · '+esc(v.config_problems.join(' · '))+'</div>';
+  if(v.ledger_inconsistent&&v.ledger_inconsistent.length)g+='<div class="err"><b>Defter tutarsız</b> · '+esc(v.ledger_inconsistent.join(' · '))+'</div>';
+  if(v.storage_failed)g+='<div class="err"><b>Yürütme deposu yazılamıyor</b></div>';
+  $('#exGates').innerHTML=g;
+  var mk=[];Object.keys(v.market||{}).forEach(function(s){var m=v.market[s];var sh=s.replace('USDT','');
+    if(m.order_book_state===undefined){mk.push([sh+' book',esc(m.order_book)]);return}
+    mk.push([sh+' order book',(m.order_book_ok?'<span class="ok-i">'+esc(m.order_book_state)+'</span>':'<span class="warn">'+esc(xr(m.order_book_problem))+'</span>')+(m.book_age_ms!=null?' · '+nf(m.book_age_ms/1000,1)+' sn':'')]);
+    mk.push([sh+' bid/ask yaşı',m.quote_age_ms!=null?nf(m.quote_age_ms/1000,1)+' sn':'<span class="warn">yok</span>']);
+    mk.push([sh+' tetik ('+esc(m.trigger_source||'?')+')',m.trigger_price!=null?px(m.trigger_price):'<span class="warn">yok</span>']);
+    mk.push([sh+' veri kalitesi',esc(m.data_quality||'bilinmiyor')])});
+  $('#exMkt').innerHTML=kvs(mk);
+  var a=v.assumptions;
+  $('#exAsm').innerHTML=kvs([['Kill-switch',v.kill_switch?'<span class="no-i">ETKİN</span>':'<span class="ok-i">kapalı</span> · yalnızca operatör'],['Gecikme (varsayım)',a.simulated_latency_ms+' ms'],['Taker ücret oranı',a.taker_fee_rate!=null?nf(a.taker_fee_rate*1e4,2)+' bps'+(a.fee_rate_source?' · '+esc(a.fee_rate_source):''):'<span class="warn">ayarlanmadı</span>'],
+    ['Azami giriş kayması',a.max_entry_slippage_bps+' bps'],['Kalan miktar',esc(a.entry_remainder)+' · '+a.entry_fill_window_ms+' ms'],['Book azami yaşı',a.book_max_age_ms+' ms'],
+    ['Stop/hedef tetiği',a.trigger_price_source?esc(a.trigger_price_source):'<span class="warn">seçilmedi</span>'],['Emir türleri','taker piyasa · reduce-only stop/hedef'],['Uygulanmadı','limit/maker · gerçek emir']]);
+  var wo=v.working_orders||[];
+  $('#eoInfo').textContent=wo.length+' bekleyen/açık emir · '+(v.open_positions||[]).length+' açık pozisyon';
+  $('#eoBody').innerHTML=wo.length?wo.map(function(o){return '<tr><td>'+esc(o.symbol.replace('USDT',''))+' '+esc(o.side)+'</td><td>'+esc(o.kind)+(o.reduce_only?' · RO':'')+'</td><td>'+stb(o.state)+'</td><td>'+nf(o.max_qty,3)+'</td><td>'+nf(o.filled_qty,3)+'</td><td>'+nf(o.unfilled_qty,3)+'</td><td>'+(o.avg_fill_price!=null?px(o.avg_fill_price):'—')+'</td><td>'+(o.trigger_price!=null?px(o.trigger_price)+(o.triggered_ms?' · tetiklendi':''):'—')+'</td></tr>'}).join(''):'<tr><td colspan="8" class="empty">Bekleyen simüle emir yok.</td></tr>';
+  var ps=v.open_positions||[];
+  $('#exPos').innerHTML=ps.length?'<div class="sect">Açık simüle pozisyonlar</div>'+ps.map(function(p){var n=p.pnl||{};return '<div class="plan sim"><b>SİMÜLASYON</b> · '+esc(p.symbol)+' '+esc(p.direction)+' · '+esc(p.state)+
+    ' · miktar '+nf(p.qty,3)+' / onaylı '+nf(p.max_qty_approved,3)+' · ort. giriş '+px(p.avg_entry)+' · teknik stop '+px(p.stop)+' · hedef '+px(p.target)+' · tetik '+esc(p.trigger_source)+
+    '<br>gerçekleşmemiş '+unk(n.unrealized_usdt,function(x){return nf(x,2)+' USDT'})+' · giriş ücreti '+nf(n.entry_fees_usdt,4)+' · funding '+(n.funding_status==='COMPLETE'?nf(n.funding_usdt,4):'<span class="warn">INCOMPLETE '+esc((n.funding_missing_reasons||[]).join(', '))+'</span>')+'</div>'}).join(''):'';
+  $('#efBody').innerHTML=EX.fills.length?EX.fills.slice(0,8).map(function(f){return '<tr><td>'+tsi(f.at_ms)+'</td><td>'+esc(f.symbol.replace('USDT',''))+' '+esc(f.side)+'</td><td>'+esc(f.order_kind)+'</td><td>'+nf(f.qty,3)+'</td><td>'+px(f.price)+'</td><td>'+(f.spread_bps!=null?nf(f.spread_bps,2)+' bps':'—')+'</td><td>'+(f.slippage_bps_vs_touch!=null?nf(f.slippage_bps_vs_touch,2)+' bps':'—')+'</td><td>'+nf(f.fee_usdt,4)+'</td></tr>'}).join(''):'<tr><td colspan="8" class="empty">Simüle dolum yok.</td></tr>';
+  $('#evBody').innerHTML=EX.events.length?EX.events.slice(0,8).map(function(e){return '<tr><td>'+tsi(e.at_ms)+'</td><td>'+esc((e.symbol||'').replace('USDT',''))+'</td><td>'+esc(e.order_kind||'')+'</td><td>'+(e.from_state?esc(ST_TR[e.from_state]||e.from_state)+' → ':'')+esc(ST_TR[e.to_state]||e.to_state)+(e.accepted===false?' <span class="b r">reddedildi</span>':'')+'</td><td>'+esc(e.reason?xr(e.reason):'—')+'</td></tr>'}).join(''):'<tr><td colspan="5" class="empty">Kayıt yok.</td></tr>';
+  var t=v.totals;
+  $('#exTot').innerHTML=kvs([['Brüt (kapanan)',nf(t.gross_realized_usdt,2)+' USDT'],['Ücret',nf(t.fees_usdt,4)+' USDT'],['Ücret sonrası',nf(t.realized_after_fees_usdt,2)+' USDT'],
+    ['Funding sonrası',t.realized_after_funding_usdt!=null?nf(t.realized_after_funding_usdt,2)+' USDT':'<span class="warn">INCOMPLETE</span>'],['PnL durumu',esc(t.net_pnl_status)]]);
+  if(!(OR&&OR.state))AGM.yurutme.status=(v.entries_allowed?'giriş açık':'giriş durdu')+' · '+wo.length+' simüle emir';updateRing();
+}
+function loadExec(){
+  if(!S.backend)return;EX.lastLoad=Date.now();
+  getJSON('/api/execution/state').then(function(d){EX.state=d;renderExec()}).catch(function(){EX.state=null;renderExec()});
+  getJSON('/api/execution/fills?limit=20').then(function(d){EX.fills=d;renderExec()}).catch(function(){});
+  getJSON('/api/execution/orders?limit=20').then(function(d){EX.events=d;renderExec()}).catch(function(){});
+}
+function onExecPacket(p){
+  S.active='yurutme';S.dir='in';updateRing();clearTimeout(pulseT);pulseT=setTimeout(function(){S.active=null;updateRing()},1400);
+  if(p.record_kind==='fill')log('yurutme','simüle dolum · '+esc((p.symbol||'').replace('USDT',''))+' '+esc(p.side||'')+' '+nf(p.qty,3)+' @ '+px(p.price),'DOLUM','g');
+  else if(p.record_kind==='order_event'&&p.to_state)log('yurutme','simüle emir '+esc(p.order_kind||'')+' → '+esc(ST_TR[p.to_state]||p.to_state)+(p.reason?' · '+esc(xr(p.reason)):''),'EMİR',(p.to_state==='REJECTED'||p.to_state==='CANCELED')?'r':'');
+  else if(p.record_kind==='warning')log('yurutme',esc(xr(p.code)),'UYARI','w');
+  else if(p.record_kind==='control')log('yurutme','kill-switch '+(p.engaged?'etkin':'kapatıldı (operatör)'),'KONTROL',p.engaged?'r':'g');
+  if(Date.now()-EX.lastLoad>1500)loadExec();
+}
+/* ------------------------------------------------------------ Orkestrator */
+var OR={state:null,runs:[],events:[],lastLoad:0};
+var OR_AG={data:'veri',news:'haber',strategy:'strateji',risk:'risk',execution:'yurutme'};
+var OR_NAME={data:'Veri Ajanı',news:'Haber Ajanı',strategy:'Strateji Ajanı',risk:'Risk Yöneticisi',execution:'Yürütme Ajanı'};
+var OR_ST={READY:'g',WAITING:'',DEGRADED:'w',BLOCKED:'r',ERROR:'r'};
+var SS_TR={WAITING_FOR_DATA:'veri bekleniyor',WAITING_FOR_NEWS:'haber bekleniyor',EVALUATING_STRATEGY:'strateji değerlendiriliyor',
+  WAITING_FOR_RISK:'risk bekleniyor',READY_FOR_PAPER_EXECUTION:'paper yürütmeye hazır',BLOCKED:'engellendi',DEGRADED:'kısıtlı',ERROR:'hata',DONE:'tamamlandı'};
+var OUT_TR={NO_TRADE:'işlem yok',BLOCKED:'engellendi',RISK_REJECTED:'risk reddetti',RISK_HALT:'risk girişleri durdurdu',
+  SIMULATED_ORDER_SUBMITTED:'simüle emir gönderildi',EXECUTION_REJECTED:'yürütme reddetti',ERROR:'hata'};
+var EV_TR={NEWS_POLICY_CHANGED:'haber politikası değişti',DATA_QUALITY_CHANGED:'veri kalitesi değişti',RISK_STATE_CHANGED:'risk durumu değişti',
+  EXECUTION_EVENT:'yürütme olayı',KILL_SWITCH_CHANGED:'kill-switch değişti',AGENT_ERROR:'ajan hatası',
+  STATE_RECONCILIATION_REQUIRED:'durum uzlaştırma gerekli',RECONCILIATION_ACKNOWLEDGED:'uzlaştırma onaylandı',DUPLICATE_RUN_IGNORED:'tekrar çalıştırma yok sayıldı',
+  EXECUTION_STATE_UNKNOWN:'yürütme durumu belirsiz'};
+function orReason(c){return XR_TR[c]||RR_TR[c]||REASON_TR[c]||c}
+function renderOrch(){
+  var v=OR.state;if(!v){$('#orMode').textContent='bağlantı yok';$('#orAgents').innerHTML='<tr><td colspan="4" class="empty">Orkestratör durumu alınamadı.</td></tr>';return}
+  $('#orMode').textContent=v.mode+' · yalnızca simülasyon';
+  var a='';
+  if(!v.config_ok)a+='<div class="err"><b>Yapılandırma geçersiz — yeni girişler durdu</b><br>'+esc(v.config_problems.join(' · '))+'</div>';
+  if(v.reconciliation_required&&v.reconciliation_required.length)a+='<div class="err"><b>STATE_RECONCILIATION_REQUIRED</b> · yeni girişler durdu; pozisyonlar ve kilitler korunuyor<br>'+esc(v.reconciliation_required.join(' · '))+'</div>';
+  if(v.execution_state_unknown)a+='<div class="err"><b>Yürütme durumu belirsiz</b> · '+esc(v.execution_state_unknown.detail)+' — yeni emir yok</div>';
+  if(v.storage_failed)a+='<div class="err"><b>Orkestratör deposu yazılamıyor</b></div>';
+  var cn=v.connection||{};var down=Object.keys(cn).filter(function(k){return cn[k]&&cn[k].state!=='up'});
+  if(down.length)a+='<div class="err"><b>Binance public bağlantısı yok</b> · '+down.map(function(k){return esc(k)+': '+esc(cn[k].state)+(cn[k].detail?' ('+esc(String(cn[k].detail).slice(0,90))+')':'')}).join(' · ')+'</div>';
+  $('#orAlerts').innerHTML=a;
+  $('#orAgents').innerHTML=Object.keys(OR_NAME).map(function(k){var x=v.agents[k];
+    return '<tr><td>'+OR_NAME[k]+'</td><td><span class="b '+(OR_ST[x.status]||'')+'">'+esc(x.status)+'</span></td><td>'+esc(x.reasons.slice(0,4).map(orReason).join(' · ')||'—')+
+      (x.last_error?'<br><span class="warn">'+esc(x.last_error.call+': '+x.last_error.outcome+(x.last_error.symbol?' ['+x.last_error.symbol+']':'')+(x.last_error.error?' · '+x.last_error.error:''))+'</span>':'')+'<br><small class="stage">son çağrı '+(x.last_call_ms?tsi(x.last_call_ms):'henüz yok')+'</small></td><td>'+x.calls+'/'+x.errors+'/'+x.timeouts+'</td></tr>'}).join('');
+  var L=v.risk_locks||{};
+  $('#orLocks').innerHTML=kvs([['Kill-switch',v.kill_switch?'<span class="no-i">ETKİN</span> · '+esc(v.kill_switch.by||''):'<span class="ok-i">kapalı</span>'],
+    ['Kümülatif düşüş kilidi',L.drawdown_lock?'<span class="no-i">ETKİN</span>':'yok'],['Günlük zarar kilidi',L.daily_lock_active?'<span class="no-i">ETKİN</span>':'yok'],
+    ['Risk modu',esc(L.risk_mode||'—')]]);
+  var syms=Object.keys(v.symbols||{});
+  $('#orSyms').innerHTML=syms.map(function(sym){var x=v.symbols[sym],lr=x.last_run,c=x.counters;
+    var cls=x.state==='READY_FOR_PAPER_EXECUTION'?'NORMAL':(x.state==='BLOCKED'||x.state==='ERROR')?'HALTED':'WAIT';
+    return '<div class="plan"><span class="pmode m-'+cls+'">'+esc(sym.replace('USDT',''))+' · '+esc(x.state)+'</span> <span class="stage">'+esc(SS_TR[x.state]||'')+'</span>'+
+      '<br>neden: '+esc(x.reasons.slice(0,6).map(orReason).join(' · ')||'—')+
+      '<br>son mum: '+(lr?tsi(lr.bar_open_ms)+' · adım '+esc((lr.steps||[]).slice(-1)[0]||'—')+' · '+esc(OUT_TR[lr.outcome]||lr.outcome)+(lr.outcome_reasons&&lr.outcome_reasons.length?' ('+esc(lr.outcome_reasons.slice(0,3).map(orReason).join(', '))+')':''):'henüz çalıştırma yok')+
+      '<br>toplam: ham aday '+c.raw_candidates+' → haberden geçen '+c.news_passed+' → risk onayı '+c.risk_approved+' → simüle emir '+c.orders_simulated+' · veri kalitesi '+esc(x.data_quality||'gözlenmedi')+'</div>'}).join('');
+  $('#osInfo').textContent=syms.length+' sembol';
+  $('#orRuns').innerHTML=OR.runs.length?OR.runs.slice(0,8).map(function(r){var k=r.counts;return '<tr><td>'+tsi(r.bar_open_ms)+'</td><td>'+esc(r.symbol.replace('USDT',''))+'</td><td>'+esc((r.steps||[]).slice(-1)[0]?r.steps.slice(-1)[0].step:'—')+'</td><td><span class="b '+(r.outcome==='SIMULATED_ORDER_SUBMITTED'?'g':r.outcome==='NO_TRADE'?'':'r')+'">'+esc(OUT_TR[r.outcome]||r.outcome)+'</span></td><td>'+esc((r.outcome_reasons||[]).slice(0,3).map(orReason).join(', '))+'</td><td>'+k.raw_candidates+' → '+k.news_passed+' → '+k.risk_approved+' → '+k.orders_simulated+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">Henüz kapanmış mum işlenmedi.</td></tr>';
+  $('#orEvents').innerHTML=OR.events.length?OR.events.slice(0,8).map(function(e){var d=e.to_mode?e.from_mode+' → '+e.to_mode:e.to!==undefined?(e.from||'—')+' → '+e.to:e.block_reasons?(e.block_reasons.join(', ')||'kilit yok')+' · '+e.risk_mode:e.engaged!==undefined?(e.engaged?'etkin':'kapalı'):e.agent?e.agent+' '+e.outcome+(e.error?' · '+e.error:''):e.source_kind?e.source_kind+' '+(e.to_state||e.position_event||e.reason||''):e.problems?e.problems.join(' · '):'';
+    return '<tr><td>'+tsi(e.at_ms)+'</td><td>'+esc(EV_TR[e.event]||e.event)+'</td><td>'+esc((e.symbol||'—').replace('USDT',''))+'</td><td>'+esc(String(d).slice(0,140))+'</td></tr>'}).join(''):'<tr><td colspan="4" class="empty">Olay yok.</td></tr>';
+  Object.keys(OR_AG).forEach(function(k){var x=v.agents[k];if(AGM[OR_AG[k]])AGM[OR_AG[k]].status=x.status+(x.reasons.length?' · '+orReason(x.reasons[0]):'')});
+  updateRing();
+}
+function loadOrch(){
+  if(!S.backend)return;OR.lastLoad=Date.now();
+  getJSON('/api/orchestrator/state').then(function(d){OR.state=d;renderOrch()}).catch(function(){OR.state=null;renderOrch()});
+  getJSON('/api/orchestrator/runs?limit=20').then(function(d){OR.runs=d;renderOrch()}).catch(function(){});
+  getJSON('/api/orchestrator/events?limit=20').then(function(d){OR.events=d;renderOrch()}).catch(function(){});
+}
+function onOrchPacket(p){
+  if(p.record_kind==='run')log('orch',esc((p.candle_id||'').replace('USDT',''))+' · '+esc(OUT_TR[p.outcome]||p.outcome)+(p.outcome_reasons&&p.outcome_reasons.length?' · '+esc(p.outcome_reasons.slice(0,3).join(', ')):''),'AKIŞ',p.outcome==='SIMULATED_ORDER_SUBMITTED'?'g':p.outcome==='NO_TRADE'?'':'r');
+  else if(p.record_kind==='event'&&p.event!=='EXECUTION_EVENT')log('orch',esc(EV_TR[p.event]||p.event),'OLAY',(p.event==='AGENT_ERROR'||p.event==='STATE_RECONCILIATION_REQUIRED')?'r':'w');
+  if(Date.now()-OR.lastLoad>1500)loadOrch();
+}
+function ensureRing(){var w=Math.floor(ringEl.clientWidth);if(w&&w!==ringW){ringW=w;buildRing(w)}}
+ensureRing();
+if(window.ResizeObserver){
+  new ResizeObserver(function(){requestAnimationFrame(ensureRing)}).observe(ringEl);
+  new ResizeObserver(function(){requestAnimationFrame(function(){if(Math.floor(chartEl.clientWidth)!==chartW)renderChart()})}).observe(chartEl);
+}
+getJSON('/api/state').then(function(st){applyState(st);loadNews();loadStrategy();loadRisk();loadExec();loadOrch();S.symbols.forEach(function(s){loadCandles(s);loadPackets(s)})}).catch(function(){offline();log('orch','Arka uca ulaşılamadı · veri gösterilmiyor','YOK','r')});
+connect();
+setInterval(function(){if(S.backend&&S.cur)loadCandles(S.cur)},10000);   // open candle refresh
+setInterval(loadNews,15000);                                                // source ages / health
+setInterval(loadStrategy,5000);                                             // policy remaining time
+setInterval(loadRisk,5000);                                                 // equity / drawdown
+setInterval(loadExec,3000);
+setInterval(loadOrch,3000);                                                 // agent statuses / runs                                                 // book ages / working orders
+renderChart();renderPackets();
+})();
+</script>
+</body>
+</html>

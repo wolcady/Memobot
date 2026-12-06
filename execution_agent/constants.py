@@ -1,0 +1,66 @@
+"""Enums, the order state machine and reason codes of the Execution Agent."""
+
+# BINANCE_DEMO: the only live execution mode - orders go to the Binance USDⓈ-M DEMO account through the exchange
+# adapter (binance_link/testnet_exec.py); fills, positions and stops are what Binance Demo reports.
+# PAPER_REALTIME (local simulated fills on live data) is no longer used by the live runner; it stays available for
+# replays / tests.  CANDLE_APPROXIMATION is the isolated backtest simulator.
+MODES = ("BINANCE_DEMO", "PAPER_REALTIME", "HISTORICAL_REPLAY", "CANDLE_APPROXIMATION", "TEST_FIXTURE")
+# data engine mode each execution mode accepts (no automatic switching, no silent fallback)
+DATA_MODE_FOR = {"BINANCE_DEMO": ("LIVE",), "PAPER_REALTIME": ("LIVE",), "HISTORICAL_REPLAY": ("REPLAY",),
+                 "CANDLE_APPROXIMATION": ("CANDLE",), "TEST_FIXTURE": ("TEST_FIXTURE",)}
+
+ORDER_STATES = ("CREATED", "AWAITING_RISK_APPROVAL", "APPROVED", "SUBMITTED_SIMULATED", "SUBMITTED_EXCHANGE",
+                "PARTIALLY_FILLED",
+                "FILLED", "CANCEL_PENDING", "CANCELED", "REJECTED", "EXPIRED")
+TERMINAL = frozenset({"FILLED", "CANCELED", "REJECTED", "EXPIRED"})
+WORKING = frozenset({"APPROVED", "SUBMITTED_SIMULATED", "SUBMITTED_EXCHANGE", "PARTIALLY_FILLED"})
+
+# allowed transitions; everything else is refused and recorded (ILLEGAL_TRANSITION)
+TRANSITIONS = {
+    "ENTRY": {
+        "CREATED": {"AWAITING_RISK_APPROVAL", "REJECTED"},
+        "AWAITING_RISK_APPROVAL": {"APPROVED", "REJECTED"},
+        "APPROVED": {"SUBMITTED_SIMULATED", "SUBMITTED_EXCHANGE", "REJECTED", "EXPIRED"},
+        "SUBMITTED_SIMULATED": {"PARTIALLY_FILLED", "FILLED", "CANCEL_PENDING", "REJECTED", "EXPIRED"},
+        "SUBMITTED_EXCHANGE": {"PARTIALLY_FILLED", "FILLED", "CANCELED", "REJECTED", "EXPIRED"},
+        "PARTIALLY_FILLED": {"PARTIALLY_FILLED", "FILLED", "CANCEL_PENDING"},
+        "CANCEL_PENDING": {"CANCELED"},
+    },
+    # reduce-only protective exits (stop / target): no risk approval, they only reduce exposure
+    "EXIT": {
+        "CREATED": {"SUBMITTED_SIMULATED", "SUBMITTED_EXCHANGE"},
+        "SUBMITTED_SIMULATED": {"PARTIALLY_FILLED", "FILLED", "CANCEL_PENDING"},
+        # Binance Demo reduce-only orders: the exchange reports filled / cancelled / rejected
+        "SUBMITTED_EXCHANGE": {"PARTIALLY_FILLED", "FILLED", "CANCELED", "REJECTED", "CANCEL_PENDING"},
+        "PARTIALLY_FILLED": {"PARTIALLY_FILLED", "FILLED", "CANCEL_PENDING"},
+        "CANCEL_PENDING": {"CANCELED"},
+    },
+}
+
+POSITION_STATES = ("OPEN", "CLOSE_PENDING", "CLOSED")
+
+REASONS = (
+    # gates (stop every new entry)
+    "SIM_CONFIG_INCOMPLETE", "KILL_SWITCH", "LEDGER_INCONSISTENT", "EXIT_MONITOR_UNAVAILABLE",
+    "MODE_DATA_MISMATCH", "STORAGE_FAILURE", "RISK_HALT",
+    # entry rejection / cancel
+    "RISK_REJECTED", "RISK_APPROVAL_EXPIRED", "RISK_APPROVAL_INCOMPLETE", "RISK_RESERVATION_MISSING",
+    "RISK_PREFILL_REJECT", "CANDIDATE_EXPIRED", "CANDIDATE_INVALID", "STRATEGY_PREFILL_REJECT",
+    "NEWS_WAIT", "NEWS_HALTED", "NEWS_DIRECTION_BLOCK", "NEWS_POLICY_UNKNOWN",
+    "ORDER_BOOK_UNAVAILABLE", "ORDER_BOOK_NOT_SYNCED", "ORDER_BOOK_STALE", "ORDER_BOOK_EMPTY", "QUOTE_STALE",
+    "TRIGGER_PRICE_UNAVAILABLE", "DATA_QUALITY_BLOCK", "MAX_SLIPPAGE_REACHED", "INSUFFICIENT_LIQUIDITY",
+    "ENTRY_FILL_WINDOW_ENDED", "DUPLICATE_EXPOSURE", "RESTART_UNFILLED_REMAINDER", "RESTART_BEFORE_SUBMIT",
+    "POSITION_EXIT_TRIGGERED",
+    # exits
+    "STOP_TRIGGERED", "TARGET_TRIGGERED", "OCO_SIBLING_TRIGGERED", "EXIT_WAITING_FOR_VALID_BOOK",
+    "ILLEGAL_TRANSITION",
+    # strategy-driven management (suite)
+    "STRATEGY_EXIT", "STRATEGY_EXIT_REFUSED", "STOP_UPDATE_REFUSED", "TARGET_WRONG_SIDE_AT_FILL",
+    # BINANCE DEMO
+    "BINANCE_DEMO_NOT_CONNECTED", "BINANCE_DEMO_NOT_READY", "BINANCE_DEMO_SKIPPED", "BINANCE_DEMO_NOT_OPENED",
+    "UNPROTECTED_POSITION", "EXCHANGE_RECONCILIATION_REQUIRED",
+    "UNSUPPORTED_IN_ENVIRONMENT",            # OPT-003 A4: demo exchangeInfo says the symbol cannot be traded there
+)
+
+NEWS_REASON = {"WAIT": "NEWS_WAIT", "HALTED": "NEWS_HALTED", "LONG_ONLY": "NEWS_DIRECTION_BLOCK",
+               "SHORT_ONLY": "NEWS_DIRECTION_BLOCK"}

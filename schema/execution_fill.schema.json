@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "execution_fill (simulated)",
+  "type": "object",
+  "required": [
+    "fill_id",
+    "order_id",
+    "order_kind",
+    "candidate_id",
+    "position_id",
+    "risk_approval_id",
+    "direction",
+    "side",
+    "qty",
+    "price",
+    "levels",
+    "liquidity",
+    "fee_rate",
+    "fee_usdt",
+    "spread_bps",
+    "slippage_bps_vs_touch",
+    "book_update_id",
+    "data_event_time_ms",
+    "data_available_at_ms",
+    "latency_assumption_ms",
+    "fill_model",
+    "record_id",
+    "run_id",
+    "symbol",
+    "at_ms",
+    "execution_mode",
+    "simulated",
+    "test_fixture"
+  ],
+  "properties": {
+    "record_id": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "symbol": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "at_ms": {
+      "type": "integer"
+    },
+    "execution_mode": {
+      "enum": [
+        "PAPER_REALTIME",
+        "HISTORICAL_REPLAY",
+        "CANDLE_APPROXIMATION",
+        "TEST_FIXTURE"
+      ]
+    },
+    "simulated": {
+      "const": true
+    },
+    "test_fixture": {
+      "type": "boolean"
+    },
+    "event_type": {
+      "const": "execution_fill"
+    },
+    "fill_id": {
+      "type": "string"
+    },
+    "order_id": {
+      "type": "string"
+    },
+    "order_kind": {
+      "enum": [
+        "ENTRY",
+        "STOP",
+        "TARGET"
+      ]
+    },
+    "candidate_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "position_id": {
+      "type": "string"
+    },
+    "risk_approval_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "direction": {
+      "enum": [
+        "LONG",
+        "SHORT"
+      ]
+    },
+    "side": {
+      "enum": [
+        "BUY",
+        "SELL"
+      ]
+    },
+    "qty": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "price": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "levels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "price",
+          "qty"
+        ],
+        "properties": {
+          "price": {
+            "type": "number"
+          },
+          "qty": {
+            "type": "number"
+          },
+          "level_qty_seen": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "liquidity": {
+      "const": "TAKER"
+    },
+    "fee_rate": {
+      "type": "number"
+    },
+    "fee_usdt": {
+      "type": "number"
+    },
+    "spread_bps": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "slippage_bps_vs_touch": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "fill_model": {
+      "enum": [
+        "ORDER_BOOK_WALK_TAKER",
+        "NEXT_BAR_CLOSE_APPROX",
+        "OHLC_STOP_FIRST_APPROX"
+      ]
+    },
+    "latency_assumption_ms": {
+      "type": "integer"
+    }
+  }
+}

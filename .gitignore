@@ -1,0 +1,8 @@
+# Memobot çalışma verisi ve şifreli anahtar kayıtları asla Git'e girmesin
+data/
+**/secrets/
+*.cred
+*.meta.json
+.env
+__pycache__/
+.pytest_cache/

@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "risk_decision.schema.json",
+  "title": "Risk Y\u00f6neticisi karar kayd\u0131 (paper)",
+  "type": "object",
+  "required": [
+    "record_id",
+    "decision",
+    "reason_codes",
+    "phase",
+    "symbol",
+    "side",
+    "strategy_ids",
+    "signal_id",
+    "at_ms",
+    "at_utc",
+    "istanbul_day",
+    "risk_mode",
+    "config_hash",
+    "risk_version",
+    "news_policy_mode",
+    "quantity",
+    "locks"
+  ],
+  "properties": {
+    "decision": {
+      "enum": [
+        "APPROVE",
+        "APPROVE_REDUCED",
+        "REJECT",
+        "HALT_NEW_ENTRIES"
+      ]
+    },
+    "phase": {
+      "enum": [
+        "SIGNAL",
+        "PRE_FILL"
+      ]
+    },
+    "risk_mode": {
+      "enum": [
+        "NORMAL",
+        "REDUCED"
+      ]
+    },
+    "reason_codes": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "STALE_CANDIDATE",
+          "INVALID_CANDIDATE",
+          "DATA_NOT_READY",
+          "ACCOUNT_STATE_UNKNOWN",
+          "NEWS_WAIT",
+          "NEWS_HALTED",
+          "NEWS_DIRECTION_BLOCK",
+          "DAILY_LOSS_LIMIT",
+          "DRAWDOWN_LOCK",
+          "DRAWDOWN_REDUCED_RISK",
+          "TOTAL_RISK_LIMIT",
+          "POSITION_LIMIT",
+          "GROSS_NOTIONAL_LIMIT",
+          "LEVERAGE_LIMIT",
+          "STOP_INVALID",
+          "COST_MODEL_UNAVAILABLE",
+          "EXCHANGE_FILTER_REJECT",
+          "LIQUIDATION_BUFFER_UNKNOWN",
+          "LIQUIDATION_BUFFER_INSUFFICIENT",
+          "DUPLICATE_OR_EXISTING_POSITION",
+          "CONFIG_INVALID",
+          "NEWS_COVERAGE_UNAVAILABLE",
+          "STOP_WIDEN_NOT_SUPPORTED"
+        ]
+      }
+    },
+    "quantity": {
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "signal"
+        ]
+      },
+      {
+        "required": [
+          "order_id"
+        ]
+      },
+      {
+        "required": [
+          "api_key"
+        ]
+      },
+      {
+        "required": [
+          "exchange_order"
+        ]
+      }
+    ]
+  }
+}
