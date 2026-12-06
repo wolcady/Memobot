@@ -113,6 +113,7 @@ SUGGESTED = {
     "S11_CROSS_CRYPTO_LEAD_LAG": [],
     "S13_ORDER_BLOCK_BOS_RETEST": ["volume_z", "regression"],
     "S20_SUPERTREND": ["adx_min", "regression", "roc_atr", "confirm", "htf_trend", "stop_mult"],
+    "S21_ELLIOTT_WAVE": ["retest", "volume_z", "regression", "stop_mult"],
 }
 
 

@@ -19,7 +19,7 @@ def feed(obj, bs, ctx=None):
 
 
 def test_registered_research_default_off():
-    assert "S20_SUPERTREND" in CLASSES and ORDER[-1] == "S20_SUPERTREND"
+    assert "S20_SUPERTREND" in CLASSES and "S20_SUPERTREND" in ORDER                 # no longer last once S21+ exist
     assert CLASSES["S20_SUPERTREND"].research is True                # new strategy: default OFF, same rule as 11-19
     assert VERSION["S20_SUPERTREND"] == "0.1.0"
 
