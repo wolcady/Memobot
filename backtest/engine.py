@@ -47,6 +47,9 @@ def bt_config(base_cfg, p):
     x.candle.entry_fill = p.get("entry_fill") or "NEXT_BAR_OPEN"      # Kanıt Masası "bir mum geç": NEXT_BAR_CLOSE
     x.trigger_price_source = r.stop_trigger or "MARK_PRICE"
     apply_risk_limits(r, p.get("risk_limits"))
+    # Giriş korumaları (entry guards) canlı/production ayarından miras alınmaz: her backtest koşusu stratejiyi
+    # izole test eder, o anki canlı "art arda stop" / "günlük stop limiti" durumundan etkilenmez.
+    cfg.entry_guards = {"enabled": False}
     return cfg
 
 
