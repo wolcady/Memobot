@@ -141,7 +141,7 @@ performance:               # bol RAM / disk için (bkz. README "Performans")
   sqlite_cache_mb: 256     # SQLite bağlantısı başına önbellek
   sqlite_mmap_mb: 1024
   sqlite_temp_store_memory: true
-  backtest_workers: 1   # paralel backtest süreci (auto = CPU çekirdeği - 1); sayı da yazılabilir
+  backtest_workers: 4   # paralel backtest süreci (auto = CPU çekirdeği - 1); 8 GB RAM'de "auto" (bu makinede 11) risklidir, 4'ten başlayıp izleyerek artırın
   agent_record_window: 50000
   ingest_chunk_bars: 50    # geçmiş mum sayfası bu kadar mumluk parçalarla işlenir; aralarda olay döngüsü serbest kalır (WS/arayüz donmaz)
   # NORMAL: ajan kayıt / veri depoları WAL + synchronous=NORMAL (kayıt başına fsync yok). Elektrik kesilmesinde
