@@ -79,6 +79,7 @@ nav.subtabs a[aria-current="page"]{color:var(--accent-ink);background:var(--acce
 .h2{font:700 22px/1.15 var(--font-display);letter-spacing:-.01em}
 .lead{color:var(--muted);font-size:13px;max-width:78ch}
 .grid{display:grid;gap:14px}
+.pano-top{align-items:start}
 .g-main{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
 .g-bt{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
 .g-3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1442,8 +1443,14 @@ function renderPos(x,tp,tt){
       tl+'<div class="row" style="justify-content:flex-end;gap:8px">'+btn+'</div></div>'}).join('')+'</div>';
   if(POSMSG&&Date.now()-POSMSG.at<12000)h+=POSMSG.html;
   var it=(tt&&tt.items)||[];
-  h+='<div class="ttl" style="margin:10px 0 4px;font-size:12px"><i></i>İşlemler (Binance Demo defteri) · <a href="#/portfoy">tümü → Portföy</a></div>'+(it.length?'<div class="tw"><table class="log" style="font-size:11.5px"><thead><tr><th>Kapanış</th><th>Sembol</th><th>Yön</th><th>Strateji</th><th>Kapanış kaynağı</th><th class="n">Net PnL</th><th class="n">R</th><th class="n">Puan</th></tr></thead><tbody>'+
-    it.map(function(c){return '<tr><td class="mono">'+(c.closed_ms?fts(c.closed_ms):'<span class="b c">açık</span>')+'</td><td>'+esc(c.symbol)+'</td><td>'+dirb(c.direction)+'</td><td>'+(c.origin==='BOT'?esc(c.strategy_id||'—'):'<span class="faint">MANUAL/UNASSIGNED</span>')+'</td><td>'+esc(c.close_source?(CSRC_TR[c.close_source]||c.close_source):'—')+(c.partial_closes?' <span class="faint">+'+c.partial_closes+' kısmi</span>':'')+'</td><td class="n '+sgn(c.net_pnl_usdt)+'">'+usd(c.net_pnl_usdt)+'</td><td class="n">'+(c.r_multiple==null?'—':nf(c.r_multiple,2))+'</td><td class="n">'+(c.realized_trade_score==null?'<span class="faint" title="'+esc(c.unrated_reason||'')+'">'+esc(c.status==='OPEN'?'açık':(c.rating_status||'—'))+'</span>':c.realized_trade_score)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">Defterde işlem yok.</div>');
+  h+='<div class="ttl" style="margin:10px 0 4px;font-size:12px"><i></i>İşlemler (Binance Demo defteri) · <a href="#/portfoy">tümü → Portföy</a></div>'+(it.length?'<div class="tw"><table class="log" style="font-size:11.5px;table-layout:fixed;width:100%"><colgroup><col style="width:30%"><col style="width:38%"><col style="width:12%"><col style="width:20%"></colgroup><thead><tr><th>Kapanış</th><th>Sembol / strateji</th><th>Yön</th><th class="n">Net PnL</th></tr></thead><tbody>'+
+    it.map(function(c){var meta=(c.origin==='BOT'?esc(c.strategy_id||'—'):'<span class="faint">MANUAL/UNASSIGNED</span>')+(c.close_source?' · '+esc(CSRC_TR[c.close_source]||c.close_source):'')+(c.partial_closes?' · +'+c.partial_closes+' kısmi':'');
+      var scoreTxt=c.realized_trade_score==null?(c.status==='OPEN'?'':'<span title="'+esc(c.unrated_reason||'')+'">'+esc(c.rating_status||'—')+'</span>'):'puan '+c.realized_trade_score;
+      var sub=(c.r_multiple==null?'':'R '+nf(c.r_multiple,2))+(scoreTxt&&c.r_multiple!=null?' · ':'')+scoreTxt;
+      return '<tr><td class="mono" style="white-space:nowrap">'+(c.closed_ms?fts(c.closed_ms):'<span class="b c">açık</span>')+'</td>'+
+        '<td style="overflow:hidden;text-overflow:ellipsis"><b>'+esc(c.symbol)+'</b><div class="faint" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="'+esc(c.strategy_id||'')+'">'+meta+'</div></td>'+
+        '<td>'+dirb(c.direction)+'</td>'+
+        '<td class="n '+sgn(c.net_pnl_usdt)+'"><b>'+usd(c.net_pnl_usdt)+'</b>'+(sub?'<div class="faint" style="font-size:10px">'+sub+'</div>':'')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">Defterde işlem yok.</div>');
   var t=x.totals||{};
   h+='<dl class="kv" style="margin-top:10px"><dt>Yeni giriş</dt><dd>'+(x.entries_allowed?'<span class="up">izinli</span>':'<span class="down">kapalı</span> '+esc((x.entry_gates||[]).map(function(g){return g.code||g}).join(', ')))+'</dd></dl><p class="note">'+esc(x.label||'')+' Stop sütunu yalnızca Binance\'in doğruladığı seviyeyi gösterir.</p>';
   $('posBody').innerHTML=h;
