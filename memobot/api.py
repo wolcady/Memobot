@@ -787,6 +787,13 @@ async def newshub(ctx, method, path, q, body):
         v = q.get(k)
         return v[0] if isinstance(v, list) else v
     if method == "GET":
+        if path == "/api/news/sentiment":
+            rn = getattr(ctx, "runner", None)
+            se = getattr(rn, "sentiment", None)
+            if se is None:
+                return 503, {"error": "haber duygu analizi çalışmıyor",
+                             "reason": getattr(rn, "sentiment_error", None) or "haber ajanı kapalı ya da henüz başlamadı"}
+            return 200, se.view()
         if path == "/api/news/feed":
             try:
                 lim = max(1, min(300, int(one("limit") or 100)))

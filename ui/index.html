@@ -590,6 +590,11 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;color:
       </div>
       <div id="nwErr"></div>
     </div>
+    <div class="panel"><div class="ph"><span class="ttl"><i></i>Haber duygu analizi · gölge mod (FinBERT)</span></div>
+      <div class="note">Her yeni başlık yerel FinBERT ile Yükseliş / Düşüş / Nötr etiketlenir; 15 dk, 1 sa ve 4 sa sonra fiyat hareketi ölçülür. <b>İşlem kararını etkilemez</b>; yalnızca isabet ölçülür. 10. günde günlük raporda değerlendirme hatırlatması çıkar.</div>
+      <div id="snStatus" class="mono" style="font-size:11.5px;margin:8px 0"></div><div id="snStats"></div>
+      <details style="margin-top:8px"><summary class="faint" style="cursor:pointer">Son etiketlenen başlıklar</summary><div class="tw" id="snRecent"></div></details>
+    </div>
     <div class="panel"><div class="ph"><span class="ttl"><i></i>Haber akışı</span></div><div id="nwFeed"></div></div>
     <div class="panel"><div class="ph"><span class="ttl"><i></i>Büyük zincir üstü transferler</span></div><div id="nwTx"></div></div>
     <div class="panel"><div class="ph"><span class="ttl"><i></i>Kaynak sağlığı ve kapsam</span></div><div class="tw" id="nwSrc"></div>
@@ -2094,7 +2099,7 @@ function renderDTables(){var d=D.d;var ev=d.recent_evaluations||[];
 /* ================================================================ BACKTEST */
 var B={cfg:null,res:null,poll:null,run:'PORTFOLIO'};
 function initBacktest(){get('/api/backtest/config').then(function(c){B.cfg=c;renderBtForm();initObForm(c)}).catch(function(e){$('btFormErr').innerHTML=errBox(e);$('btRun').disabled=true});
-  loadHist();every(pollBt,1500);loadObList();every(pollOb,2000);loadCloud();every(loadCloud,15000);every(function(){loadTuning();loadHistory()},30000);
+  loadHist();every(pollBt,1500);loadObList();every(pollOb,2000);loadCloud();every(loadCloud,15000);every(function(){loadTuning();loadHistory();loadSentiment()},30000);
   [].forEach.call($('btModeTabs').querySelectorAll('button'),function(b){b.onclick=function(){
     [].forEach.call($('btModeTabs').querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b)});
     $('btManualWrap').hidden=b.dataset.m!=='manual';$('btAutoWrap').hidden=b.dataset.m!=='auto'}})}
@@ -2204,6 +2209,13 @@ function vhN(x){return x==null||!isFinite(x)?'':String(+(+x).toFixed(4)).replace
 $('vhSid').onchange=loadHistory;
 $('vhCsvV').onclick=function(){var v=VH.v;if(!v)return;vhCsv('surum_gecmisi.csv',['Strateji','Sürüm','Tarih','Koşu','Değişen parametreler','Tüm parametreler','Sharpe','DSR','PBO','Tutarlılık','Görülmemiş aday net %','Görülmemiş aday işlem','Görülmemiş önceki net %','Görülmemiş önceki işlem','Durum'],v.versions.map(function(x){var is=x.in_sample||{},h=((x.holdout||{}).metrics)||{},hb=((x.baseline_holdout||{}).metrics)||{};return [x.strategy_id,'v'+x.version,fts(x.at_ms),x.run_id,vhPlain(x.diff),JSON.stringify(x.params),vhN(is.sharpe),vhN(is.dsr),vhN(is.pbo),vhN(is.consistency),vhN(h.net_return_pct),h.trades,vhN(hb.net_return_pct),hb.trades,(VH_LIVE[x.live]||[x.live])[0]]}))};
 $('vhCsvD').onclick=function(){var v=VH.v;if(!v)return;vhCsv('optimizasyon_kararlari.csv',['Tarih','Koşu','Strateji','Kapı','Sharpe','DSR','PBO','Tutarlılık','İşlem','Net %','Maks düşüş %','Karar','Neden','Değişen parametreler'],v.decisions.map(function(d){var c=d.candidate||{},m=c.metrics||{};return [fts(d.at_ms),d.run_id,d.strategy_id,(TU_ST[d.status]||[d.status])[0],vhN(c.sharpe),vhN(c.dsr),vhN(c.pbo),vhN(c.consistency),m.trades,vhN(m.net_return_pct),vhN(m.max_drawdown_pct),c.verdict,(d.reasons||[]).join(' · '),vhPlain(c.diff)]}))};
+/* ---- haber duygu (gölge mod) ---- */
+const SN_L={BULLISH:['Yükseliş','g'],BEARISH:['Düşüş','r'],NEUTRAL:['Nötr','n']};
+function loadSentiment(){get('/api/news/sentiment').then(function(v){var st=v.status||{},rv=v.review||{};
+  $('snStatus').innerHTML='Model: <b>'+esc(st.model)+'</b>'+(st.reason?' · '+esc(st.reason):'')+' · kuyruk '+v.queue+' · değerlendirme '+fts(rv.review_due_ms)+(rv.due?' · <b class="down">DEĞERLENDİRME ZAMANI</b>':' ('+rv.days_left+' gün kaldı)');
+  var H=v.stats.horizons||{};$('snStats').innerHTML='<table class="log"><thead><tr><th>Ufuk</th><th>Etiket</th><th class="n">Ölçüm</th><th class="n">Yön isabeti</th><th class="n">Ort. hareket</th></tr></thead><tbody>'+Object.keys(H).map(function(h){return ['BULLISH','BEARISH','NEUTRAL'].map(function(l){var x=H[h][l]||{};return '<tr><td>'+h+'</td><td><span class="b '+SN_L[l][1]+'">'+SN_L[l][0]+'</span></td><td class="n">'+x.n+'</td><td class="n">'+(x.hit_rate==null?'—':nf(x.hit_rate*100,0)+'%')+'</td><td class="n">'+pct(x.avg_ret_pct,3)+'</td></tr>'}).join('')}).join('')+'</tbody></table><div class="note">Toplam etiketli '+v.stats.labeled+' başlık · coin\'e özel '+v.stats.coin_scoped+' (kalanı piyasa geneli, BTC ile ölçülür).</div>';
+  $('snRecent').innerHTML=v.recent.length?'<table class="log"><thead><tr><th>Zaman</th><th>Etiket</th><th class="n">Güven</th><th>Coin</th><th>Başlık</th><th>15dk / 1sa / 4sa</th></tr></thead><tbody>'+v.recent.map(function(r){var L=SN_L[r.label]||['etiketsiz','n'];return '<tr><td class="mono" style="font-size:10.5px">'+fts(r.at_ms)+'</td><td><span class="b '+L[1]+'">'+L[0]+'</span></td><td class="n">'+nf(r.score,2)+'</td><td class="mono" style="font-size:10.5px">'+esc(Object.keys(r.ref||{}).join(', '))+'</td><td style="font-size:11.5px">'+esc(r.title)+'</td><td class="mono" style="font-size:10.5px">'+v.horizons.map(function(h){var o=(r.out||{})[h];if(!o)return '…';if(o.status!=='OK')return o.status==='MISSED'?'kaçtı':'fiyat yok';var a=Object.values(o.ret_pct);return pct(a.reduce(function(s,x){return s+x},0)/a.length,2)}).join(' / ')+'</td></tr>'}).join('')+'</tbody></table>':'<div class="empty">Henüz başlık etiketlenmedi.</div>'
+}).catch(function(e){$('snStatus').innerHTML=errBox(e)})}
 function tuDecisionHtml(runId,sid){var v=TU.v;if(!v)return '';var d=(v.decisions||[]).filter(function(x){return x.run_id===runId&&x.strategy_id===sid}).pop();if(!d)return '<div class="note">Kapı: henüz değerlendirilmedi.</div>';var st=TU_ST[d.status]||[d.status,'n'];
   return '<div style="margin:6px 0"><span class="b '+st[1]+'">'+st[0]+'</span> '+(d.status==='PASSED'?'<span class="mono" style="font-size:11px">'+tuDiff((d.candidate||{}).diff)+'</span>':'<span class="note">'+esc((d.reasons||[]).join(' · '))+'</span>')+'<details style="margin-top:4px"><summary class="faint" style="cursor:pointer;font-size:11px">kapı ayrıntısı</summary><ul class="plain" style="font-size:11px">'+(d.checks||[]).map(function(c){return '<li class="'+(c.ok?'':'err')+'">'+(c.ok?'✓ ':'✗ ')+esc(c.label)+': '+esc(c.value==null?'—':String(typeof c.value==='number'?+c.value.toPrecision(4):c.value))+(c.threshold==null?'':' (eşik '+esc(String(c.threshold))+')')+'</li>'}).join('')+'</ul></details></div>'}
 /* ---- Bulut (GitHub Actions) senkronu ---- */

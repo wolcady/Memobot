@@ -82,6 +82,7 @@ class NewsEngine:
         self.events: OrderedDict[str, dict] = OrderedDict()      # event_id -> {"versions": [...], "meta": {...}}
         self.sources: dict[str, dict] = {}
         self.analyses: dict[str, dict] = {}
+        self.on_new_item = None          # callable(item, version, source_id): gölge duygu analizi (karar yolu DEĞİL)
         self.storage_failed = False
         self.now_ms = 0
         self.pending_llm: list[dict] = []                        # LIVE: work for the LLM worker
@@ -283,6 +284,11 @@ class NewsEngine:
         self._index(it)
         out = self._attach(rec, src, it, version, updated=False)
         self._persist(self.store and self.store.item, it)
+        if self.on_new_item is not None:
+            try:
+                self.on_new_item(it, version, src.id)
+            except Exception:                                   # noqa: BLE001 - gölge mod haber akışını bozamaz
+                pass
         self._persist(self.store and self.store.item_version, iid, version)
         return out
 

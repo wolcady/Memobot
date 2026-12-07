@@ -166,6 +166,7 @@ class LiveRunner:
         self.feed_error = None
         self.pipeline = Pipeline(cfg, self.engine, self.storage, self.recorder)
         self.news_runner = None
+        self.sentiment, self.sentiment_error = None, None
         if getattr(cfg, "news", None) is not None and cfg.news.enabled:
             from news_agent.engine import NewsEngine
             from news_agent.store import NewsStore
@@ -972,6 +973,10 @@ class LiveRunner:
             from news_agent.runner import NewsRunner
             self.news_runner = NewsRunner(c, self.pipeline, self._seq, self.stop)
             self.tasks += self.news_runner.start()
+            try:
+                self._start_sentiment(c)
+            except Exception as e:                                # noqa: BLE001 - gölge mod isteğe bağlı
+                self.sentiment_error = f"{type(e).__name__}: {e}"
         p = c.poll
         for period, fn in ((p.open_interest_s, self.oi_all), (p.oi_hist_s, self.oihist_all),
                            (p.time_sync_s, self.sync_time), (p.exchange_info_s, self.info_all),
@@ -1013,6 +1018,30 @@ class LiveRunner:
         if st is None or not hasattr(st, "rewarm_if_cold"):
             return []
         return [s for s, x in list(st.syms.items()) if not (x.last_snap or {}).get("warm") and not x.pending]
+
+    def _start_sentiment(self, c):
+        """Haber duygu analizi (gölge mod): yalnız ölçer, karar yoluna girmez."""
+        import os
+        import urllib.request
+        from news_agent.sentiment import SentimentShadow
+        base = c.rest.base_url.rstrip("/")
+
+        def price(sym, _e=self.engine):
+            st = _e.syms.get(sym) if _e is not None else None
+            m = getattr(st, "mark", None) if st is not None else None
+            if m and int(time.time() * 1000) - int(m.get("recv_ms") or 0) < 60_000:
+                return float(m["mark"])
+            with urllib.request.urlopen(f"{base}/fapi/v1/ticker/price?symbol={sym}", timeout=5) as r:
+                return float(json.loads(r.read().decode())["price"])
+
+        def universe():
+            u = self.market.universe_set() if getattr(self, "market", None) is not None else None
+            return set(u or ()) | set(c.symbols)
+
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.sentiment = SentimentShadow(c.storage.dir, price, universe, root=root)
+        self.pipeline.news.on_new_item = self.sentiment.observe
+        self.sentiment.start()
 
     async def _rewarm_loop(self):
         """A missing 15m bar in the LIVE feed resets that symbol's strategies (no synthetic bars).  The gap is then

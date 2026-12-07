@@ -22,6 +22,16 @@ kullan, sırayı bozma, gereksiz cümle ekleme:
    `Önce CLAUDE_NOTLAR.md'yi oku (SABİT → Değişmez kurallar ve Ortam → Yama teslimi kuralı geçerli).
    Sadece yukarıdaki kapsama dokun. Bitince CLAUDE_NOTLAR.md'nin DİNAMİK bölümünü güncelle.`
 
+Rapor bölümleri için ek kurallar:
+- **"## 5. BULUT OPTİMİZASYONU"**: "kapıdan geçti" + "onay bekliyor" varsa bunu ilk sıraya al ve onay/ret için
+  gerekçe yaz (görülmemiş dönem sonucu mevcut ayardan iyi mi, PBO/DSR yeterli mi). Kararı "GÜRÜLTÜ" olan adaylar
+  için parametre değişikliği önerme.
+- **"## 6. HABER DUYGU ANALİZİ (Gölge mod)"**: Normalde sadece bir cümleyle özetle (isabet %50'nin üstünde mi).
+  Raporda **"⚠ DEĞERLENDİRME ZAMANI"** satırı varsa: o gün promptun konusu BU olsun. Birikimli isabet tablosuna
+  bakıp şu üçünden birini öner: (a) sinyal puanının haber payına zayıf ağırlıkla ekle, (b) gölge modda veri
+  toplamaya devam, (c) kaldır. Ölçüt: etiket başına en az ~30 ölçüm, yön isabeti belirgin şekilde %50 üstü,
+  ortalama hareket ~%0,1 maliyeti aşıyor. Veri yetersizse (b) de.
+
 Kurallar: Rapor net değilse varsayım üretme, "rapor bunu netleştirmiyor" yaz. Toplam çıktı ~120-180
 kelime. Türkçe, kısa, tekrarsız.
 

@@ -1365,6 +1365,11 @@ def build(ctx, d: date, now_ms: int, perf_fn=None, eod=None, eod_snap=None) -> t
                       "Haber kaynağı taranamadıysa 'haber yok' DEĞİL, NEWS_SOURCE_UNAVAILABLE olarak sayıldı.",
                       "Bu rapor hiçbir strateji, risk limiti veya emir ayarını değiştirmez."]}
     body["signal_diagnostics"] = _diag(orch_store, from_ms, to_ms, body.get("cycle_funnel"))     # T26 (read path)
+    se = getattr(getattr(ctx, "runner", None), "sentiment", None)
+    try:
+        body["news_sentiment"] = se.report_view(from_ms, to_ms) if se is not None else None
+    except Exception as e:                                           # noqa: BLE001
+        body["news_sentiment"] = {"error": f"{type(e).__name__}: {e}"}
     tu = getattr(ctx, "tuner", None)
     try:
         body["cloud_tuning"] = tu.report_view(from_ms, to_ms) if tu is not None else None
@@ -1486,6 +1491,7 @@ def render(b: dict) -> str:
                                                        CLOSE_TR.get(t["close_source"], t["close_source"])] for t in b["manual_trades"]]),
               "Stratejiye puanlanmaz.", ""]
     L += _tuning_lines(b.get("cloud_tuning"))
+    L += _sentiment_lines(b.get("news_sentiment"))
     L += ["## Notlar", ""] + [f"- {x}" for x in b["notes"]] + [
         "", f"Kayıt kaynakları: defter {'var' if b['records']['ledger'] else 'YOK'} · orkestratör kararı "
             f"{b['records']['orchestrator_runs'] if b['records']['orchestrator_runs'] is not None else 'YOK'} · karar anlık görüntüsü "
@@ -1857,4 +1863,47 @@ def _tuning_lines(t) -> list:
               f"işlem ≥ {g.get('min_trades')}, mevcut ayara göre Sharpe +{g.get('min_sharpe_gain')}, görülmemiş "
               f"dönemde mevcut ayardan kötü değil. Bu sonuçlar geçmiş veri simülasyonudur, gerçekleşmiş işlem değildir; "
               f"canlı ayar yalnızca kullanıcı onayıyla değişir.", ""]
+    return L
+
+
+# ------------------------------------------------------------------------------------- haber duygu (gölge mod)
+_LBL = {"BULLISH": "Yükseliş (Bullish)", "BEARISH": "Düşüş (Bearish)", "NEUTRAL": "Nötr"}
+
+
+def _sentiment_lines(s) -> list:
+    """HABER DUYGU ANALİZİ (gölge mod · FinBERT).  İşlem kararına girmez; isabet ölçülür.  10. günde
+    DEĞERLENDİRME ZAMANI satırı çıkar (ChatGPT yorumcusu buna göre karar önerir)."""
+    L = ["## 6. HABER DUYGU ANALİZİ (Gölge mod · FinBERT)", ""]
+    if not s:
+        return L + ["_Haber duygu analizi çalışmıyor (haber ajanı kapalı ya da başlamadı)._", ""]
+    if s.get("error"):
+        return L + [f"_Bölüm üretilemedi: {s['error']}_", ""]
+    st, rv = s.get("status") or {}, s.get("review") or {}
+    L += [f"**Model durumu:** {st.get('model')}" + (f" — {st.get('reason')}" if st.get("reason") else ""),
+          f"**Gölge mod başlangıcı:** {fmt_ts(rv.get('started_ms'))} · değerlendirme tarihi {fmt_ts(rv.get('review_due_ms'))}"
+          + ("" if rv.get("due") else f" ({rv.get('days_left')} gün kaldı)"), ""]
+    if rv.get("due"):
+        L += ["**⚠ DEĞERLENDİRME ZAMANI (10 gün doldu).** Aşağıdaki birikimli isabet tablosuna bakarak karar öner: "
+              "(a) haber duygusunu sinyal puanının haber payına zayıf ağırlıkla ekle, (b) gölge modda biraz daha "
+              "veri topla, (c) kaldır.  Ölçüt: yön isabeti %50'nin belirgin üstünde ve örnek sayısı yeterli mi "
+              "(etiket başına en az ~30 ölçüm); ortalama hareket ücret + kaymayı (~%0,1) aşıyor mu.", ""]
+    day, al = s.get("day") or {}, s.get("all") or {}
+    L += [f"**Bugün:** {s.get('day_headlines', 0)} başlık, {day.get('labeled', 0)} etiketli "
+          f"({', '.join(f'{_LBL[k]} {v}' for k, v in (day.get('by_label') or {}).items())}); "
+          f"{day.get('coin_scoped', 0)} başlık belirli bir coin'e ait, kalanlar piyasa geneli (BTC ile ölçüldü).", ""]
+    rows = []
+    for h, row in (al.get("horizons") or {}).items():
+        for lab in ("BULLISH", "BEARISH", "NEUTRAL"):
+            x = row.get(lab) or {}
+            rows.append([h, _LBL[lab], x.get("n", 0),
+                         "—" if x.get("hit_rate") is None else f"{x['hit_rate']:.0%}",
+                         "—" if x.get("avg_ret_pct") is None else f"{x['avg_ret_pct']:+.3f}%"])
+    L += ["**Birikimli isabet (başlangıçtan bugüne):**", "",
+          _tbl(["Ufuk", "Etiket", "Ölçüm", "Yön isabeti", "Ortalama fiyat hareketi"], rows)]
+    if s.get("day_top"):
+        L += ["**Bugünün güçlü etiketli başlıkları (güven ≥ 0,80):**", ""]
+        L += [f"- {_LBL.get(x['label'], x['label'])} {x['score']:.2f} · {', '.join(x['coins'])} · {x['title'][:140]}"
+              for x in s["day_top"]]
+    L += ["", "Gölge mod: bu etiketler hiçbir işlem kararını etkilemez; yalnızca ileride kullanılıp kullanılmayacağına "
+              "karar vermek için isabetleri ölçülür.", ""]
     return L

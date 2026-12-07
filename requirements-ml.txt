@@ -1,0 +1,5 @@
+# İSTEĞE BAĞLI — haber duygu analizi gölge modu (news_agent/sentiment.py).  Bot gerekince arka planda kendisi kurar
+# (~1 GB, BİR KEZ bu bilgisayara iner: torch CPU + transformers + ProsusAI/finbert modeli).  Kurulmazsa bot normal
+# çalışır; yalnız haber duygu paneli "MODEL_UNAVAILABLE" der.  Elle: python -m pip install -r requirements-ml.txt
+torch>=2.15
+transformers>=4.40
