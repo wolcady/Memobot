@@ -823,6 +823,14 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;color:
           <div id="obResult"><div class="empty">Henüz çalıştırılmadı. Sonuçlar yalnızca gerçek bir optimizasyon koşusundan sonra gösterilir.</div></div>
         </div>
         <div class="panel">
+          <div class="ph"><span class="ttl"><i></i>Otomatik ayar · onay bekleyenler ve kabul kapıları</span></div>
+          <div class="note">Kapıdan geçen aday yalnız <b>Backtest ayarına</b> yazılır; canlı ayar ancak burada onaylayınca değişir. Reddedilen sürümün Backtest ayarı canlıya geri döner.</div>
+          <div id="tuErr"></div>
+          <div id="tuPending" style="margin:8px 0"></div>
+          <div class="form" style="margin-top:6px"><div class="row" id="tuGates"></div>
+            <div class="row"><button class="btn" id="tuSave" type="button">Eşikleri kaydet</button></div></div>
+        </div>
+        <div class="panel">
           <div class="ph"><span class="ttl"><i></i>Bulut (GitHub Actions) · günlük otomatik koşu</span></div>
           <div class="note">Optimizasyon GitHub'ın sunucularında, her gün 04:17 TSİ'de çalışır; bot sonucu kendisi indirir ve çözer (sonuçlar şifreli, anahtar yalnızca sende ve GitHub Secrets'ta). Canlı ayarlara dokunmaz.</div>
           <div id="clStatus" class="mono" style="font-size:11.5px;margin:8px 0"></div>
@@ -2076,7 +2084,7 @@ function renderDTables(){var d=D.d;var ev=d.recent_evaluations||[];
 /* ================================================================ BACKTEST */
 var B={cfg:null,res:null,poll:null,run:'PORTFOLIO'};
 function initBacktest(){get('/api/backtest/config').then(function(c){B.cfg=c;renderBtForm();initObForm(c)}).catch(function(e){$('btFormErr').innerHTML=errBox(e);$('btRun').disabled=true});
-  loadHist();every(pollBt,1500);loadObList();every(pollOb,2000);loadCloud();every(loadCloud,15000);
+  loadHist();every(pollBt,1500);loadObList();every(pollOb,2000);loadCloud();every(loadCloud,15000);loadTuning();every(loadTuning,30000);
   [].forEach.call($('btModeTabs').querySelectorAll('button'),function(b){b.onclick=function(){
     [].forEach.call($('btModeTabs').querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b)});
     $('btManualWrap').hidden=b.dataset.m!=='manual';$('btAutoWrap').hidden=b.dataset.m!=='auto'}})}
@@ -2159,6 +2167,20 @@ function pollOb(){if(page!=='backtest')return;get('/api/optimizer/status').then(
 function loadObList(sel){get('/api/optimizer/list').then(function(l){l=(l&&l.items)||[];var h=$('obHist');h.innerHTML='<option value="">— kayıtlı koşu seç —</option>'+l.map(function(x){return '<option value="'+esc(x.id)+'">'+fts(x.finished_ms)+' · '+esc(x.strategies.join(', '))+' · '+esc((x.symbols||[]).join('/'))+' · '+(x.mode==='scheduled'?'zamanlanmış':x.mode==='cloud'?'bulut':'manuel')+'</option>'}).join('');
   if(sel){h.value=sel;loadObResult(sel)}}).catch(function(e){$('obResult').innerHTML=errBox(e)})}
 $('obHist').onchange=function(){if(this.value)loadObResult(this.value)};
+/* ---- otomatik ayar (adım 2): kapılar + onay ---- */
+var TU={v:null,gf:false};
+const TU_GL={min_dsr:'En düşük DSR',max_pbo:'En yüksek PBO',min_consistency:'En düşük tutarlılık',min_trades:'En az işlem',min_sharpe_gain:'Sharpe artışı (mevcuda göre)',min_holdout_trades:'Görülmemiş dönemde en az işlem'};
+const TU_ST={PASSED:['KAPIDAN GEÇTİ','g'],REJECTED:['kapıda kaldı','r'],NO_DATA:['sonuç yok','n']};
+function loadTuning(){get('/api/tuning/status').then(function(v){TU.v=v;renderTuning()}).catch(function(e){$('tuErr').innerHTML=errBox(e)})}
+function tuDiff(d){return Object.keys(d||{}).map(function(k){return '<span style="white-space:nowrap">'+esc(k)+' '+esc(String(d[k][0]))+'→<b>'+esc(String(d[k][1]))+'</b></span>'}).join(' · ')}
+function renderTuning(){var v=TU.v;if(!v)return;
+  $('tuPending').innerHTML=v.pending.length?v.pending.map(function(p){var hm=((p.holdout||{}).metrics)||{},is=p.in_sample||{};return '<div class="sfcard" style="margin-bottom:8px"><div class="ttl" style="margin:0">'+esc(p.strategy_id)+' v'+p.version+' <span class="faint mono" style="font-size:10.5px">'+fts(p.at_ms)+'</span></div><div class="mono" style="font-size:11px;margin:4px 0">'+tuDiff(p.diff)+'</div><div class="note">Optimizasyon dönemi: Sharpe '+nf(is.sharpe,2)+' · DSR '+nf(is.dsr,2)+' · PBO '+(is.pbo==null?'—':nf(is.pbo*100,0)+'%')+' · görülmemiş dönem: '+pct(hm.net_return_pct)+' / '+(hm.trades==null?'—':hm.trades)+' işlem</div><div class="row" style="margin-top:6px"><button class="btn pri sm" data-tuok="'+esc(p.strategy_id)+'|'+p.version+'">Canlıya al</button><button class="btn sm" data-tuno="'+esc(p.strategy_id)+'|'+p.version+'">Reddet</button></div></div>'}).join(''):'<div class="note">Onay bekleyen sürüm yok.</div>';
+  if(!TU.gf){TU.gf=true;$('tuGates').innerHTML=Object.keys(TU_GL).map(function(k){return '<label class="field"><span>'+TU_GL[k]+'</span><input type="number" step="any" data-tug="'+k+'" value="'+v.gates[k]+'"></label>'}).join('')}
+  [].forEach.call(document.querySelectorAll('[data-tuok],[data-tuno]'),function(b){b.onclick=function(){var ok=!!b.dataset.tuok,x=(b.dataset.tuok||b.dataset.tuno).split('|');
+    confirmBox(ok?'Canlıya alınsın mı?':'Reddedilsin mi?',ok?(x[0]+' v'+x[1]+' parametreleri CANLI strateji ayarına yazılacak; bot bundan sonra bu parametrelerle işlem açar.'):(x[0]+' v'+x[1]+' reddedilecek; Backtest ayarı canlı ayara geri döner.'),'',ok?'Canlıya al':'Reddet',function(){post(ok?'/api/tuning/approve':'/api/tuning/reject',{strategy_id:x[0],version:+x[1],confirm:true}).then(function(v){TU.v=v;renderTuning()}).catch(function(e){$('tuErr').innerHTML=errBox(e)})})}})}
+$('tuSave').onclick=function(){var b={};[].forEach.call(document.querySelectorAll('[data-tug]'),function(i){b[i.dataset.tug]=parseFloat(i.value)});post('/api/tuning/gates',b).then(function(v){TU.v=v;$('tuErr').innerHTML='<div class="banner ok">Eşikler kaydedildi (sonraki koşulardan itibaren).</div>';renderTuning()}).catch(function(e){$('tuErr').innerHTML=errBox(e)})};
+function tuDecisionHtml(runId,sid){var v=TU.v;if(!v)return '';var d=(v.decisions||[]).filter(function(x){return x.run_id===runId&&x.strategy_id===sid}).pop();if(!d)return '<div class="note">Kapı: henüz değerlendirilmedi.</div>';var st=TU_ST[d.status]||[d.status,'n'];
+  return '<div style="margin:6px 0"><span class="b '+st[1]+'">'+st[0]+'</span> '+(d.status==='PASSED'?'<span class="mono" style="font-size:11px">'+tuDiff((d.candidate||{}).diff)+'</span>':'<span class="note">'+esc((d.reasons||[]).join(' · '))+'</span>')+'<details style="margin-top:4px"><summary class="faint" style="cursor:pointer;font-size:11px">kapı ayrıntısı</summary><ul class="plain" style="font-size:11px">'+(d.checks||[]).map(function(c){return '<li class="'+(c.ok?'':'err')+'">'+(c.ok?'✓ ':'✗ ')+esc(c.label)+': '+esc(c.value==null?'—':String(typeof c.value==='number'?+c.value.toPrecision(4):c.value))+(c.threshold==null?'':' (eşik '+esc(String(c.threshold))+')')+'</li>'}).join('')+'</ul></details></div>'}
 /* ---- Bulut (GitHub Actions) senkronu ---- */
 var CL={v:null,filled:false};
 function loadCloud(){get('/api/cloud/status').then(function(v){CL.v=v;$('clErr').innerHTML='';renderCloud()}).catch(function(e){$('clErr').innerHTML=errBox(e)})}
@@ -2185,6 +2207,7 @@ function renderObResult(r){var html='<div class="note" style="margin-bottom:8px"
   Object.keys(r.results).forEach(function(sid){var d=r.results[sid];
     if(d.error){html+='<div class="sfcard"><div class="ttl" style="margin:0">'+esc(sid)+'</div><div class="banner bad">'+esc(JSON.stringify(d.error))+'</div></div>';return}
     html+='<div class="sfcard" style="margin-bottom:10px"><div class="ttl" style="margin:0">'+esc(d.strategy_name)+' <span class="faint mono" style="font-size:10.5px">'+d.n_trials_completed+'/'+d.n_trials_total+' deneme</span></div>';
+    html+=tuDecisionHtml(r.id,sid);
     var dg=d.diagnostics||{};if(!(d.best||[]).length){html+='<div class="banner warn">'+esc(dg.reason||'geçerli deneme yok')+((dg.sample_errors||[]).length?'<ul class="plain" style="margin-top:6px">'+dg.sample_errors.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':'')+'</div></div>';return}
     var imps=d.param_importances||{},keys=Object.keys(imps).sort(function(a,b){return imps[b]-imps[a]});
     html+='<div style="margin:6px 0"><div class="mono faint" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Parametre önemi (fANOVA)</div>'+(keys.length?keys.map(function(k){return obBar(k,imps[k])}).join(''):'<div class="note">henüz yok</div>')+'</div>';

@@ -101,8 +101,23 @@ def _read(path, key):
     return json.loads(b.decode())
 
 
+def _plan_env() -> dict:
+    """Bottan gönderilen plan (Actions değişkeni MEMOBOT_PLAN, iş akışında MEMOBOT_PLAN_JSON ortam değişkeni):
+    baseline (strateji başına mevcut parametreler) + holdout_days."""
+    try:
+        return json.loads(os.environ.get("MEMOBOT_PLAN_JSON") or "{}") or {}
+    except ValueError:
+        return {}
+
+
+def _compact(r) -> dict:
+    qs = r.get("qs") or {}
+    return {"error": r.get("error"), "objective": r.get("objective"), "metrics": r.get("metrics"),
+            "sharpe": qs.get("sharpe") if qs.get("status") == "OK" else None}
+
+
 def run(strategy, symbols, start, end, trials, folds, out_dir, now_ms=None, fetch=None, key=None,
-        time_budget_min=300, workers=1):
+        time_budget_min=300, workers=1, holdout_days=None, baseline=None):
     from data_agent.config import load_config
     from memobot.backtest_service import validate_params
     from optimizer.runner import make_evaluate_fn, make_raw, summarize
@@ -117,10 +132,23 @@ def run(strategy, symbols, start, end, trials, folds, out_dir, now_ms=None, fetc
     ok, err, _ = settings.update(strategy, {"symbols": list(symbols)})
     if not ok:
         raise SystemExit(f"{strategy}: semboller ayarlanamadı: {err}")
-    raw = make_raw(strategy, symbols, start, end, include_funding=False)
-    v, err = validate_params(raw, cfg, settings, now_ms, list(symbols))
+    from datetime import date, timedelta
+    plan = _plan_env()
+    hd = int(holdout_days if holdout_days is not None else plan.get("holdout_days", 30))
+    d0, d1 = date.fromisoformat(start), date.fromisoformat(end)
+    # görülmemiş son dönem (out-of-sample): optimizasyon bu günleri GÖRMEZ; en iyi adaylar ve mevcut ayar sonra
+    # yalnızca bu dönemde karşılaştırılır.  Pencere çok kısaysa (< 30 gün optimizasyon) ayrılmaz.
+    opt_end = d1 - timedelta(days=hd) if hd > 0 and (d1 - d0).days - hd >= 30 else d1
+    hold = (opt_end + timedelta(days=1), d1) if opt_end < d1 else None
+    raw_full = make_raw(strategy, symbols, start, end, include_funding=False)
+    v, err = validate_params(raw_full, cfg, settings, now_ms, list(symbols))
     if err:
         raise SystemExit("geçersiz ayar: " + "; ".join(err))
+    raw = make_raw(strategy, symbols, start, opt_end.isoformat(), include_funding=False)
+    base = (baseline if baseline is not None else (plan.get("baseline") or {}).get(strategy)) \
+        or settings.get(strategy)["params"]
+    base_src = "bot (Backtest ayarı / canlı)" if (baseline or (plan.get("baseline") or {}).get(strategy)) else \
+        "cloud/strategy_settings.json" if from_file else "varsayılan"
     filters, fprob, filt_ms = _load_filters(symbols)
     if fprob:
         raise SystemExit("; ".join(fprob))
@@ -140,13 +168,29 @@ def run(strategy, symbols, start, end, trials, folds, out_dir, now_ms=None, fetc
             print(f"{strategy}: deneme {i}/{n} · {int(time.time() - t0)} sn", flush=True)   # sonuç / parametre YOK
     print(f"{strategy}: {workers} çekirdek", flush=True)
     if workers > 1:
-        study_out = run_study_parallel(CLASSES[strategy], evaluate, trials, workers, timeout_s=budget, label=strategy)
+        study_out = run_study_parallel(CLASSES[strategy], evaluate, trials, workers, timeout_s=budget, label=strategy,
+                                       enqueue=[base])
     else:
-        study_out = run_study(CLASSES[strategy], evaluate, trials, timeout_s=budget, on_trial=progress)
+        study_out = run_study(CLASSES[strategy], evaluate, trials, timeout_s=budget, on_trial=progress,
+                              enqueue=[base])
     if study_out.get("n_trials_total", trials) < trials:
         print(f"{strategy}: süre bütçesi ({time_budget_min} dk) doldu, {study_out.get('n_trials_total')} denemeyle "
               f"sonuç kaydediliyor", flush=True)
     res = summarize(strategy, study_out, trial_results, folds=folds)
+    # mevcut ayar: optimizasyon döneminde aynı ölçütle + görülmemiş dönemde; en iyi 3 aday da görülmemiş dönemde
+    extra: list = []
+    ev_in = make_evaluate_fn(cfg, settings, now_ms, strategy, raw, candles, filters, None, extra, list(symbols))
+    res["baseline"] = {"params": base, "source": base_src, "in_sample": _compact(ev_in(dict(base)))}
+    res["optimization_window"] = {"start": start, "end": opt_end.isoformat()}
+    if hold:
+        hraw = make_raw(strategy, symbols, hold[0].isoformat(), hold[1].isoformat(), include_funding=False)
+        ev_h = make_evaluate_fn(cfg, settings, now_ms, strategy, hraw, candles, filters, None, extra, list(symbols))
+        res["baseline"]["holdout"] = _compact(ev_h(dict(base)))
+        res["holdout"] = {"start": hold[0].isoformat(), "end": hold[1].isoformat(), "days": (hold[1] - hold[0]).days + 1,
+                          "candidates": [{"rank": b["rank"], "params": b["params"], **_compact(ev_h(dict(b["params"])))}
+                                         for b in (res.get("best") or [])[:3]]}
+    else:
+        res["holdout"] = None
     res["cloud"] = {"data_coverage": coverage, "include_funding": False, "settings_source":
                     "cloud/strategy_settings.json" if from_file else "varsayılan strateji ayarları",
                     "exchange_info_exported_ms": filt_ms, "seconds": round(time.time() - t0, 1)}

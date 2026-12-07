@@ -14,7 +14,7 @@ import math
 
 def run_study(cls, evaluate_fn, n_trials: int, storage_path: str | None = None, study_name: str | None = None,
               fixed: dict | None = None, seed: int | None = None, timeout_s: float | None = None,
-              on_trial=None):
+              on_trial=None, enqueue: list | None = None):
     """timeout_s: bu süreden sonra YENİ deneme başlatılmaz (süren deneme biter) - bulut işi 6 saat sınırında
     öldürülüp sonuçsuz kalmasın diye.  on_trial(i, n): her deneme sonunda ilerleme (yalnızca sayı)."""
     import optuna
@@ -37,6 +37,7 @@ def run_study(cls, evaluate_fn, n_trials: int, storage_path: str | None = None, 
             raise optuna.TrialPruned()
         return obj
 
+    _enqueue(study, enqueue)
     cbs = [lambda st, tr: on_trial(len(trials_meta), n_trials)] if on_trial else None
     study.optimize(objective, n_trials=n_trials, n_jobs=1, gc_after_trial=True, timeout=timeout_s, callbacks=cbs)
     return _finish(optuna, study, trials_meta)
@@ -99,8 +100,19 @@ def _journal(optuna, path):
         return optuna.storages.JournalStorage(optuna.storages.JournalFileStorage(path))
 
 
+def _enqueue(study, enqueue):
+    """Mevcut (canlı / Backtest ayarı) parametreler ilk deneme olarak: arama mevcut noktadan başlar, mevcut ayar da
+    aynı ölçütle puanlanmış olur.  Arama aralığı dışında kalan bir değer varsa Optuna uyarır ama yine dener."""
+    for p in enqueue or []:
+        try:
+            study.enqueue_trial(dict(p), skip_if_exists=True)
+        except Exception:                                   # noqa: BLE001 - eski optuna / uyumsuz değer: atla
+            pass
+
+
 def run_study_parallel(cls, evaluate_fn, n_trials: int, workers: int, fixed: dict | None = None,
-                       seed: int | None = None, timeout_s: float | None = None, label: str | None = None):
+                       seed: int | None = None, timeout_s: float | None = None, label: str | None = None,
+                       enqueue: list | None = None):
     """run_study ile aynı çıktı, `workers` süreçte paralel (Linux 'fork': mumlar kopyalanmadan paylaşılır).
     Paralel TPE için constant_liar=True (Optuna'nın önerdiği yöntem: süren denemeler kötü sayılır, aynı noktaya
     yığılma olmaz).  workers <= 1 ya da fork yoksa (Windows) -> run_study."""
@@ -109,13 +121,13 @@ def run_study_parallel(cls, evaluate_fn, n_trials: int, workers: int, fixed: dic
     import pickle
     import tempfile
     if workers <= 1 or "fork" not in mp.get_all_start_methods():
-        return run_study(cls, evaluate_fn, n_trials, fixed=fixed, seed=seed, timeout_s=timeout_s)
+        return run_study(cls, evaluate_fn, n_trials, fixed=fixed, seed=seed, timeout_s=timeout_s, enqueue=enqueue)
     import optuna
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     ctx = mp.get_context("fork")
     with tempfile.TemporaryDirectory() as d:
         sf, name = os.path.join(d, "study.journal"), "memobot"
-        optuna.create_study(direction="maximize", storage=_journal(optuna, sf), study_name=name)
+        _enqueue(optuna.create_study(direction="maximize", storage=_journal(optuna, sf), study_name=name), enqueue)
         counter = ctx.Value("i", 0)
         shares = [n_trials // workers + (1 if i < n_trials % workers else 0) for i in range(workers)]
         procs = []

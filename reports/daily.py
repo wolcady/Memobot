@@ -1365,6 +1365,11 @@ def build(ctx, d: date, now_ms: int, perf_fn=None, eod=None, eod_snap=None) -> t
                       "Haber kaynağı taranamadıysa 'haber yok' DEĞİL, NEWS_SOURCE_UNAVAILABLE olarak sayıldı.",
                       "Bu rapor hiçbir strateji, risk limiti veya emir ayarını değiştirmez."]}
     body["signal_diagnostics"] = _diag(orch_store, from_ms, to_ms, body.get("cycle_funnel"))     # T26 (read path)
+    tu = getattr(ctx, "tuner", None)
+    try:
+        body["cloud_tuning"] = tu.report_view(from_ms, to_ms) if tu is not None else None
+    except Exception as e:                                           # noqa: BLE001 - rapor yine üretilir
+        body["cloud_tuning"] = {"error": f"{type(e).__name__}: {e}"}
     snapshot = {"cycles": [{k: c.get(k) for k in ("cycle_id", "symbol", "direction", "status", "origin", "strategy_id",
                                                     "strategy_version", "opened_ms", "closed_ms", "net_pnl_usdt", "r_multiple",
                                                     "realized_trade_score", "rating_status", "close_source")}
@@ -1480,6 +1485,7 @@ def render(b: dict) -> str:
               _tbl(["Sembol", "Yön", "Net", "Kapanış"], [[t["symbol"], t["direction"], _n(t["net_pnl_usdt"]),
                                                        CLOSE_TR.get(t["close_source"], t["close_source"])] for t in b["manual_trades"]]),
               "Stratejiye puanlanmaz.", ""]
+    L += _tuning_lines(b.get("cloud_tuning"))
     L += ["## Notlar", ""] + [f"- {x}" for x in b["notes"]] + [
         "", f"Kayıt kaynakları: defter {'var' if b['records']['ledger'] else 'YOK'} · orkestratör kararı "
             f"{b['records']['orchestrator_runs'] if b['records']['orchestrator_runs'] is not None else 'YOK'} · karar anlık görüntüsü "
@@ -1783,3 +1789,72 @@ def _adapter_line(f) -> str:
         return f"Komisyon çapraz kontrolü (defter ↔ adaptör): {n} işlemde aynı."
     det = ", ".join(f"{x['symbol']} {x['diff_usdt']:+.6f}" for x in f.get("adapter_commission_mismatches") or [])
     return f"Komisyon çapraz kontrolü (defter ↔ adaptör): {n} işlemin {m} tanesinde FARK var ({det}). Raporda defter değeri kullanıldı."
+
+
+# ------------------------------------------------------------------------------------------------ bulut optimizasyonu
+_ST_TR = {"PASSED": "KAPIDAN GEÇTİ", "REJECTED": "kapıda kaldı", "NO_DATA": "sonuç yok"}
+
+
+def _pctx(x):
+    return "—" if x is None else f"{float(x):+.2f}%"
+
+
+def _f2(x):
+    return "—" if x is None else f"{float(x):.2f}"
+
+
+def _tuning_lines(t) -> list:
+    """BULUT OPTİMİZASYONU bölümü (ChatGPT yorum promptuyla aynı başlıklar).  Parametre DEĞERLERİ yalnız kapıdan
+    geçen / onay bekleyen sürümlerde ve yalnız değişenler olarak yazılır; tüm aday listesi panelde kalır."""
+    L = ["## 5. BULUT OPTİMİZASYONU (Otomatik Backtest)", ""]
+    if not t:
+        return L + ["_Bu süreçte otomatik ayar döngüsü yok._", ""]
+    if t.get("error"):
+        return L + [f"_Bölüm üretilemedi: {t['error']}_", ""]
+    g = t.get("gates") or {}
+    if not t.get("runs"):
+        L += ["**Koşu özeti:** bugün işlenen bulut koşusu yok.", ""]
+    for r in t.get("runs") or []:
+        run = r.get("run") or {}
+        L += [f"**Koşu özeti:** {run.get('start')} – {run.get('end')} · {'/'.join(run.get('symbols') or [])} · "
+              f"{len(r['strategies'])} strateji · strateji başına {run.get('n_trials')} deneme · "
+              f"{'zamanlanmış' if run.get('trigger') == 'scheduled' else 'elle'} · funding hariç", ""]
+        rows = []
+        for d in r["strategies"]:
+            c = d.get("candidate") or {}
+            m, bm = c.get("metrics") or {}, ((c.get("baseline_in_sample") or {}).get("metrics") or {})
+            rows.append([d.get("strategy_name"),
+                         f"{_pctx(bm.get('net_return_pct'))} / {_f2((c.get('baseline_in_sample') or {}).get('sharpe'))} / "
+                         f"{bm.get('trades', '—')}",
+                         f"{_pctx(m.get('net_return_pct'))} / {_f2(c.get('sharpe'))} / {m.get('trades', '—')} / "
+                         f"{_pctx(-abs(m['max_drawdown_pct'])) if m.get('max_drawdown_pct') is not None else '—'}",
+                         _f2(c.get("dsr")), "—" if c.get("pbo") is None else f"{c['pbo']:.0%}",
+                         "—" if c.get("consistency") is None else f"{c['consistency']:.0%}",
+                         c.get("verdict") or "—",
+                         _ST_TR.get(d["status"], d["status"]) + ("" if d["status"] == "PASSED" else
+                                                                  ": " + "; ".join(d.get("reasons") or [])[:160])])
+        L += [_tbl(["Strateji", "Mevcut ayar: net / Sharpe / işlem", "En iyi aday: net / Sharpe / işlem / maks. düşüş",
+                    "DSR", "PBO", "Tutarlılık", "Karar", "Kapı sonucu"], rows)]
+        for d in r["strategies"]:
+            if d["status"] != "PASSED":
+                continue
+            c = d.get("candidate") or {}
+            ap = d.get("applied") or {}
+            diff = ", ".join(f"{k} {a}→{b}" for k, (a, b) in (c.get("diff") or {}).items())
+            hm, hb = ((c.get("holdout") or {}).get("metrics") or {}), ((c.get("baseline_holdout") or {}).get("metrics") or {})
+            L += [f"- **{d['strategy_name']}**: " + (f"Backtest ayarına yazıldı (v{ap.get('version')}). " if ap.get("ok")
+                                                     else f"Backtest ayarına YAZILAMADI: {ap.get('error')}. ") +
+                  f"Değişen parametreler: {diff}. Görülmemiş son dönem ({(c.get('holdout_window') or {}).get('days')} gün): "
+                  f"aday {_pctx(hm.get('net_return_pct'))} / {hm.get('trades', '—')} işlem, mevcut "
+                  f"{_pctx(hb.get('net_return_pct'))} / {hb.get('trades', '—')} işlem."]
+        L += [""]
+    pend = t.get("pending") or []
+    L += ["**Onay bekleyenler (canlıya geçiş):** " + ("yok" if not pend else ""), ""]
+    for v in pend:
+        diff = ", ".join(f"{k} {a}→{b}" for k, (a, b) in (v.get("diff") or {}).items())
+        L += [f"- {v['strategy_id']} v{v['version']}: {diff}"]
+    L += ["", f"Kapı eşikleri: DSR ≥ {g.get('min_dsr')}, PBO ≤ {g.get('max_pbo')}, tutarlılık ≥ {g.get('min_consistency')}, "
+              f"işlem ≥ {g.get('min_trades')}, mevcut ayara göre Sharpe +{g.get('min_sharpe_gain')}, görülmemiş "
+              f"dönemde mevcut ayardan kötü değil. Bu sonuçlar geçmiş veri simülasyonudur, gerçekleşmiş işlem değildir; "
+              f"canlı ayar yalnızca kullanıcı onayıyla değişir.", ""]
+    return L

@@ -28,6 +28,7 @@ CATEGORIES = {
     "news_critical": ("Kritik doğrulanmış haber (yüksek önem; resmî kaynak veya ≥2 bağımsız kaynak)", True),
     "report": ("Günlük strateji raporu hazır / e-posta gönderildi (kısa bildirim)", False),
     "system": ("Bot güncellendi / güncelleme geri alındı / çöktü ve yeniden başladı", True),
+    "tuning": ("Otomatik Backtest: yeni strateji sürümü onay bekliyor / canlıya alındı", True),
 }
 MODES = ("BINANCE_DEMO", "PAPER", "TESTNET", "LIVE")
 MODE_LABEL = {"BINANCE_DEMO": "BINANCE DEMO"}

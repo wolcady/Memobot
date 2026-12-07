@@ -206,6 +206,7 @@ class LiveRunner:
         self.backtest = None
         self.optimizer = None
         self.cloud = None
+        self.tuner = None
         self.paper_archive = None
         if getattr(cfg, "strategy", None) is not None and cfg.strategy.enabled:
             from strategy_agent.agent import StrategyAgent
@@ -265,6 +266,10 @@ class LiveRunner:
                     self.optimizer = OptimizerService(self.backtest, root)
                     from memobot.cloud_sync import CloudSync
                     self.cloud = CloudSync(root, self.optimizer.dir)
+                    from memobot.tuner import Tuner
+                    self.tuner = Tuner(root, self.backtest, self.settings, self.cloud)
+                    self.cloud.on_import = self.tuner.process          # adım 2: kapılar -> Backtest ayarı -> onay
+                    self.cloud.baseline_fn = self.tuner.baseline_params
                 self.pipeline.orchestrator = self.orchestrator
                 self.pipeline.strategy = self.orchestrator.strategy
                 for sym in cfg.symbols:

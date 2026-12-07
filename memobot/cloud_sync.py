@@ -85,6 +85,8 @@ class CloudSync:
         self.state_path = os.path.join(data_dir, "cloud_sync.json")
         self.state = self._load_state()
         self.busy = False
+        self.on_import = None          # callable(doc): içe aktarılan her sonuç (adım 2: memobot/tuner.py kapıları)
+        self.baseline_fn = None        # callable(sid) -> mevcut parametreler: bulut koşusu buradan başlar
 
     # ------------------------------------------------------------------ durum
     def _load_state(self) -> dict:
@@ -202,14 +204,15 @@ class CloudSync:
         if not (isinstance(syms, list) and 1 <= len(syms) <= 10 and all(re.match(r"^[A-Z0-9]{3,20}USDT$", str(s))
                                                                        for s in syms)):
             err.append("symbols: 1-10 USDT vadeli sembol")
-        for k, lo, hi in (("window_days", 7, 400), ("n_trials", 10, 2000), ("folds", 2, 12)):
+        b = {**b, "holdout_days": b.get("holdout_days", 30)}
+        for k, lo, hi in (("window_days", 7, 400), ("n_trials", 10, 2000), ("folds", 2, 12), ("holdout_days", 0, 120)):
             v = b.get(k)
             if isinstance(v, bool) or not isinstance(v, int) or not lo <= v <= hi:
                 err.append(f"{k}: {lo}-{hi} tam sayı")
         if err:
             return 400, {"error": "geçersiz plan", "errors": err}
         plan = {"strategies": sids, "symbols": syms, "window_days": b["window_days"], "n_trials": b["n_trials"],
-                "folds": b["folds"], "updated_ms": self.clock()}
+                "folds": b["folds"], "holdout_days": b["holdout_days"], "updated_ms": self.clock()}
         os.makedirs(os.path.dirname(self.plan_path()), exist_ok=True)
         tmp = self.plan_path() + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
@@ -232,7 +235,19 @@ class CloudSync:
         repo = self.state["repo"]
         h = {"Authorization": f"Bearer {s['token']}", "Accept": "application/vnd.github+json",
              "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "memobot"}
-        val = json.dumps({k: plan[k] for k in ("strategies", "symbols", "window_days", "n_trials", "folds")})
+        body = {k: plan[k] for k in ("strategies", "symbols", "window_days", "n_trials", "folds", "holdout_days")
+                if k in plan}
+        if self.baseline_fn is not None and isinstance(plan.get("strategies"), list):
+            base = {}
+            for sid in plan["strategies"]:
+                try:
+                    p = self.baseline_fn(sid)
+                except Exception:                            # noqa: BLE001
+                    p = None
+                if p:
+                    base[sid] = p
+            body["baseline"] = base                          # bulut koşusu mevcut ayardan başlar ve onunla kıyaslar
+        val = json.dumps(body)
         st, _, _ = self.send("PATCH", f"{API}/repos/{repo}/actions/variables/{PLAN_VAR}", h,
                              {"name": PLAN_VAR, "value": val})
         if st == 404:
@@ -316,6 +331,11 @@ class CloudSync:
                             json.dump(doc, fh, ensure_ascii=False)
                         os.replace(path + ".tmp", path)
                         out["imported"].append({"run_id": rid, "id": jid, "strategies": list(doc["results"])})
+                        if self.on_import is not None:
+                            try:
+                                self.on_import(doc)
+                            except Exception as e:           # noqa: BLE001 - içe aktarma geçerli kalır
+                                out.setdefault("warnings", []).append(f"kapı değerlendirmesi: {type(e).__name__}: {e}")
                 done.add(rid)
             self.state["imported"] = sorted(done)[-500:]
             self.state["last_error"] = None

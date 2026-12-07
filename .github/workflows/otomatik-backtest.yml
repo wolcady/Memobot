@@ -107,6 +107,7 @@ jobs:
       - name: Optimize ${{ matrix.strategy }}
         env:
           MEMOBOT_RESULT_KEY: ${{ secrets.MEMOBOT_RESULT_KEY }}
+          MEMOBOT_PLAN_JSON: ${{ vars.MEMOBOT_PLAN }}
           SID: ${{ matrix.strategy }}
           SYMS: ${{ needs.plan.outputs.symbols }}
           START: ${{ needs.plan.outputs.start }}

@@ -1110,6 +1110,9 @@ async def handle(ctx, method, path, q, body, t):
         if path == "/api/trailing":
             from memobot.trailing_api import view as trailing_view
             return trailing_view(ctx, t)
+        if path == "/api/tuning/status":
+            tu = getattr(ctx, "tuner", None)
+            return (200, tu.status_view()) if tu is not None else (503, {"error": "otomatik ayar döngüsü yok"})
         if path == "/api/update/status":
             u = getattr(ctx, "updater", None)
             return (200, u.status_view()) if u is not None else (503, {"error": "güncelleme servisi yok"})
@@ -1195,6 +1198,22 @@ async def handle(ctx, method, path, q, body, t):
         if path == "/api/optimizer/stop":
             from memobot.optimizer_api import stop as opt_stop
             return opt_stop(ctx, body, t)
+        if path in ("/api/tuning/gates", "/api/tuning/approve", "/api/tuning/reject", "/api/tuning/process"):
+            tu = getattr(ctx, "tuner", None)
+            if tu is None:
+                return 503, {"error": "otomatik ayar döngüsü yok"}
+            b = body if isinstance(body, dict) else {}
+            if path == "/api/tuning/gates":
+                return tu.save_gates(b)
+            if path == "/api/tuning/process":
+                o = getattr(ctx, "optimizer", None)
+                doc = o.result(str(b.get("id") or "")) if o is not None else None
+                if doc is None:
+                    return 404, {"error": "sonuç bulunamadı"}
+                import asyncio
+                return 200, {"decisions": await asyncio.to_thread(tu.process, doc), "status": tu.status_view()}
+            fn = tu.approve if path == "/api/tuning/approve" else tu.reject
+            return fn(str(b.get("strategy_id") or ""), b.get("version"), b.get("confirm"))
         if path in ("/api/update/apply", "/api/update/settings", "/api/update/check"):
             u = getattr(ctx, "updater", None)
             if u is None:

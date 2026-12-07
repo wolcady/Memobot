@@ -113,6 +113,22 @@ async def run_live(cfg, serve: bool) -> None:
             _n._enqueue(_MSG.N(eid, "system", "BINANCE_DEMO", title, lines, at_ms=int(time.time() * 1000)))
         ui.updater = UpdateService(cfg.storage.dir, request_exit=_req_exit, busy_fn=_upd_busy, notify=_upd_notify)
         runner.tasks.append(asyncio.create_task(ui.updater.loop(runner.stop)))
+        ui.tuner = getattr(runner, "tuner", None)            # adım 2: otomatik ayar döngüsü (ctx.tuner)
+        if ui.tuner is not None:
+            def _tune_notify(title, lines, eid, _n=ui.notify):
+                from notify import messages as _MSG
+                _n._enqueue(_MSG.N(eid, "tuning", "BINANCE_DEMO", title, lines, at_ms=int(time.time() * 1000)))
+            runner.tasks.append(asyncio.create_task(ui.tuner.loop(runner.stop, notify=_tune_notify)))
+            if ui.optimizer is not None:
+                async def _tune_backlog(_t=ui.tuner, _o=ui.optimizer):
+                    """İçe aktarılmış ama henüz kapıdan geçirilmemiş bulut sonuçları (ör. bu özellikten önceki)."""
+                    await asyncio.sleep(20)
+                    for it in _o.list_results():
+                        if it.get("mode") == "cloud":
+                            doc = _o.result(it["id"])
+                            if doc:
+                                await asyncio.to_thread(_t.process, doc)
+                runner.tasks.append(asyncio.create_task(_tune_backlog()))
         # news hub: market-wide + every ACTIVE coin (core, strategy-selected, scanned top-100, open positions)
         from newshub.service import NewsHub
         hub = ui.news_hub = NewsHub(cfg.storage.dir)
