@@ -83,6 +83,32 @@ async def run_live(cfg, serve: bool) -> None:
         if ui.risk is not None and getattr(ui.risk, "guards", None) is not None:   # OPT-003: guard block starts
             ui.notify.guard_source = lambda: list(ui.risk.guards.events)
         runner.tasks.append(asyncio.create_task(ui.notify.run(runner.stop)))
+        # Uzaktan güncelleme: GitHub'da yeni commit -> Pano bandı; uygula = çıkış kodu 75 (bekçi çeker/yeniden başlatır)
+        from memobot.updater import UpdateService
+
+        def _req_exit(code, _r=runner):
+            EXIT["code"] = code
+            _r.stop.set()
+
+        def _upd_busy(_u=ui, _r=runner):
+            r = []
+            tn = getattr(_u.link, "testnet", None) if _u.link is not None else None
+            if tn is not None:
+                r += [f"{t.get('symbol')}: emir gönderiliyor / kapanıyor ({t.get('state')})"
+                      for t in list(tn.trades.values()) if t.get("state") in ("SENDING", "CLOSING")]
+            bj = getattr(getattr(_r, "backtest", None), "job", None)
+            if bj and bj.get("state") in ("QUEUED", "LOADING_DATA", "RUNNING"):
+                r.append("Backtest Laboratuvarı koşusu sürüyor")
+            oj = getattr(getattr(_r, "optimizer", None), "job", None)
+            if oj and oj.get("state") in ("QUEUED", "RUNNING"):
+                r.append("Otomatik Backtest koşusu sürüyor")
+            return r
+
+        def _upd_notify(title, lines, eid, _n=ui.notify):
+            from notify import messages as _MSG
+            _n._enqueue(_MSG.N(eid, "system", "BINANCE_DEMO", title, lines, at_ms=int(time.time() * 1000)))
+        ui.updater = UpdateService(cfg.storage.dir, request_exit=_req_exit, busy_fn=_upd_busy, notify=_upd_notify)
+        runner.tasks.append(asyncio.create_task(ui.updater.loop(runner.stop)))
         # news hub: market-wide + every ACTIVE coin (core, strategy-selected, scanned top-100, open positions)
         from newshub.service import NewsHub
         hub = ui.news_hub = NewsHub(cfg.storage.dir)
@@ -207,6 +233,7 @@ def _attach_group_engine(cfg, ui, runner) -> None:
         print(f"Çok bacaklı motor bağlanamadı: {type(e).__name__}: {e}", flush=True)
 
 
+EXIT = {"code": 0}                 # süreç çıkış kodu (memobot/updater.py: 75 = güncelleme)
 STOP_TOKEN_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", ".durdur_token")
 
 
@@ -273,7 +300,7 @@ def main(argv=None) -> int:
         asyncio.run(run_live(cfg, not a.no_server))
     except KeyboardInterrupt:
         pass
-    return 0
+    return EXIT["code"]           # 75 = güncelleme istendi (MEMOBOT_BEKCI çeker ve yeniden başlatır)
 
 
 if __name__ == "__main__":

@@ -302,6 +302,7 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;color:
 <nav class="subtabs" id="subnav" aria-label="Alt sayfalar" hidden></nav>
 
 <main class="wrap">
+  <div id="updBar" hidden style="margin-bottom:10px"></div>
   <div class="banner bad hidden" id="offline">Arka uca ulaşılamıyor. Bu sayfa yalnızca <code>python -m data_agent.main</code> ile sunulduğunda gerçek veri gösterir; ulaşılamazken hiçbir değer üretilmez.</div>
 
   <!-- ================================================================ KOMUTA -->
@@ -2998,7 +2999,29 @@ function showLiveRefusal(e){var m=(e.body&&e.body.missing)||[];$('bxErr').innerH
 
 /* ------------------------------------------------------------------ boot */
 loadApp();
-setInterval(function(){if(page!=='komuta')get('/api/orchestrator/state').then(function(o){setConn(true,'arka uç bağlı');var ks=o.kill_switch;$('ksPill').hidden=!ks;if(ks)$('ksPill').className='pill bad'}).catch(function(e){setConn(e.status===503,e.status===503?'arka uç bağlı':'bağlantı yok')})},5000);
+/* ---- uzaktan güncelleme (memobot/updater.py + MEMOBOT_BEKCI) ---- */
+var UPD={v:null};
+function loadUpd(){get('/api/update/status').then(function(v){UPD.v=v;renderUpd()}).catch(function(){})}
+function renderUpd(){var v=UPD.v,b=$('updBar');if(!v){b.hidden=true;return}
+  var le=v.last_event,recent=le&&Date.now()-le.at_ms<24*3600e3,h='';
+  if(v.applying)h='<div class="banner warn"><b>Bot güncelleniyor ve yeniden başlıyor…</b> 1-3 dakika sürebilir; sayfa kendiliğinden geri gelir.</div>';
+  else{
+    if(recent&&le.kind==='ROLLED_BACK')h+='<div class="banner bad"><b>Son güncelleme geri alındı</b> ('+fts(le.at_ms)+'): '+esc(le.reason||'')+' — bir önceki sürüm çalışıyor.</div>';
+    if(recent&&(le.kind==='UPDATE_BLOCKED'||le.kind==='UPDATE_FAILED'))h+='<div class="banner warn"><b>Güncelleme yapılamadı</b> ('+fts(le.at_ms)+'): '+esc(le.reason||'')+'</div>';
+    if(v.behind>0){
+      h+='<div class="banner'+(v.origin_is_bad?' bad':'')+'"><b>Güncelleme var: '+v.behind+' yeni commit</b>'+(v.origin_is_bad?' (bu sürüm daha önce geri alındı; yeni commit bekleniyor)':'')+
+        '<ul class="plain" style="margin:6px 0">'+v.commits.slice(0,5).map(function(c){return '<li><span class="mono">'+esc(c.sha)+'</span> '+esc(c.subject)+'</li>'}).join('')+(v.commits.length>5?'<li class="faint">… +'+(v.commits.length-5)+'</li>':'')+'</ul>'+
+        (v.unsafe.length?'<div class="note">Şu an güncellenemez: '+esc(v.unsafe.join(' · '))+'</div>':'')+
+        '<div class="row" style="margin-top:6px"><button class="btn pri" id="updGo"'+(v.unsafe.length?' disabled':'')+'>Güncelle ve yeniden başlat</button>'+
+        '<label class="ck"><input type="checkbox" id="updAuto"'+(v.auto?' checked':'')+(v.supervised?'':' disabled')+'> Otomatik güncelle (sakin anda)</label>'+
+        '<button class="btn sm" id="updChk">Şimdi kontrol et</button></div><div id="updErr"></div></div>'}
+  }
+  b.innerHTML=h;b.hidden=!h;
+  if($('updGo'))$('updGo').onclick=function(){confirmBox('Güncellensin mi?','Bot kapanır, bekçi GitHub\'dan yeni sürümü çeker ve yeniden başlatır (1-3 dk). Açık pozisyonların stop / hedef emirleri Binance\'te kalır. Yeni sürüm sağlıklı açılmazsa önceki sürüme otomatik dönülür.','','Güncelle',function(){post('/api/update/apply',{confirm:true}).then(function(){UPD.v.applying={};renderUpd()}).catch(function(e){$('updErr').innerHTML=errBox(e)})})};
+  if($('updAuto'))$('updAuto').onchange=function(){post('/api/update/settings',{auto:this.checked}).then(function(v){UPD.v=v;renderUpd()}).catch(function(e){$('updErr').innerHTML=errBox(e)})};
+  if($('updChk'))$('updChk').onclick=function(){post('/api/update/check',{}).then(function(v){UPD.v=v;renderUpd()}).catch(function(e){$('updErr').innerHTML=errBox(e)})}}
+loadUpd();
+setInterval(function(){if((UPD.n=(UPD.n||0)+1)%12===0)loadUpd();if(page!=='komuta')get('/api/orchestrator/state').then(function(o){setConn(true,'arka uç bağlı');var ks=o.kill_switch;$('ksPill').hidden=!ks;if(ks)$('ksPill').className='pill bad'}).catch(function(e){setConn(e.status===503,e.status===503?'arka uç bağlı':'bağlantı yok')})},5000);
 route();
 </script>
 </body>

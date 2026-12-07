@@ -1110,6 +1110,9 @@ async def handle(ctx, method, path, q, body, t):
         if path == "/api/trailing":
             from memobot.trailing_api import view as trailing_view
             return trailing_view(ctx, t)
+        if path == "/api/update/status":
+            u = getattr(ctx, "updater", None)
+            return (200, u.status_view()) if u is not None else (503, {"error": "güncelleme servisi yok"})
         if path == "/api/cloud/status":
             from memobot.cloud_api import status as cl_status
             return cl_status(ctx, t)
@@ -1192,6 +1195,17 @@ async def handle(ctx, method, path, q, body, t):
         if path == "/api/optimizer/stop":
             from memobot.optimizer_api import stop as opt_stop
             return opt_stop(ctx, body, t)
+        if path in ("/api/update/apply", "/api/update/settings", "/api/update/check"):
+            u = getattr(ctx, "updater", None)
+            if u is None:
+                return 503, {"error": "güncelleme servisi yok"}
+            if path == "/api/update/apply":
+                return u.apply((body or {}).get("confirm"))
+            if path == "/api/update/settings":
+                return u.save_settings(body)
+            import asyncio
+            await asyncio.to_thread(u.check)
+            return 200, u.status_view()
         if path in ("/api/cloud/settings", "/api/cloud/token", "/api/cloud/key/generate", "/api/cloud/key/reveal",
                     "/api/cloud/plan", "/api/cloud/sync"):
             from memobot import cloud_api as CA

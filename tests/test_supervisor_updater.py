@@ -1,0 +1,196 @@
+"""Uzaktan güncelleme: bekçi (tools/supervisor.py) + bot tarafı (memobot/updater.py).  git ve bot süreci sahte."""
+from __future__ import annotations
+
+import json
+import os
+
+import pytest
+
+import tools.supervisor as S
+from memobot.updater import EXIT_UPDATE, STABLE_MS, UpdateService
+
+
+@pytest.fixture
+def sup(tmp_path, monkeypatch):
+    d = tmp_path / "data"
+    for k, v in (("DATA", d), ("STATE", d / "updater_state.json"), ("LOG", d / "bekci.log"),
+                 ("CONSOLE", d / "bot_konsol.log"), ("STOP_FLAG", d / "durdur.flag")):
+        monkeypatch.setattr(S, k, str(v))
+    monkeypatch.setattr(S, "ensure_requirements", lambda py: (True, "güncel"))
+    monkeypatch.setattr(S, "HEALTH_S", 1)
+    return d
+
+
+class FakeGit:
+    def __init__(self, head="a" * 40, origin="b" * 40, dirty="", merge_rc=0):
+        self.head, self.origin, self.dirty, self.merge_rc, self.calls = head, origin, dirty, merge_rc, []
+
+    def __call__(self, *args, timeout=120):
+        self.calls.append(args)
+        if args[:2] == ("rev-parse", "HEAD"):
+            return 0, self.head
+        if args[:2] == ("rev-parse", "origin/main"):
+            return 0, self.origin
+        if args[0] == "status":
+            return 0, self.dirty
+        if args[0] == "merge":
+            if self.merge_rc == 0:
+                self.head = self.origin
+            return self.merge_rc, "merge out"
+        if args[0] == "reset":
+            self.head = args[2]
+            return 0, ""
+        if args[0] == "log":
+            return 0, "S04 düzeltmesi"
+        return 0, ""
+
+
+def factory(codes):
+    """Her döngüde sıradaki çıkış kodu; None = sağlık kontrolü süresince açık kalır, sonra 0 ile kapanır."""
+    seq = list(codes)
+
+    class FakeBot:
+        def __init__(self, py, cmd):
+            self.code = seq.pop(0)
+            self.tail = ["son satır\n"]
+            self.p = None
+
+        def start(self):
+            pass
+
+        def wait(self, timeout=None):
+            if self.code is None:
+                if timeout is not None:
+                    return None
+                return 0
+            return self.code
+
+        def kill(self):
+            self.code = -9
+    return FakeBot
+
+
+def test_update_then_healthy_start_records_updated(sup, monkeypatch):
+    g = FakeGit()
+    monkeypatch.setattr(S, "git", g)
+    rc = S.run(py="py", health=lambda: True, sleep=lambda s: None, bot_factory=factory([EXIT_UPDATE, None]))
+    st = S.load_state()
+    assert rc == 0 and st["last_event"]["kind"] == "UPDATED" and st["last_event"]["new"] == "b" * 40
+    assert ("merge", "--ff-only", "origin/main") in g.calls and "pending_verify" not in st
+
+
+def test_unhealthy_new_version_is_rolled_back_and_marked_bad(sup, monkeypatch):
+    g = FakeGit()
+    monkeypatch.setattr(S, "git", g)
+    S.run(py="py", health=lambda: False, sleep=lambda s: None, bot_factory=factory([EXIT_UPDATE, 1, 0]))
+    st = S.load_state()
+    kinds = [e["kind"] for e in st["events"]]
+    assert "ROLLED_BACK" in kinds and st["bad_commit"] == "b" * 40
+    assert ("reset", "--hard", "a" * 40) in g.calls and g.head == "a" * 40
+    # the same bad commit is not tried again
+    S.do_update(st, "py")
+    assert st["last_event"]["kind"] == "UPDATE_SKIPPED"
+
+
+def test_dirty_tree_blocks_update_and_crash_restarts_with_backoff(sup, monkeypatch):
+    g = FakeGit(dirty=" M strategy_agent/suite/agent.py")
+    monkeypatch.setattr(S, "git", g)
+    waits = []
+    S.run(py="py", health=lambda: True, sleep=waits.append, bot_factory=factory([EXIT_UPDATE, 3, 0]))
+    st = S.load_state()
+    kinds = [e["kind"] for e in st["events"]]
+    assert kinds == ["UPDATE_BLOCKED", "CRASHED"] and waits == [5]
+    assert not any(c[0] == "merge" for c in g.calls)
+
+
+def test_stop_flag_ends_the_supervisor(sup, monkeypatch):
+    monkeypatch.setattr(S, "git", FakeGit())
+
+    class StopBot(factory([3])):
+        def wait(self, timeout=None):
+            os.makedirs(S.DATA, exist_ok=True)
+            open(S.STOP_FLAG, "w").close()
+            return 3
+    assert S.run(py="py", health=lambda: True, sleep=lambda s: None, bot_factory=StopBot, max_cycles=5) == 0
+    assert not os.path.exists(S.STOP_FLAG)
+
+
+# ------------------------------------------------------------------ bot tarafı
+class BotGit:
+    def __init__(self, behind=2, rc=0):
+        self.behind, self.rc = behind, rc
+
+    def __call__(self, *args, timeout=90):
+        if args[0] == "fetch":
+            return self.rc, "", "fatal: unable to access" if self.rc else ""
+        if args[:2] == ("rev-parse", "HEAD"):
+            return 0, "a" * 40, ""
+        if args[:2] == ("rev-parse", "origin/main"):
+            return 0, "b" * 40, ""
+        if args[0] == "rev-list":
+            return 0, str(self.behind), ""
+        if args[0] == "log" and "-1" in args:
+            return 0, "mevcut", ""
+        if args[0] == "log":
+            return 0, "\n".join(f"c{i}\t1796600000\tcommit {i}" for i in range(self.behind)), ""
+        return 0, "", ""
+
+
+def _upd(tmp_path, supervised=True, busy=(), t=None, **kw):
+    t = t or {"now": 1_000_000}
+    exits = []
+    u = UpdateService(str(tmp_path), git=BotGit(**kw), clock=lambda: t["now"],
+                      environ={"MEMOBOT_SUPERVISED": "1"} if supervised else {}, request_exit=exits.append,
+                      busy_fn=lambda: list(busy))
+    return u, exits, t
+
+
+def test_check_lists_new_commits_and_apply_exits_with_75(tmp_path):
+    u, exits, _ = _upd(tmp_path)
+    i = u.check()
+    assert i["behind"] == 2 and [c["subject"] for c in i["commits"]] == ["commit 0", "commit 1"]
+    assert u.apply(False)[0] == 400
+    code, r = u.apply(True)
+    assert code == 202 and exits == [EXIT_UPDATE]
+    assert u.apply(True)[0] == 409                                   # only once
+
+
+def test_apply_refused_when_unsafe_or_unsupervised_or_up_to_date(tmp_path):
+    u, exits, _ = _upd(tmp_path, busy=["BTCUSDT: emir gönderiliyor"])
+    u.check()
+    code, r = u.apply(True)
+    assert code == 409 and "BTCUSDT: emir gönderiliyor" in r["errors"] and exits == []
+    u2, exits2, _ = _upd(tmp_path / "x", supervised=False)
+    u2.check()
+    assert u2.apply(True)[0] == 409 and exits2 == []
+    u3, exits3, _ = _upd(tmp_path / "y", behind=0)
+    u3.check()
+    assert u3.apply(True)[0] == 409
+    u4, _, _ = _upd(tmp_path / "z", rc=1)
+    assert u4.check()["fetch_error"]
+
+
+def test_auto_waits_until_origin_is_stable_and_skips_bad_commit(tmp_path):
+    u, exits, t = _upd(tmp_path)
+    assert u.save_settings({"auto": True})[0] == 200
+    u.check()
+    assert not u.auto_due()                                          # just seen: wait STABLE_MS
+    t["now"] += STABLE_MS
+    assert u.auto_due()
+    with open(u.state_path, "w", encoding="utf-8") as fh:
+        json.dump({"bad_commit": "b" * 40}, fh)
+    assert not u.auto_due() and u.status_view()["origin_is_bad"]
+
+
+def test_supervisor_events_are_notified_once(tmp_path):
+    sent = []
+    u, _, _ = _upd(tmp_path)
+    u.notify = lambda title, lines, eid: sent.append((title, eid))
+    with open(u.state_path, "w", encoding="utf-8") as fh:
+        json.dump({"events": [{"id": "UPDATED-1", "kind": "UPDATED", "prev": "a" * 40, "new": "b" * 40,
+                               "subject": "S04", "at_ms": 1},
+                              {"id": "ROLLED_BACK-2", "kind": "ROLLED_BACK", "reason": "sağlıksız", "at_ms": 2},
+                              {"id": "UPDATE_SKIPPED-3", "kind": "UPDATE_SKIPPED", "at_ms": 3}]}, fh)
+    assert u.notify_events() == 2 and [x[0] for x in sent] == ["Bot güncellendi ve yeniden başladı",
+                                                               "GÜNCELLEME GERİ ALINDI"]
+    assert u.notify_events() == 0
