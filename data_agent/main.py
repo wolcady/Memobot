@@ -20,7 +20,11 @@ from .config import load_config
 async def run_live(cfg, serve: bool) -> None:
     from .runner import LiveRunner
     from .server import UiServer
+    from .startup_page import StartupPage, step
+    boot = StartupPage(cfg.server.host, cfg.server.port, cfg.storage.dir) if serve else None
+    step("veriler yükleniyor, stratejiler ısınıyor")
     runner = LiveRunner(cfg)
+    step("arayüz hazırlanıyor")
     ui = None
     if serve:
         ui = UiServer(cfg, runner.engine, runner.storage,
@@ -155,7 +159,16 @@ async def run_live(cfg, serve: bool) -> None:
         except Exception as e:                             # noqa: BLE001 - the bot runs without reports
             ui.reports = None
             print(f"Raporlar modülü başlatılamadı: {type(e).__name__}: {e}", flush=True)
-        await ui.start()
+        if boot is not None:
+            boot.close()                              # açılış sayfası portu bırakır, gerçek arayüz aynı portu alır
+        for _i in range(20):                          # port hemen boşalmazsa (Windows) kısa aralıklarla yeniden dene
+            try:
+                await ui.start()
+                break
+            except OSError:
+                if _i == 19:
+                    raise
+                await asyncio.sleep(0.5)
         print(f"UI: http://{cfg.server.host}:{cfg.server.port}/", flush=True)
         _arm_local_stop(ui, runner)
     loop = asyncio.get_running_loop()
