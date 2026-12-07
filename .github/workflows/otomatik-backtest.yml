@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       strategies:
-        description: "Stratejiler: virgülle (örn. S01_ALPHATREND,S20_SUPERTREND) ya da ALL"
+        description: "PLAN = bottaki günlük plan (cloud/auto_plan.json; aşağıdaki diğer alanlar yok sayılır) · ya da virgülle strateji kodları · ya da ALL"
         required: true
-        default: "S01_ALPHATREND,S20_SUPERTREND"
+        default: "PLAN"
       symbols:
         description: "Semboller (virgülle, en fazla 10)"
         required: true
@@ -77,10 +77,10 @@ jobs:
           TRIALS: ${{ inputs.trials }}
           FOLDS: ${{ inputs.folds }}
         run: |
-          if [ "$EVENT" = "schedule" ]; then
-            if [ ! -f cloud/auto_plan.json ]; then echo "cloud/auto_plan.json yok: günlük koşu atlandı"; exit 1; fi
+          if [ "$EVENT" = "schedule" ] || [ "$(echo "$STRATS" | tr '[:lower:]' '[:upper:]' | xargs)" = "PLAN" ]; then
+            if [ ! -f cloud/auto_plan.json ]; then echo "cloud/auto_plan.json yok: önce bottan günlük planı kaydedip push edin"; exit 1; fi
             python -m tools.cloud_optimize --plan cloud/auto_plan.json >> "$GITHUB_OUTPUT"
-            echo "mode=scheduled" >> "$GITHUB_OUTPUT"
+            if [ "$EVENT" = "schedule" ]; then echo "mode=scheduled" >> "$GITHUB_OUTPUT"; else echo "mode=manual" >> "$GITHUB_OUTPUT"; fi
           else
             python tools/manual_plan.py >> "$GITHUB_OUTPUT"
           fi
