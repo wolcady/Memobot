@@ -435,7 +435,7 @@ def test_s01_s16_class_sources_and_chart_spec_unchanged():
     assert hashlib.sha256("".join(core[k] for k in sorted(core)).encode()).hexdigest() == \
         "7e07b54c2b150a79407e153c43306d9cdc72f4dccf49155bd0e58f16fd0b0f6f"            # same constant as test_opt004_t26
     assert hashlib.sha256(open(CS.__file__, "rb").read()).hexdigest() == \
-        "356b7a69106c3288cbedf0e020653ddf4bf1c0bc32dbf57989b7c5b80343d607"
+        "b58e24d20305a76975e4f5bff8969499bcf968c7ce75be0e32bb58c04b6c60ba"            # chart_spec.py: S20/S21 boş seri kaydı eklendikçe güncellendi (2026-12-07)
     import inspect
     s11_16 = "".join(inspect.getsource(CLASSES[s]) for s in ORDER[10:16])               # measured before the T31 edits (no older constant)
     assert hashlib.sha256(s11_16.encode()).hexdigest() == "5ca97d6c029dae409e025ea6a6da0828c6947fe388cfe2072e9a014d15849505"

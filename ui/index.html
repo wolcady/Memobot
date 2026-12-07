@@ -714,8 +714,12 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;color:
       <div class="ph"><div><h2 class="h2">Backtest Laboratuvarı</h2>
         <p class="lead" style="margin-top:4px">Gerçek Binance geçmiş mumları, gerçek Strateji Ajanı kodu ve aynı Risk / maliyet kuralları. Kapanmış mumlar; giriş bir sonraki mumun açılışında.</p></div>
         <span class="b p" style="font-size:11.5px;padding:5px 10px">Geçmiş veri · emir göndermez</span></div>
+      <div class="seg" role="group" aria-label="Backtest türü" id="btModeTabs" style="margin-top:10px">
+        <button type="button" data-m="manual" aria-pressed="true">Manuel</button>
+        <button type="button" data-m="auto" aria-pressed="false">Otomatik Backtest</button>
+      </div>
     </div>
-    <div class="grid g-main g-bt">
+    <div id="btManualWrap" class="grid g-main g-bt">
       <div class="panel" style="align-self:start">
         <div class="ph"><span class="ttl"><i></i>Ayarlar</span></div>
         <form class="form" id="btForm" onsubmit="return false">
@@ -768,6 +772,54 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;color:
           <div class="ph"><span class="ttl"><i></i>Sonuç</span>
             <select id="btHist" aria-label="Kayıtlı sonuçlar"><option value="">— kayıtlı sonuç seç —</option></select></div>
           <div id="btResult"><div class="empty">Henüz çalıştırılmadı. Sonuçlar yalnızca gerçek bir backtest koşusundan sonra gösterilir.</div></div>
+        </div>
+      </div>
+    </div>
+    <div id="btAutoWrap" class="grid g-main g-bt" hidden>
+      <div class="panel" style="align-self:start">
+        <div class="ph"><span class="ttl"><i></i>Otomatik Backtest · Ayarlar</span></div>
+        <div class="banner">Aynı backtest motoru (üstteki "Manuel" ile birebir aynı doğrulama ve maliyet kuralları); Optuna her denemeyi bu motora gönderir, hiçbir şeyi kalıcı olarak değiştirmez. Normal bir Backtest koşusu çalışırken otomatik koşu ASLA aynı anda başlamaz — kullanıcı önceliklidir.</div>
+        <form class="form" id="obForm" onsubmit="return false">
+          <div class="field"><span>Semboller</span><div class="row" id="obSyms"></div></div>
+          <div class="row">
+            <label class="field" style="flex:1"><span>Başlangıç (UTC gün)</span><input type="date" id="obStart"></label>
+            <label class="field" style="flex:1"><span>Bitiş (UTC gün, dahil)</span><input type="date" id="obEnd"></label>
+          </div>
+          <div class="field"><span>Stratejiler (her biri ayrı ayrı optimize edilir)</span>
+            <div class="row" style="margin-bottom:4px"><button type="button" class="btn sm" id="obAll">Tümü</button><button type="button" class="btn sm" id="obNone">Hiçbiri</button></div>
+            <div id="obStrats" style="display:grid;gap:4px"></div></div>
+          <div class="row">
+            <label class="field" style="flex:1"><span>Deneme sayısı (strateji başına)</span><input type="number" id="obTrials" min="10" max="2000" step="10"></label>
+            <label class="field" style="flex:1"><span>Dilim sayısı (tutarlılık)</span><input type="number" id="obFolds" min="2" max="12" step="1"></label>
+          </div>
+          <div class="ttl" style="margin-top:6px;padding-top:12px;border-top:1px solid var(--line)"><i style="--c:var(--c-risk)"></i>Çalıştırma</div>
+          <div class="seg" role="group" aria-label="Çalıştırma türü" id="obModeTabs">
+            <button type="button" data-m="manual" aria-pressed="true">Manuel başlat</button>
+            <button type="button" data-m="scheduled" aria-pressed="false">Zamanlanmış</button>
+          </div>
+          <div id="obSchedWrap" hidden style="display:grid;gap:8px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px">
+            <label class="field"><span>Sıklık</span><select id="obFreq"><option value="daily">Günlük</option><option value="weekly">Haftalık</option></select></label>
+            <label class="field" id="obWdayWrap"><span>Gün</span><select id="obWday"><option value="0">Pazartesi</option><option value="1">Salı</option><option value="2">Çarşamba</option><option value="3">Perşembe</option><option value="4">Cuma</option><option value="5">Cumartesi</option><option value="6">Pazar</option></select></label>
+            <div class="row">
+              <label class="field" style="flex:1"><span>Saat (UTC)</span><input type="number" id="obHour" min="0" max="23" step="1"></label>
+              <label class="field" style="flex:1"><span>Dakika</span><input type="number" id="obMinute" min="0" max="59" step="1"></label>
+            </div>
+            <div class="note" id="obNextRun"></div>
+          </div>
+          <div id="obFormErr"></div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn" id="obSave">Ayarları kaydet</button>
+            <button class="btn pri" id="obRun">Şimdi başlat</button>
+            <button class="btn danger" id="obStop" disabled>Durdur</button>
+          </div>
+          <div id="obProg" class="hidden" style="margin-top:8px"><div class="prog"><span id="obProgBar" style="width:0"></span></div><div class="mono faint" id="obProgTxt" style="font-size:11.5px;margin-top:4px"></div></div>
+        </form>
+      </div>
+      <div class="grid" style="align-content:start">
+        <div class="panel">
+          <div class="ph"><span class="ttl"><i></i>Sonuçlar (strateji başına: parametre önemi, en iyi adaylar, DSR/PBO)</span>
+            <select id="obHist" aria-label="Kayıtlı optimizasyon sonuçları"><option value="">— kayıtlı koşu seç —</option></select></div>
+          <div id="obResult"><div class="empty">Henüz çalıştırılmadı. Sonuçlar yalnızca gerçek bir optimizasyon koşusundan sonra gösterilir.</div></div>
         </div>
       </div>
     </div>
@@ -1994,8 +2046,11 @@ function renderDTables(){var d=D.d;var ev=d.recent_evaluations||[];
 
 /* ================================================================ BACKTEST */
 var B={cfg:null,res:null,poll:null,run:'PORTFOLIO'};
-function initBacktest(){get('/api/backtest/config').then(function(c){B.cfg=c;renderBtForm();}).catch(function(e){$('btFormErr').innerHTML=errBox(e);$('btRun').disabled=true});
-  loadHist();every(pollBt,1500)}
+function initBacktest(){get('/api/backtest/config').then(function(c){B.cfg=c;renderBtForm();initObForm(c)}).catch(function(e){$('btFormErr').innerHTML=errBox(e);$('btRun').disabled=true});
+  loadHist();every(pollBt,1500);loadObList();every(pollOb,2000);
+  [].forEach.call($('btModeTabs').querySelectorAll('button'),function(b){b.onclick=function(){
+    [].forEach.call($('btModeTabs').querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b)});
+    $('btManualWrap').hidden=b.dataset.m!=='manual';$('btAutoWrap').hidden=b.dataset.m!=='auto'}})}
 function iso(d){return d.toISOString().slice(0,10)}
 function renderBtForm(){var c=B.cfg,s=c.saved||{};var today=new Date();var end=new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),today.getUTCDate()-1));var st=new Date(end.getTime()-30*864e5);
   $('btSyms').innerHTML=c.symbols.map(function(x){return '<label class="ck"><input type="checkbox" name="bs" value="'+x+'"'+((!s.symbols&&TRADING.indexOf(x)>=0)||(s.symbols&&s.symbols.indexOf(x)>=0)?' checked':'')+'> '+x+'</label>'}).join('')+
@@ -2039,6 +2094,59 @@ function pollBt(){if(page!=='backtest')return;get('/api/backtest/status').then(f
 function loadHist(sel){get('/api/backtest/list').then(function(l){var h=$('btHist');h.innerHTML='<option value="">— kayıtlı sonuç seç —</option>'+l.map(function(x){var m=x.portfolio||{};return '<option value="'+esc(x.id)+'">'+fts(x.created_ms)+' · '+esc(x.run_id||'eski biçim')+' · '+esc((x.params.symbols||[]).join('/'))+' · '+x.params.strategies.length+' strateji · '+x.params.start+'→'+x.params.end+' · '+nf(x.capital,0)+' USDT · '+pct(m.net_return_pct)+(x.integrity_status==='OK'?'':x.integrity_status==='LEGACY_UNVERIFIED'?' · doğrulanmamış':' · TUTARSIZ')+'</option>'}).join('');
   if(sel){h.value=sel;loadResult(sel)}}).catch(function(){})}
 $('btHist').onchange=function(){if(this.value)loadResult(this.value)};
+/* ---- Otomatik Backtest (OPT-OTO): aynı motor, ayrı Optuna katmanı - normal Backtest işini ASLA bölmez ---- */
+var OB={opts:null,status:null};
+function initObForm(cfg){get('/api/optimizer/options').then(function(o){OB.opts=o;get('/api/optimizer/status').then(function(s){renderObForm(cfg,o,s)})}).catch(function(e){$('obFormErr').innerHTML=errBox(e)})}
+function renderObForm(cfg,o,s){var set=s.settings||{};
+  $('obSyms').innerHTML=cfg.symbols.map(function(x){return '<label class="ck"><input type="checkbox" name="os" value="'+x+'"'+((set.symbols||[]).indexOf(x)>=0?' checked':(!set.symbols&&TRADING.indexOf(x)>=0?' checked':''))+'> '+x+'</label>'}).join('');
+  $('obStrats').innerHTML=o.strategies.map(function(x){return '<label class="ck"><input type="checkbox" name="ost" value="'+x.strategy_id+'"'+((set.strategies||[]).indexOf(x.strategy_id)>=0?' checked':'')+'> '+esc(x.name)+'</label>'}).join('');
+  var today=new Date();var end=new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),today.getUTCDate()-1));var st=new Date(end.getTime()-180*864e5);
+  $('obStart').value=set.start||iso(st);$('obEnd').value=set.end||iso(end);$('obEnd').max=iso(end);
+  $('obTrials').value=set.n_trials||200;$('obFolds').value=set.folds||4;
+  var sch=set.schedule||{};$('obFreq').value=sch.frequency||'weekly';$('obWday').value=(sch.weekday!=null?sch.weekday:6)+'';$('obHour').value=sch.hour!=null?sch.hour:3;$('obMinute').value=sch.minute!=null?sch.minute:0;
+  $('obWdayWrap').hidden=$('obFreq').value!=='weekly';
+  obSetMode(set.mode||'manual');renderObStatus(s)}
+function obSetMode(m){[].forEach.call($('obModeTabs').querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',b.dataset.m===m)});$('obSchedWrap').hidden=m!=='scheduled'}
+[].forEach.call($('obModeTabs').querySelectorAll('button'),function(b){b.onclick=function(){obSetMode(b.dataset.m)}});
+$('obFreq').onchange=function(){$('obWdayWrap').hidden=this.value!=='weekly'};
+$('obAll').onclick=function(){document.querySelectorAll('[name=ost]').forEach(function(x){x.checked=true})};
+$('obNone').onclick=function(){document.querySelectorAll('[name=ost]').forEach(function(x){x.checked=false})};
+function obMode(){var b=$('obModeTabs').querySelector('[aria-pressed=true]');return b?b.dataset.m:'manual'}
+function obForm(){return {mode:obMode(),symbols:[].slice.call(document.querySelectorAll('[name=os]:checked')).map(function(x){return x.value}),
+  strategies:[].slice.call(document.querySelectorAll('[name=ost]:checked')).map(function(x){return x.value}),
+  start:$('obStart').value,end:$('obEnd').value,n_trials:num('obTrials'),folds:num('obFolds'),
+  schedule:{frequency:$('obFreq').value,weekday:Number($('obWday').value),hour:num('obHour'),minute:num('obMinute')}}}
+$('obSave').onclick=function(){$('obFormErr').innerHTML='';post('/api/optimizer/settings',obForm()).then(function(){pollOb()}).catch(function(e){$('obFormErr').innerHTML=errBox(e)})};
+$('obRun').onclick=function(){$('obFormErr').innerHTML='';post('/api/optimizer/start',obForm()).then(function(){pollOb()}).catch(function(e){$('obFormErr').innerHTML=errBox(e)})};
+$('obStop').onclick=function(){post('/api/optimizer/stop',{}).then(function(){pollOb()}).catch(function(e){$('obFormErr').innerHTML=errBox(e)})};
+function renderObStatus(s){OB.status=s;var busy=['QUEUED','RUNNING'].indexOf(s.state)>=0;
+  $('obProg').classList.toggle('hidden',s.state==='IDLE'&&s.state!=='STOPPING');$('obStop').disabled=!busy;$('obRun').disabled=busy;
+  $('obProgBar').style.width=Math.round((s.progress||0)*100)+'%';
+  var SM={QUEUED:'sırada',RUNNING:'çalışıyor',STOPPING:'durduruluyor',DONE:'tamamlandı',ERROR:'HATA',IDLE:'boşta'};
+  $('obProgTxt').innerHTML=esc((SM[s.state]||s.state)+(s.message?' · '+s.message:''))+(s.error?'<div class="err">'+esc(s.error)+'</div>':'');
+  $('obNextRun').textContent=s.next_scheduled_ms?('Sıradaki otomatik koşu: '+fts(s.next_scheduled_ms)):'Zamanlama kapalı (yalnızca manuel başlatma).';
+  if(s.state==='DONE'&&OB.lastDone!==s.id){OB.lastDone=s.id;loadObList(s.id)}}
+function pollOb(){if(page!=='backtest')return;get('/api/optimizer/status').then(function(s){renderObStatus(s)}).catch(function(){})}
+function loadObList(sel){get('/api/optimizer/list').then(function(l){var h=$('obHist');h.innerHTML='<option value="">— kayıtlı koşu seç —</option>'+l.map(function(x){return '<option value="'+esc(x.id)+'">'+fts(x.finished_ms)+' · '+esc(x.strategies.join(', '))+' · '+esc((x.symbols||[]).join('/'))+' · '+(x.mode==='scheduled'?'zamanlanmış':'manuel')+'</option>'}).join('');
+  if(sel){h.value=sel;loadObResult(sel)}}).catch(function(){})}
+$('obHist').onchange=function(){if(this.value)loadObResult(this.value)};
+function obBar(label,v){var pct=Math.max(0,Math.min(100,Math.round((v||0)*100)));return '<div style="margin:4px 0"><div class="mono faint" style="font-size:11px;display:flex;justify-content:space-between"><span>'+esc(label)+'</span><span>'+pct+'%</span></div><div style="height:6px;border-radius:4px;background:var(--panel-2);overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent)"></div></div></div>'}
+const OB_VERDICT_CLS={'ANLAMLI':'g','ŞÜPHELİ':'y','GÜRÜLTÜ':'r','YETERSİZ_VERİ':'n'};
+function loadObResult(id){$('obResult').innerHTML='<div class="empty">sonuç yükleniyor…</div>';get('/api/optimizer/result?id='+encodeURIComponent(id)).then(function(r){renderObResult(r)}).catch(function(e){$('obResult').innerHTML=errBox(e)})}
+function renderObResult(r){var html='<div class="note" style="margin-bottom:8px">Koşu: '+fts(r.finished_ms)+' · '+esc((r.cfg.symbols||[]).join('/'))+' · '+(r.cfg.mode==='scheduled'?'zamanlanmış':'manuel')+'</div>';
+  Object.keys(r.results).forEach(function(sid){var d=r.results[sid];
+    if(d.error){html+='<div class="sfcard"><div class="ttl" style="margin:0">'+esc(sid)+'</div><div class="banner bad">'+esc(JSON.stringify(d.error))+'</div></div>';return}
+    html+='<div class="sfcard" style="margin-bottom:10px"><div class="ttl" style="margin:0">'+esc(d.strategy_name)+' <span class="faint mono" style="font-size:10.5px">'+d.n_trials_completed+'/'+d.n_trials_total+' deneme</span></div>';
+    var imps=d.param_importances||{},keys=Object.keys(imps).sort(function(a,b){return imps[b]-imps[a]});
+    html+='<div style="margin:6px 0"><div class="mono faint" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Parametre önemi (fANOVA)</div>'+(keys.length?keys.map(function(k){return obBar(k,imps[k])}).join(''):'<div class="note">henüz yok</div>')+'</div>';
+    html+='<div class="note" style="margin:4px 0">PBO (aşırı uyum olasılığı): '+(d.pbo&&d.pbo.status==='OK'?pct(d.pbo.pbo*100):'yetersiz veri')+'</div>';
+    html+='<table class="tbl" style="width:100%;font-size:11.5px"><thead><tr><th>#</th><th>Parametreler</th><th>Net getiri</th><th>Sharpe</th><th>İşlem</th><th>DSR</th><th>Tutarlılık</th><th>Karar</th></tr></thead><tbody>'+
+      (d.best||[]).map(function(b){var q=b.quantstats||{},dsr=b.dsr||{},cons=b.fold_consistency||{};
+        return '<tr><td>'+b.rank+'</td><td class="mono" style="font-size:10.5px">'+esc(JSON.stringify(b.params))+'</td>'+
+          '<td>'+pct(b.metrics.net_return_pct)+'</td><td>'+(q.status==='OK'?nf(q.sharpe,2):'—')+'</td><td>'+b.metrics.trades+'</td>'+
+          '<td>'+(dsr.status==='OK'?nf(dsr.dsr,2):'—')+'</td><td>'+(cons.consistency!=null?pct(cons.consistency*100):'—')+'</td>'+
+          '<td><span class="b '+(OB_VERDICT_CLS[b.verdict]||'n')+'">'+esc(b.verdict)+'</span></td></tr>'}).join('')+'</tbody></table></div>'});
+  $('obResult').innerHTML=html}
 function loadResult(id){$('btResult').innerHTML='<div class="empty">sonuç yükleniyor…</div>';get('/api/backtest/result?id='+encodeURIComponent(id)).then(function(r){B.res=r;B.run='PORTFOLIO';renderResult()}).catch(function(e){$('btResult').innerHTML=errBox(e)})}
 function kpi(l,v,cls,sub){return '<div class="kpi"><small>'+l+'</small><strong class="'+(cls||'')+'">'+v+'</strong>'+(sub?'<em>'+sub+'</em>':'')+'</div>'}
 function lineChart(series,H,fmt,zero){var W=760,pl=62,pr=10,pt=10,pb=22,cw=W-pl-pr,ch=H-pt-pb;var all=[].concat.apply([],series.map(function(s){return s.pts.map(function(p){return p[1]})}));if(!all.length)return '<div class="empty">veri yok</div>';
