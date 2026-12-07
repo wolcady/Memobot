@@ -161,8 +161,8 @@ class _FakeStudy:
     def __init__(self):
         self.trials = []
 
-    def optimize(self, objective, n_trials, n_jobs=1, gc_after_trial=True):
-        rnd = random.Random(42)
+    def optimize(self, objective, n_trials, n_jobs=1, gc_after_trial=True, timeout=None, callbacks=None):
+        rnd = random.Random(42)                       # gerçek optuna API'si: timeout + callbacks(study, trial)
         for i in range(n_trials):
             t = _FakeOptunaTrial(i, rnd)
             try:
@@ -170,6 +170,8 @@ class _FakeStudy:
             except _TrialPruned:
                 t.value = None
             self.trials.append(t)
+            for cb in callbacks or []:
+                cb(self, t)
 
     @property
     def best_trial(self):
