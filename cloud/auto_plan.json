@@ -1,0 +1,17 @@
+{
+ "strategies": [
+  "S01_ALPHATREND",
+  "S02_EMA_TREND",
+  "S03_FVG",
+  "S04_DONCHIAN",
+  "S05_RANGE_MEANREV"
+ ],
+ "symbols": [
+  "BTCUSDT",
+  "ETHUSDT"
+ ],
+ "window_days": 180,
+ "n_trials": 200,
+ "folds": 4,
+ "updated_ms": 1796629628866
+}
