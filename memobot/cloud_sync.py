@@ -53,15 +53,31 @@ def http_get(url, headers=None, timeout=30.0, follow_without_auth=False):
         return e.code, dict(e.headers or {}), e.read() if hasattr(e, "read") else b""
 
 
+def http_send(method, url, headers=None, body=None, timeout=30.0):
+    """(status, headers, body) - GitHub API yazma çağrıları (PATCH/POST), yönlendirme izlenmez."""
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, method=method,
+                                 headers={**(headers or {}), "Content-Type": "application/json"})
+    try:
+        with urllib.request.build_opener(_NoRedirect).open(req, timeout=timeout) as r:
+            return r.status, dict(r.headers), r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, dict(e.headers or {}), e.read() if hasattr(e, "read") else b""
+
+
+PLAN_VAR = "MEMOBOT_PLAN"
+
+
 def _mask(t: str) -> str:
     t = str(t or "")
     return (t[:4] + "…" + t[-4:]) if len(t) > 12 else "…"
 
 
 class CloudSync:
-    def __init__(self, data_dir, opt_dir, repo_root=ROOT, http=http_get, backend=None, reason=None, clock=_now_ms):
+    def __init__(self, data_dir, opt_dir, repo_root=ROOT, http=http_get, backend=None, reason=None, clock=_now_ms,
+                 send=http_send):
         self.dir, self.opt_dir, self.root = data_dir, opt_dir, repo_root
-        self.http, self.clock = http, clock
+        self.http, self.clock, self.send = http, clock, send
         if backend is None and reason is None:
             backend, reason = pick_backend()
         self.backend, self.reason = backend, reason
@@ -161,7 +177,9 @@ class CloudSync:
 
     # ------------------------------------------------------------------ günlük koşu planı
     def plan_path(self):
-        return os.path.join(self.root, "cloud", "auto_plan.json")
+        # yerel kopya git DIŞINDA (data/): repodaki izlenen bir dosyayı değiştirmek bekçinin güncellemesini
+        # "yerelde değişmiş dosya var" diye durduruyordu.  Asıl kaynak: GitHub Actions değişkeni MEMOBOT_PLAN.
+        return os.path.join(self.dir, "cloud_plan.json")
 
     def read_plan(self):
         try:
@@ -195,8 +213,34 @@ class CloudSync:
         with open(tmp, "w", encoding="utf-8") as fh:
             json.dump(plan, fh, ensure_ascii=False, indent=1)
         os.replace(tmp, self.plan_path())
-        return 200, {"ok": True, "plan": plan,
-                     "note": "GitHub'a gitmesi için: git add cloud ; git commit -m plan ; git push"}
+        ok, msg = self.push_plan(plan)
+        self.state["plan_pushed"] = {"at_ms": self.clock(), "ok": ok, "message": msg}
+        self._save_state()
+        return (200 if ok else 502), {"ok": ok, "plan": plan, "note": msg, "error": None if ok else msg}
+
+    def push_plan(self, plan) -> tuple[bool, str]:
+        """Planı GitHub Actions değişkeni MEMOBOT_PLAN olarak yazar (git commit/push YOK).  Token'da
+        "Variables: Read and write" izni gerekir."""
+        try:
+            s = self._secrets()
+        except SecretStoreError as e:
+            return False, str(e)
+        if not s.get("token"):
+            return False, "plan yerelde kaydedildi ama GitHub token'ı yok: GitHub'a gönderilmedi"
+        repo = self.state["repo"]
+        h = {"Authorization": f"Bearer {s['token']}", "Accept": "application/vnd.github+json",
+             "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "memobot"}
+        val = json.dumps({k: plan[k] for k in ("strategies", "symbols", "window_days", "n_trials", "folds")})
+        st, _, _ = self.send("PATCH", f"{API}/repos/{repo}/actions/variables/{PLAN_VAR}", h,
+                             {"name": PLAN_VAR, "value": val})
+        if st == 404:
+            st, _, _ = self.send("POST", f"{API}/repos/{repo}/actions/variables", h, {"name": PLAN_VAR, "value": val})
+        if st in (200, 201, 204):
+            return True, "plan GitHub'a gönderildi (bir sonraki günlük koşu ve 'PLAN' ile elle koşu bunu kullanır)"
+        if st in (401, 403):
+            return False, (f"GitHub reddetti (HTTP {st}): token'a 'Variables: Read and write' izni ekleyin "
+                           "(GitHub -> Settings -> Developer settings -> token -> Edit)")
+        return False, f"plan GitHub'a gönderilemedi: HTTP {st}"
 
     # ------------------------------------------------------------------ görünüm
     def status_view(self) -> dict:
@@ -205,7 +249,8 @@ class CloudSync:
             serr = None
         except SecretStoreError as e:
             s, serr = {}, str(e)
-        st = {k: self.state.get(k) for k in ("repo", "enabled", "last_check_ms", "last_error", "last_import")}
+        st = {k: self.state.get(k) for k in ("repo", "enabled", "last_check_ms", "last_error", "last_import",
+                                              "plan_pushed")}
         return {**st, "imported_count": len(self.state.get("imported") or []),
                 "token_stored": bool(s.get("token")), "token_masked": _mask(s.get("token")) if s.get("token") else None,
                 "key_stored": bool(s.get("key")), "secret_error": serr,

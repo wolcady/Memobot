@@ -141,6 +141,13 @@ def do_update(st: dict, py) -> bool:
         event(st, "UPDATE_SKIPPED", reason=f"{target[:7]} daha önce geri alındı (kötü sürüm); yeni commit bekleniyor")
         return False
     _, dirty = git("status", "--porcelain", "--untracked-files=no")
+    # eski botun yazdığı plan dosyası (artık data/ + GitHub değişkeninde): yerel değişikliği atılır, güncellemeyi
+    # durdurmaz.  Başka her değişmiş dosya yine durdurur.
+    lines = [x for x in dirty.splitlines() if x.strip()]
+    if lines and all(x[3:].strip() == "cloud/auto_plan.json" for x in lines):
+        git("checkout", "--", "cloud/auto_plan.json")
+        log("cloud/auto_plan.json yerel değişikliği atıldı (plan artık GitHub değişkeninde)")
+        _, dirty = git("status", "--porcelain", "--untracked-files=no")
     if dirty:
         event(st, "UPDATE_BLOCKED", reason="yerelde değiştirilmiş dosya var; güncelleme yapılmadı",
               files=dirty.splitlines()[:10])

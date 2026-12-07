@@ -73,9 +73,24 @@ def test_token_key_and_plan_are_validated_and_stored_encrypted(tmp_path):
     v = cs.status_view()
     assert v["token_stored"] and v["key_stored"] and "github_pat_AAAA" not in json.dumps(v)
     assert cs.save_plan({"strategies": ["S99"], "symbols": [], "window_days": 1, "n_trials": 5, "folds": 1})[0] == 400
+    sent = []
+
+    def send(method, url, headers=None, body=None, timeout=30.0):
+        sent.append((method, url, body))
+        return (404, {}, b"") if method == "PATCH" else (201, {}, b"")
+    cs.send = send
     code, r = cs.save_plan({"strategies": ["S04_DONCHIAN"], "symbols": ["BTCUSDT"], "window_days": 180,
                             "n_trials": 100, "folds": 4})
-    assert code == 200 and cs.read_plan()["window_days"] == 180
+    assert code == 200 and r["ok"] and cs.read_plan()["window_days"] == 180
+    # plan git'e değil (izlenen dosya bekçiyi durdururdu) GitHub Actions değişkenine gider
+    assert not os.path.exists(tmp_path / "repo" / "cloud" / "auto_plan.json")
+    assert [m for m, _, _ in sent] == ["PATCH", "POST"] and sent[1][2]["name"] == "MEMOBOT_PLAN"
+    assert json.loads(sent[1][2]["value"])["strategies"] == ["S04_DONCHIAN"]
+    cs.send = lambda *a, **k: (403, {}, b"")
+    code, r = cs.save_plan({"strategies": ["S04_DONCHIAN"], "symbols": ["BTCUSDT"], "window_days": 90,
+                            "n_trials": 100, "folds": 4})
+    assert code == 502 and "Variables: Read and write" in r["error"] and cs.read_plan()["window_days"] == 90
+    assert cs.status_view()["plan_pushed"]["ok"] is False
 
 
 class FakeGitHub:

@@ -70,6 +70,7 @@ jobs:
       - id: p
         env:
           EVENT: ${{ github.event_name }}
+          PLAN_JSON: ${{ vars.MEMOBOT_PLAN }}
           STRATS: ${{ inputs.strategies }}
           SYMS: ${{ inputs.symbols }}
           START: ${{ inputs.start }}
@@ -78,8 +79,11 @@ jobs:
           FOLDS: ${{ inputs.folds }}
         run: |
           if [ "$EVENT" = "schedule" ] || [ "$(echo "$STRATS" | tr '[:lower:]' '[:upper:]' | xargs)" = "PLAN" ]; then
-            if [ ! -f cloud/auto_plan.json ]; then echo "cloud/auto_plan.json yok: önce bottan günlük planı kaydedip push edin"; exit 1; fi
-            python -m tools.cloud_optimize --plan cloud/auto_plan.json >> "$GITHUB_OUTPUT"
+            # plan: bottan gönderilen Actions değişkeni MEMOBOT_PLAN; yoksa repodaki cloud/auto_plan.json
+            if [ -n "$PLAN_JSON" ]; then printf '%s' "$PLAN_JSON" > "$RUNNER_TEMP/plan.json"; PF="$RUNNER_TEMP/plan.json"; echo "plan: MEMOBOT_PLAN değişkeni";
+            elif [ -f cloud/auto_plan.json ]; then PF=cloud/auto_plan.json; echo "plan: cloud/auto_plan.json";
+            else echo "plan yok: bottan 'Günlük plan olarak kaydet'"; exit 1; fi
+            python -m tools.cloud_optimize --plan "$PF" >> "$GITHUB_OUTPUT"
             if [ "$EVENT" = "schedule" ]; then echo "mode=scheduled" >> "$GITHUB_OUTPUT"; else echo "mode=manual" >> "$GITHUB_OUTPUT"; fi
           else
             python tools/manual_plan.py >> "$GITHUB_OUTPUT"

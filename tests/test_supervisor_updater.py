@@ -237,3 +237,21 @@ def test_launcher_restarts_supervisor_on_76(monkeypatch):
             return self.rc
     monkeypatch.setattr(B.subprocess, "Popen", P)
     assert B.main() == 0 and codes == []
+
+
+def test_stale_plan_file_is_discarded_not_blocking(sup, monkeypatch):
+    class G(FakeGit):
+        def __call__(self, *args, timeout=120):
+            if args[0] == "checkout":
+                self.dirty = ""
+            return super().__call__(*args, timeout=timeout)
+    g = G(dirty=" M cloud/auto_plan.json")
+    monkeypatch.setattr(S, "git", g)
+    st = {}
+    assert S.do_update(st, "py") is True
+    assert ("checkout", "--", "cloud/auto_plan.json") in g.calls and st["pending_verify"]["new"] == "b" * 40
+    g2 = G(dirty=" M cloud/auto_plan.json\n M ui/index.html")
+    monkeypatch.setattr(S, "git", g2)
+    st2 = {}
+    assert S.do_update(st2, "py") is False and st2["last_event"]["kind"] == "UPDATE_BLOCKED"
+    assert not any(c[0] == "checkout" for c in g2.calls)
