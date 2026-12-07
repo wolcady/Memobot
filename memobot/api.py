@@ -335,9 +335,12 @@ def _log_item(agent, r):
                     f"{','.join(r.get('reason_codes') or []) or ''}".strip(" ·")
         s["strategy_id"] = r.get("strategy_id")
     elif agent == "execution":
+        det = r.get("detail")
+        det_txt = "; ".join(str(x) for x in det) if isinstance(det, list) else (str(det) if det else None)
         s["text"] = " · ".join(str(x) for x in (r.get("order_kind"), r.get("from_state") and
                                                  f"{r.get('from_state')}→{r.get('to_state')}", r.get("event"),
-                                                 r.get("reason"), r.get("code"), _n(r.get("price")), _n(r.get("qty"))) if x)
+                                                 r.get("reason"), r.get("code"), _n(r.get("price")), _n(r.get("qty")),
+                                                 det_txt) if x)
         s["strategy_id"] = r.get("strategy_id")
     elif agent == "coordinator":
         s["strategy_id"] = r.get("strategy_id")
