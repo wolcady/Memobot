@@ -59,10 +59,9 @@ def factory(codes):
             pass
 
         def wait(self, timeout=None):
-            if self.code is None:
-                if timeout is not None:
-                    return None
-                return 0
+            if self.code is None:                  # açık kalır: birkaç zamanlı beklemeden sonra 0 ile kapanır
+                self.waits = getattr(self, "waits", 0) + 1
+                return None if self.waits <= 6 else 0
             return self.code
 
         def kill(self):
@@ -255,3 +254,71 @@ def test_stale_plan_file_is_discarded_not_blocking(sup, monkeypatch):
     st2 = {}
     assert S.do_update(st2, "py") is False and st2["last_event"]["kind"] == "UPDATE_BLOCKED"
     assert not any(c[0] == "checkout" for c in g2.calls)
+
+
+def test_watchdog_kills_a_bot_whose_ui_stopped_answering(sup, monkeypatch):
+    """07.12: 'Memobot kapandı' sonrası süreç asılı kaldı, bekçi sonsuza kadar bekledi.  Artık hazır olduktan sonra
+    arayüz HANG_S boyunca yanıt vermezse öldürülür; bot güncelleme istemişse güncelleme yine yapılır."""
+    t = {"now": 0.0}
+    killed = []
+
+    class Hung:
+        tail = ["Memobot kapandı.\n"]
+
+        def wait(self, timeout=None):
+            t["now"] += timeout or 0
+            return -9 if killed else None
+
+        def kill(self):
+            killed.append(1)
+    answers = iter([True, True] + [False] * 100)
+    rc = S.watch(Hung(), 0.0, lambda: next(answers), every_s=60, hang_s=600, clock=lambda: t["now"])
+    assert killed and rc == -9 and S.load_state()["last_event"]["kind"] == "HUNG"
+    # the bot asked for an update before hanging -> supervisor still updates
+    monkeypatch.setattr(S, "git", FakeGit())
+    os.makedirs(S.DATA, exist_ok=True)
+    with open(os.path.join(S.DATA, S.UPDATE_MARK), "w") as fh:
+        fh.write("{}")
+
+    S.run(py="py", health=lambda: True, sleep=lambda s: None, bot_factory=factory([-9, None]))
+    st = S.load_state()
+    assert any(e["kind"] == "UPDATED" for e in st["events"]) and not os.path.exists(os.path.join(S.DATA, S.UPDATE_MARK))
+
+
+def test_watchdog_does_not_kill_during_slow_first_start(sup):
+    t = {"now": 0.0}
+
+    class Slow:
+        tail = []
+        n = 0
+
+        def wait(self, timeout=None):
+            t["now"] += timeout or 0
+            self.n += 1
+            return 0 if self.n > 50 else None
+
+        def kill(self):
+            raise AssertionError("öldürülmemeli")
+    assert S.watch(Slow(), 0.0, lambda: False, every_s=60, hang_s=600, clock=lambda: t["now"]) == 0
+
+
+def test_bot_shutdown_does_not_wait_forever_for_a_stuck_thread(monkeypatch):
+    import threading
+    import time as T
+
+    import data_agent.main as M
+    monkeypatch.setattr(M, "EXECUTOR_JOIN_S", 1)
+    gate = threading.Event()
+
+    async def run():
+        import asyncio
+        asyncio.get_running_loop().run_in_executor(None, gate.wait)      # hiç bitmeyen iş (07.12 asılmasının modeli)
+        await asyncio.sleep(0.05)
+        return "bitti"
+    t0 = T.monotonic()
+    assert M._run_loop(run()) == "bitti" and T.monotonic() - t0 < 10     # eskiden 300 sn + sonsuz bekleme
+    import io
+    buf = io.StringIO()
+    stuck = M.report_stuck_threads(buf)
+    assert stuck and "wait" in buf.getvalue()
+    gate.set()

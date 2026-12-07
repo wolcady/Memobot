@@ -32,6 +32,9 @@ STOP_FLAG = os.path.join(DATA, "durdur.flag")
 EXIT_UPDATE = 75
 EXIT_RESTART_SUPERVISOR = 76     # tools/bekci.py bekçiyi (yeni koduyla) yeniden başlatır
 PORT = 8787
+HANG_S = 600                     # bir kez hazır olduktan sonra arayüz bu kadar süre üst üste yanıt vermezse (süreç
+                                 # açık ama asılı) bot öldürülüp yeniden başlatılır
+UPDATE_MARK = "update_request.json"   # bot güncelleme isteğini yazar: asılı kalıp öldürülse bile güncelleme yapılır
 HEALTH_S = 1200                  # yeni sürüm: süreç AÇIK kaldığı sürece bu kadar beklenir (açılış laptopta dakikalar
                                  # sürebiliyor: 07.12 ilk güncelleme 240 sn'de "yanıt yok" diye gereksiz geri alındı).
                                  # Süreç bu sürede KAPANIRSA (çökme) hemen geri alınır.
@@ -230,13 +233,28 @@ class Bot:
 CURRENT = {"bot": None}
 
 
-def _note_ready(bot, started, health, limit_s=HEALTH_S):
-    """Normal açılışta yalnızca ölçüm: arayüzün kaç saniyede hazır olduğu bekçi kaydına yazılır."""
-    while time.monotonic() - started < limit_s and bot.p is not None and bot.p.poll() is None:
+def watch(bot, started, health, already_ready=False, every_s=15, hang_s=None, clock=time.monotonic):
+    """Bot çalışırken: kaç sn'de hazır olduğunu kaydeder; hazır olduktan sonra arayüz hang_s boyunca üst üste yanıt
+    vermezse (süreç açık ama asılı - 07.12: kapanışta bitmeyen iş parçacığı) öldürür.  Çıkış kodunu döndürür."""
+    hang_s = HANG_S if hang_s is None else hang_s
+    ready, bad_since = already_ready, None
+    while True:
+        rc = bot.wait(every_s)
+        if rc is not None:
+            return rc
         if health():
-            log(f"bot hazır: {int(time.monotonic() - started)} sn")
-            return
-        time.sleep(5)
+            if not ready:
+                log(f"bot hazır: {int(clock() - started)} sn")
+            ready, bad_since = True, None
+        elif ready:
+            bad_since = bad_since or clock()
+            if clock() - bad_since >= hang_s:
+                st = load_state()
+                event(st, "HUNG", reason=f"arayüz {int(hang_s // 60)} dk yanıt vermedi, süreç açık: öldürülüp "
+                                         "yeniden başlatılıyor", tail="".join(bot.tail)[-1500:])
+                bot.kill()
+                rc = bot.wait(30)
+                return -9 if rc is None else rc
 
 
 def run(py=None, cmd=None, health=healthy, sleep=time.sleep, max_cycles=None, bot_factory=None):
@@ -258,14 +276,18 @@ def run(py=None, cmd=None, health=healthy, sleep=time.sleep, max_cycles=None, bo
         started = time.monotonic()
         log("bot başlatılıyor" + (" (yeni sürüm, sağlık kontrolü)" if st.get("pending_verify") else ""))
         bot.start()
-        rc = None
+        rc, verified = None, False
         if st.get("pending_verify"):
-            deadline = time.monotonic() + HEALTH_S
+            deadline, ok = time.monotonic() + HEALTH_S, False
             while time.monotonic() < deadline:
                 rc = bot.wait(3)
-                if rc is not None or health():
+                if rc is not None:
                     break
-            if rc is None and health():
+                ok = health()                    # TEK kontrol: 07.12'de ikinci bir kontrol ısınma sırasında zaman aşımına
+                if ok:                           # uğrayıp sağlam sürüm geri alınmıştı
+                    break
+            if rc is None and ok:
+                verified = True
                 pv = st.pop("pending_verify")
                 event(st, "UPDATED", prev=pv["prev"], new=pv["new"], subject=pv.get("subject"),
                       startup_s=int(time.monotonic() - started))
@@ -275,9 +297,15 @@ def run(py=None, cmd=None, health=healthy, sleep=time.sleep, max_cycles=None, bo
                                                                  f" ({HEALTH_S} sn içinde yanıt yok)"),
                          "".join(bot.tail))
                 continue
-        else:
-            threading.Thread(target=_note_ready, args=(bot, started, health), daemon=True).start()
-        rc = bot.wait() if rc is None else rc
+        if rc is None:
+            rc = watch(bot, started, health, already_ready=verified)
+            st = load_state()                    # watch() olay yazmış olabilir (HUNG): üstüne yazılmasın
+        mark = os.path.join(DATA, UPDATE_MARK)
+        if os.path.exists(mark):                 # bot güncelleme istemişti (asılı kalıp öldürülmüş olsa bile)
+            os.remove(mark)
+            if rc != EXIT_UPDATE:
+                log(f"güncelleme isteği bulundu (çıkış kodu {rc}): güncellemeye devam")
+                rc = EXIT_UPDATE
         up = time.monotonic() - started
         log(f"bot durdu: kod {rc} ({int(up)} sn çalıştı)")
         if os.path.exists(STOP_FLAG):

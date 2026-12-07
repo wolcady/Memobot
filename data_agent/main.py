@@ -310,11 +310,70 @@ def main(argv=None) -> int:
         run_replay(cfg, a.replay)
         return 0
     try:
-        asyncio.run(run_live(cfg, not a.no_server))
+        _run_loop(run_live(cfg, not a.no_server))
     except KeyboardInterrupt:
         pass
     return EXIT["code"]           # 75 = güncelleme istendi (MEMOBOT_BEKCI çeker ve yeniden başlatır)
 
 
+EXECUTOR_JOIN_S = 20
+
+
+def _run_loop(coro):
+    """asyncio.run ile aynı, tek fark: kapanışta iş parçacıkları en fazla EXECUTOR_JOIN_S beklenir (asyncio.run 300 sn
+    bekler, sonra da Python çıkışta bitmeyen iş parçacığını SONSUZA kadar bekler).  07.12: "Memobot kapandı" yazdıktan
+    sonra süreç asılı kaldı, arayüz kapalı, bekçi de onu bekledi -> saatlerce beyaz ekran."""
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    try:
+        return loop.run_until_complete(coro)
+    finally:
+        try:
+            pending = [t for t in asyncio.all_tasks(loop) if not t.done()]
+            for t in pending:
+                t.cancel()
+            if pending:
+                loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+            loop.run_until_complete(loop.shutdown_asyncgens())
+            try:
+                loop.run_until_complete(loop.shutdown_default_executor(timeout=EXECUTOR_JOIN_S))
+            except TypeError:                                   # Python < 3.12: timeout parametresi yok
+                pass
+        finally:
+            asyncio.set_event_loop(None)
+            loop.close()
+
+
+def report_stuck_threads(out=None) -> list[str]:
+    """Kapanışta hâlâ çalışan (daemon olmayan) iş parçacıkları ve nerede beklediklerini yazar - bir sonraki teşhis için."""
+    import threading
+    import traceback
+    frames, lines = sys._current_frames(), []
+    for th in threading.enumerate():
+        if th is threading.main_thread() or th.daemon or not th.is_alive():
+            continue
+        fr = frames.get(th.ident)
+        if fr is not None and fr.f_code.co_name == "_worker" and \
+                fr.f_code.co_filename.replace("\\", "/").endswith("concurrent/futures/thread.py"):
+            continue                    # boşta bekleyen havuz işçisi: Python çıkışta kendisi kapatır
+        where = "".join(traceback.format_stack(fr, limit=6)) if fr is not None else "?"
+        lines.append(f"[asılı iş parçacığı] {th.name}\n{where}")
+    for ln in lines:
+        print(ln, file=out or sys.stdout, flush=True)
+    return lines
+
+
+def _exit(code: int):
+    """Temiz kapanış bitti: asılı kalan iş parçacığı varsa nerede olduğunu yaz ve süreci KESİN kapat (bekçi yeniden
+    başlatabilsin).  Veri yazımları run_live içinde zaten kapatıldı."""
+    stuck = report_stuck_threads()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    if stuck:
+        print(f"Memobot: {len(stuck)} iş parçacığı bitmedi, süreç zorla kapatılıyor (kod {code})", flush=True)
+        os._exit(code)
+    sys.exit(code)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    _exit(main())

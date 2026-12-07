@@ -125,6 +125,12 @@ class UpdateService:
         if self.request_exit is None:
             return 503, {"error": "yeniden başlatma bağlantısı yok"}
         self.applying = {"at_ms": self.clock(), "source": source, "target": self.info.get("origin")}
+        try:                                     # bekçi bunu görürse bot kapanışta asılı kalıp öldürülse bile günceller
+            os.makedirs(self.dir, exist_ok=True)
+            with open(os.path.join(self.dir, "update_request.json"), "w", encoding="utf-8") as fh:
+                json.dump(self.applying, fh)
+        except OSError:
+            pass
         self.request_exit(EXIT_UPDATE)
         return 202, {"ok": True, "note": "bot kapanıyor; bekçi güncelleyip yeniden başlatacak (1-3 dk)"}
 
