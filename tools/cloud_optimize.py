@@ -102,11 +102,11 @@ def _read(path, key):
 
 
 def run(strategy, symbols, start, end, trials, folds, out_dir, now_ms=None, fetch=None, key=None,
-        time_budget_min=300):
+        time_budget_min=300, workers=1):
     from data_agent.config import load_config
     from memobot.backtest_service import validate_params
     from optimizer.runner import make_evaluate_fn, make_raw, summarize
-    from optimizer.study import run_study
+    from optimizer.study import run_study, run_study_parallel
     from strategy_agent.suite.strategies import CLASSES
 
     if strategy not in CLASSES:
@@ -133,10 +133,16 @@ def run(strategy, symbols, start, end, trials, folds, out_dir, now_ms=None, fetc
     t0 = time.time()
     budget = time_budget_min * 60 if time_budget_min else None
 
+    workers = workers if workers is not None else (os.cpu_count() or 1)
+
     def progress(i, n):
         if i == 1 or i % 5 == 0 or i == n:
             print(f"{strategy}: deneme {i}/{n} · {int(time.time() - t0)} sn", flush=True)   # sonuç / parametre YOK
-    study_out = run_study(CLASSES[strategy], evaluate, trials, timeout_s=budget, on_trial=progress)
+    print(f"{strategy}: {workers} çekirdek", flush=True)
+    if workers > 1:
+        study_out = run_study_parallel(CLASSES[strategy], evaluate, trials, workers, timeout_s=budget, label=strategy)
+    else:
+        study_out = run_study(CLASSES[strategy], evaluate, trials, timeout_s=budget, on_trial=progress)
     if study_out.get("n_trials_total", trials) < trials:
         print(f"{strategy}: süre bütçesi ({time_budget_min} dk) doldu, {study_out.get('n_trials_total')} denemeyle "
               f"sonuç kaydediliyor", flush=True)
@@ -204,6 +210,7 @@ def main(argv=None):
     ap.add_argument("--plan", help="cloud/auto_plan.json -> GitHub çıktı satırları (zamanlanmış koşu)")
     ap.add_argument("--require-key", action="store_true", help="MEMOBOT_RESULT_KEY yoksa dur (bulutta zorunlu)")
     ap.add_argument("--mode", default="manual")
+    ap.add_argument("--workers", type=int, default=0, help="paralel süreç sayısı (0 = tüm çekirdekler)")
     ap.add_argument("--time-budget-min", type=int, default=300,
                     help="bu süreden sonra yeni deneme başlatılmaz (iş 350 dk'da öldürülür; sonuç kaybolmasın)")
     a = ap.parse_args(argv)
@@ -224,7 +231,8 @@ def main(argv=None):
         return 0
     if not (a.strategy and a.start and a.end):
         ap.error("--strategy, --start, --end gerekli")
-    run(a.strategy, syms, a.start, a.end, a.trials, a.folds, a.out, key=key, time_budget_min=a.time_budget_min)
+    run(a.strategy, syms, a.start, a.end, a.trials, a.folds, a.out, key=key, time_budget_min=a.time_budget_min,
+        workers=a.workers or None)
     return 0
 
 

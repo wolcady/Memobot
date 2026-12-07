@@ -325,11 +325,11 @@ class SuiteStrategyAgent(StrategyAgent):
             inst = self.ss[symbol].inst.get(sid)
             if not CLASSES[sid].available or not CLASSES[sid].bar_driven:
                 raw_d[sid] = {"strategy_id": sid, "status": "UNAVAILABLE" if not CLASSES[sid].available else "NOT_DUE",
-                              "timeframe": self.settings.get(sid)["timeframe"], "result": None}
+                              "timeframe": self.settings.timeframe(sid), "result": None}
                 continue
             if inst is None:                           # scanned coin not selected by this strategy
                 raw_d[sid] = {"strategy_id": sid, "status": "SYMBOL_DISABLED",
-                              "timeframe": self.settings.get(sid)["timeframe"], "result": None}
+                              "timeframe": self.settings.timeframe(sid), "result": None}
                 continue
             e = inst.entry
             if r is None:
@@ -505,7 +505,7 @@ class SuiteStrategyAgent(StrategyAgent):
                                "value": item["prediction"], "rule": "beşte bir dilim, işaret ve maliyet filtresi"},
                               {"name": "structural_stop_available", "passed": plan is not None, "value": sig, "rule": "σ10dk ve tick"}],
                "reason_codes": why, "plan": plan, "exit": None, "stop_update": None, "reverse": False}
-        raw_d = {sid: ({"strategy_id": sid, "status": "NOT_DUE", "timeframe": self.settings.get(sid)["timeframe"],
+        raw_d = {sid: ({"strategy_id": sid, "status": "NOT_DUE", "timeframe": self.settings.timeframe(sid),
                         "result": None} if sid != self.S11 else res) for sid in ORDER}
         pos = self.position(symbol)
         ev_id = sha("eval", self.run_id, symbol, b.open_ms)

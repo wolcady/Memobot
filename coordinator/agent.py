@@ -501,8 +501,8 @@ class StrategyCoordinator:
         did = sha("cdec", self.run_id, sym, ev.get("bar_open_ms"))
         if did in self.known:
             return [], None, None                        # same candle already decided: no duplicate
-        settings = self.strategy.settings.all()
-        pos = self.strategy.position(sym)
+        settings = None             # ayar kopyası yalnızca bu mumda gerçekten sinyal varsa alınır (çoğu mumda yok;
+        pos = self.strategy.position(sym)   # her mumda tüm strateji ayarlarının derin kopyası backtest süresinin ~%20'siydi)
         pol = self.policy.get()
         problems = self.config_problems()
         self._track_challenge(sym, raw, pos, t)
@@ -510,6 +510,8 @@ class StrategyCoordinator:
         for sid in ORDER:
             d = raw.get(sid) or {}
             if d.get("status") == "EVALUATED" and d.get("result") in ("LONG", "SHORT"):
+                if settings is None:
+                    settings = self.strategy.settings.all()
                 sigs.append(self._normalise(sym, sid, d, ev, settings, t, pol.get("signal_max_age_ms") or 0, pos))
         if not sigs:
             if pos is None:

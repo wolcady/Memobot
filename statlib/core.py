@@ -348,7 +348,9 @@ def market_regime(prices, window: int = 96, trend_r2: float = 0.3, vol_window: i
         return s
     trend = "RANGE" if (s["r2"] or 0) < trend_r2 else ("TREND_UP" if s["slope"] > 0 else "TREND_DOWN")
     r = log_returns(p)
-    vols = np.array([r[i - vol_window:i].std(ddof=1) for i in range(r.size - vol_hist + 1, r.size + 1)])
+    # son vol_hist pencerenin std'si tek vektörel çağrıda (eski Python döngüsüyle bit-bit aynı sonuç; backtestte
+    # çubuk başına 480 ayrı np.std çağrısı toplam sürenin ~yarısıydı)
+    vols = np.lib.stride_tricks.sliding_window_view(r, vol_window)[-vol_hist:].std(axis=1, ddof=1)
     cur = vols[-1]
     pct = float((np.sum(vols[:-1] < cur) + 0.5 * np.sum(vols[:-1] == cur)) / (vols.size - 1) * 100)
     vreg = "LOW_VOL" if pct < 33 else ("HIGH_VOL" if pct > 67 else "NORMAL_VOL")

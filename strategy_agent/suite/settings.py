@@ -295,6 +295,11 @@ class SettingsStore:
         with self._lock:
             return copy.deepcopy(self.data)
 
+    def timeframe(self, sid) -> str:
+        """Yalnızca zaman dilimi (değişmez str): her mumda tüm girdiyi derin kopyalamadan."""
+        with self._lock:
+            return self.data[sid]["timeframe"]
+
     def _save(self):
         if not self.path:
             return
