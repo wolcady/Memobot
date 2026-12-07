@@ -130,6 +130,41 @@ def test_run_error_is_visible_never_a_fake_success(tmp_path, monkeypatch):
     assert svc.job["state"] == "ERROR" and "veri alınamadı" in svc.job["error"]
 
 
+def test_run_without_any_result_is_error_not_done(tmp_path, monkeypatch):
+    """07.12: 'Başlat' -> anında 'tamamlandı' ama hiçbir sonuç yok.  Hiçbir strateji aday üretmediyse ERROR + neden."""
+    svc, _ = _svc(tmp_path)
+
+    async def empty(bt_svc, sid, *a, **k):
+        if sid == "S01_ALPHATREND":
+            return {"error": ["S01: kayıtlı sembolleri seçili sembollerle kesişmiyor"]}
+        return {"strategy_id": sid, "best": [], "diagnostics": {"reason": "geçerli deneme yok: 10 denemede Sharpe hesaplanamadı"}}
+
+    monkeypatch.setattr("optimizer.runner.run_optimization", empty)
+
+    async def go():
+        svc.start(_valid_cfg(strategies=["S01_ALPHATREND", "S20_SUPERTREND"]))
+        await svc.task
+
+    asyncio.new_event_loop().run_until_complete(go())
+    assert svc.job["state"] == "ERROR" and "kesişmiyor" in svc.job["error"] and "Sharpe" in svc.job["error"]
+
+
+def test_partial_result_is_done_with_note(tmp_path, monkeypatch):
+    svc, _ = _svc(tmp_path)
+
+    async def half(bt_svc, sid, *a, **k):
+        return {"strategy_id": sid, "best": [{"rank": 1}]} if sid == "S20_SUPERTREND" else {"error": ["x"]}
+
+    monkeypatch.setattr("optimizer.runner.run_optimization", half)
+
+    async def go():
+        svc.start(_valid_cfg(strategies=["S01_ALPHATREND", "S20_SUPERTREND"]))
+        await svc.task
+
+    asyncio.new_event_loop().run_until_complete(go())
+    assert svc.job["state"] == "DONE" and "1 strateji sonuçsuz" in svc.job["message"]
+
+
 def test_result_path_traversal_is_rejected(tmp_path):
     svc, _ = _svc(tmp_path)
     assert svc.result("../../etc/passwd") is None

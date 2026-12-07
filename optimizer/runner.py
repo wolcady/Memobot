@@ -42,14 +42,16 @@ def make_raw(sid: str, symbols: list[str], start: str, end: str, capital: float 
 
 
 def make_evaluate_fn(cfg, settings, clock_ms: int, sid: str, raw: dict, candles: dict, filters: dict,
-                     funding: dict | None, trial_results: list):
+                     funding: dict | None, trial_results: list, extra=None):
     """Döner: evaluate(params: dict) -> {"objective": float|None, "metrics": ..., "qs": ..., "trades": [...]}.
     trial_results: çağıran tarafın verdiği boş bir liste - her çağrının tam sonucu buraya da eklenir (en iyi N'in
     dilim tutarlılığı / PBO matrisi için sırayla erişilebilsin diye; Optuna'nın kendi user_attrs'ı ağır veri
     (işlem listesi, günlük getiri serisi) taşımak için uygun değildir)."""
 
     def evaluate(params: dict) -> dict:
-        v, err = validate_params(raw, cfg, settings, clock_ms, overrides={sid: {"params": params}})
+        # extra = doğrulanmış ilk 100 evreni: run_optimization'daki ilk doğrulamayla AYNI olmalı (yoksa BTC/ETH
+        # dışındaki her sembolde HER deneme "semboller ..." hatasıyla düşer ve koşu anında, sonuçsuz biterdi)
+        v, err = validate_params(raw, cfg, settings, clock_ms, extra, overrides={sid: {"params": params}})
         if err:
             trial_results.append({"error": err})
             return {"objective": None, "error": err}
@@ -71,7 +73,12 @@ def make_evaluate_fn(cfg, settings, clock_ms: int, sid: str, raw: dict, candles:
 def summarize(sid: str, study_out: dict, trial_results: list, folds: int = 4) -> dict:
     """study.run_study() + evaluate()'in topladığı trial_results'tan UI/rapor şeklini üretir: parametre önemi,
     en iyi N aday (DSR + PBO + dilim tutarlılığı ile), arama uzayı özeti."""
-    by_number = {i: r for i, r in enumerate(trial_results) if "error" not in r}
+    # Optuna deneme numarası -> sonuç (study.run_study'nin trials_meta'sı).  trial_results'ın sırası KULLANILMAZ:
+    # aynı study adıyla ikinci koşuda (sqlite, load_if_exists) numaralar 0'dan başlamaz.
+    meta = study_out.get("trials_meta") or dict(enumerate(trial_results))
+    by_number = {n: r for n, r in meta.items() if "error" not in r}
+    errs = [r["error"] for r in trial_results if "error" in r]
+    no_obj = sum(1 for r in trial_results if "error" not in r and r.get("objective") is None)
     ranked = [n for n in study_out["ranked_trial_numbers"] if n in by_number]
     top = ranked[:TOP_N_FOR_PBO]
     top_results = [by_number[n] for n in top]
@@ -87,7 +94,15 @@ def summarize(sid: str, study_out: dict, trial_results: list, folds: int = 4) ->
         rows.append({"rank": rank, "trial": n, "params": r["params"], "metrics": r["metrics"], "quantstats": qs,
                      "dsr": dsr, "fold_consistency": cons,
                      "verdict": V.verdict(dsr, pbo if pbo.get("status") == "OK" else None, cons.get("consistency"))})
+    diag = {"n_errors": len(errs), "n_no_objective": no_obj,
+            "sample_errors": sorted({"; ".join(e) if isinstance(e, list) else str(e) for e in errs})[:3]}
+    if not rows:
+        diag["reason"] = (f"geçerli deneme yok: {len(errs)} deneme doğrulamada reddedildi" if errs and not no_obj else
+                          f"geçerli deneme yok: {no_obj} denemede Sharpe hesaplanamadı (işlem yok / çok az gün)"
+                          if no_obj and not errs else
+                          f"geçerli deneme yok: {len(errs)} doğrulama hatası, {no_obj} denemede Sharpe yok")
     return {"strategy_id": sid, "strategy_name": CLASSES[sid].name, "search_space": search_space_view(CLASSES[sid]),
+            "diagnostics": diag,
             "n_trials_total": study_out["n_trials_total"], "n_trials_completed": study_out["n_trials_completed"],
             "param_importances": study_out["importances"], "pbo": pbo, "best": rows,
             "generated_ms": int(time.time() * 1000)}
@@ -104,8 +119,9 @@ async def run_optimization(svc, sid: str, symbols: list[str], start: str, end: s
         return {"error": err}
     loaded = await svc.load_for_optimizer(v)
     trial_results: list = []
+    extra = svc.universe() if svc.universe else None
     evaluate = make_evaluate_fn(svc.cfg, svc.settings, svc.clock(), sid, raw, loaded["candles"], loaded["filters"],
-                               loaded["funding"], trial_results)
+                               loaded["funding"], trial_results, extra)
     storage_path = os.path.join(storage_dir, f"{sid}.sqlite3") if storage_dir else None
     # run_study (Optuna'nın study.optimize'ı) SENKRON ve uzun sürebilir; olay döngüsünü bloklamamak için ayrı bir
     # iş parçacığında çalıştırılır - canlı WebSocket akışı / orchestrator / UI istekleri bu sırada da işler

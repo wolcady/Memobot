@@ -2125,7 +2125,7 @@ function renderObStatus(s){OB.status=s;var busy=['QUEUED','RUNNING'].indexOf(s.s
   var SM={QUEUED:'sırada',RUNNING:'çalışıyor',STOPPING:'durduruluyor',DONE:'tamamlandı',ERROR:'HATA',IDLE:'boşta'};
   $('obProgTxt').innerHTML=esc((SM[s.state]||s.state)+(s.message?' · '+s.message:''))+(s.error?'<div class="err">'+esc(s.error)+'</div>':'');
   $('obNextRun').textContent=s.next_scheduled_ms?('Sıradaki otomatik koşu: '+fts(s.next_scheduled_ms)):'Zamanlama kapalı (yalnızca manuel başlatma).';
-  if(s.state==='DONE'&&OB.lastDone!==s.id){OB.lastDone=s.id;loadObList(s.id)}}
+  if((s.state==='DONE'||s.state==='ERROR')&&s.id&&OB.lastDone!==s.id){OB.lastDone=s.id;loadObList(s.state==='DONE'?s.id:null)}}
 function pollOb(){if(page!=='backtest')return;get('/api/optimizer/status').then(function(s){renderObStatus(s)}).catch(function(){})}
 function loadObList(sel){get('/api/optimizer/list').then(function(l){var h=$('obHist');h.innerHTML='<option value="">— kayıtlı koşu seç —</option>'+l.map(function(x){return '<option value="'+esc(x.id)+'">'+fts(x.finished_ms)+' · '+esc(x.strategies.join(', '))+' · '+esc((x.symbols||[]).join('/'))+' · '+(x.mode==='scheduled'?'zamanlanmış':'manuel')+'</option>'}).join('');
   if(sel){h.value=sel;loadObResult(sel)}}).catch(function(){})}
@@ -2137,6 +2137,7 @@ function renderObResult(r){var html='<div class="note" style="margin-bottom:8px"
   Object.keys(r.results).forEach(function(sid){var d=r.results[sid];
     if(d.error){html+='<div class="sfcard"><div class="ttl" style="margin:0">'+esc(sid)+'</div><div class="banner bad">'+esc(JSON.stringify(d.error))+'</div></div>';return}
     html+='<div class="sfcard" style="margin-bottom:10px"><div class="ttl" style="margin:0">'+esc(d.strategy_name)+' <span class="faint mono" style="font-size:10.5px">'+d.n_trials_completed+'/'+d.n_trials_total+' deneme</span></div>';
+    var dg=d.diagnostics||{};if(!(d.best||[]).length){html+='<div class="banner warn">'+esc(dg.reason||'geçerli deneme yok')+((dg.sample_errors||[]).length?'<ul class="plain" style="margin-top:6px">'+dg.sample_errors.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':'')+'</div></div>';return}
     var imps=d.param_importances||{},keys=Object.keys(imps).sort(function(a,b){return imps[b]-imps[a]});
     html+='<div style="margin:6px 0"><div class="mono faint" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Parametre önemi (fANOVA)</div>'+(keys.length?keys.map(function(k){return obBar(k,imps[k])}).join(''):'<div class="note">henüz yok</div>')+'</div>';
     html+='<div class="note" style="margin:4px 0">PBO (aşırı uyum olasılığı): '+(d.pbo&&d.pbo.status==='OK'?pct(d.pbo.pbo*100):'yetersiz veri')+'</div>';

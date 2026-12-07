@@ -179,10 +179,30 @@ class OptimizerService:
                 self.job["progress"] = i / len(strs)
                 out[sid] = await run_optimization(self.svc, sid, cfg["symbols"], cfg["start"], cfg["end"],
                                                   n_trials=cfg["n_trials"], folds=cfg["folds"], storage_dir=self.dir)
-            self.job["state"], self.job["progress"], self.job["message"] = "DONE", 1.0, "tamamlandı"
             self._save_result(jid, cfg, out)
+            # "tamamlandı" yalnızca en az bir strateji gerçek bir sonuç (en iyi aday) ürettiyse: aksi halde neden
+            # görünür kalır (doğrulama hatası / hiç geçerli deneme yok) - sahte "bitti" yok
+            bad = {sid: self._why_empty(r) for sid, r in out.items() if self._why_empty(r)}
+            if bad and len(bad) == len(out):
+                self.job["state"], self.job["progress"], self.job["message"] = "ERROR", 1.0, "sonuç yok"
+                self.job["error"] = " | ".join(f"{CLASSES[s].name}: {w}" for s, w in bad.items())[:1500]
+            else:
+                self.job["state"], self.job["progress"] = "DONE", 1.0
+                self.job["message"] = "tamamlandı" + (f" ({len(bad)} strateji sonuçsuz, ayrıntı sonuçta)" if bad else "")
         except Exception as e:                                   # noqa: BLE001 - görünür kalsın, sahte sonuç yok
             self.job["state"], self.job["message"], self.job["error"] = "ERROR", "hata", str(e)[:500]
+
+    @staticmethod
+    def _why_empty(r) -> str | None:
+        """Neden bu stratejinin sonucu boş (None: sonuç var)."""
+        if not isinstance(r, dict):
+            return "sonuç okunamadı"
+        if r.get("error"):
+            e = r["error"]
+            return "; ".join(map(str, e)) if isinstance(e, list) else str(e)
+        if not r.get("best"):
+            return (r.get("diagnostics") or {}).get("reason") or "geçerli deneme yok"
+        return None
 
     def _save_result(self, jid: str, cfg: dict, out: dict):
         path = os.path.join(self.dir, jid + ".json")

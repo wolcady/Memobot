@@ -240,3 +240,16 @@ def test_make_evaluate_fn_end_to_end_on_synthetic_candles():
     out = summarize(sid, study_out, trial_results, folds=2)
     assert out["strategy_id"] == sid and out["best"] and out["best"][0]["verdict"] in \
         ("ANLAMLI", "ŞÜPHELİ", "GÜRÜLTÜ", "YETERSİZ_VERİ")
+
+
+def test_summarize_maps_by_optuna_trial_number_and_explains_empty_runs():
+    """Aynı study adıyla 2. koşu: Optuna numaraları 0'dan başlamaz; sonuç trials_meta üzerinden eşlenmeli.
+    Hiç geçerli deneme yoksa 'best' boş + neden (diagnostics.reason) görünür olmalı."""
+    from optimizer.runner import summarize
+    sid = "S01_ALPHATREND"
+    errs = [{"error": ["semboller ... içinden en az bir tane olmalı"]}] * 3
+    out = summarize(sid, {"ranked_trial_numbers": [], "n_trials_total": 3, "n_trials_completed": 0,
+                          "importances": {}, "trials_meta": {10: errs[0], 11: errs[1], 12: errs[2]}}, errs)
+    assert out["best"] == [] and out["diagnostics"]["n_errors"] == 3
+    assert "doğrulamada reddedildi" in out["diagnostics"]["reason"]
+    assert out["diagnostics"]["sample_errors"] == ["semboller ... içinden en az bir tane olmalı"]
