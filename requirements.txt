@@ -7,5 +7,6 @@ numpy               # isteğe bağlı: yalnızca Strateji 11 model çekirdeği (
 optuna>=3.6         # Otomatik Backtest / Parametre Optimizasyonu (optimizer/): Bayesian (TPE) arama + fANOVA
                     # parametre önem analizi + yerel SQLite depolama. Kurulu değilse yalnızca optimizer/ ve
                     # Otomatik Backtest sekmesi çalışmaz; canlı/demo akışı ve normal Backtest Laboratuvarı etkilenmez.
+cryptography>=42     # Bulut backtest sonuçları AES-256-GCM ile şifreli (tools/cloud_crypto.py, memobot/cloud_sync.py)
 matplotlib>=3.7     # Telegram karar grafikleri (yoksa bildirim metin olarak gider, hata sayılır ve UI'da görünür)
 # isteğe bağlı (Windows'ta gerekmez, DPAPI kullanılır): pip install cryptography  -> MEMOBOT_SECRET_KEY ile AES-GCM saklama

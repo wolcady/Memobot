@@ -821,6 +821,34 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;color:
             <select id="obHist" aria-label="Kayıtlı optimizasyon sonuçları"><option value="">— kayıtlı koşu seç —</option></select></div>
           <div id="obResult"><div class="empty">Henüz çalıştırılmadı. Sonuçlar yalnızca gerçek bir optimizasyon koşusundan sonra gösterilir.</div></div>
         </div>
+        <div class="panel">
+          <div class="ph"><span class="ttl"><i></i>Bulut (GitHub Actions) · günlük otomatik koşu</span></div>
+          <div class="note">Optimizasyon GitHub'ın sunucularında, her gün 04:17 TSİ'de çalışır; bot sonucu kendisi indirir ve çözer (sonuçlar şifreli, anahtar yalnızca sende ve GitHub Secrets'ta). Canlı ayarlara dokunmaz.</div>
+          <div id="clStatus" class="mono" style="font-size:11.5px;margin:8px 0"></div>
+          <div id="clErr"></div>
+          <div class="row" style="margin-top:6px">
+            <label class="field" style="flex:1"><span>GitHub token (Actions: read)</span><input type="password" id="clToken" placeholder="github_pat_…" autocomplete="off"></label>
+            <button class="btn" id="clTokenSave" style="align-self:end">Token'ı kaydet</button>
+          </div>
+          <div class="row" style="margin-top:6px">
+            <button class="btn" id="clKeyGen">Anahtar üret</button>
+            <button class="btn" id="clKeyShow">Anahtarı göster</button>
+          </div>
+          <div id="clKeyOut"></div>
+          <div class="row" style="margin-top:6px">
+            <label class="field" style="flex:1"><span>Repo</span><input id="clRepo" placeholder="wolcady/Memobot"></label>
+            <label class="ck" style="align-self:end"><input type="checkbox" id="clOn"> Sonuçları otomatik çek (30 dk'da bir)</label>
+            <button class="btn" id="clSave" style="align-self:end">Kaydet</button>
+          </div>
+          <div class="ttl" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><i style="--c:var(--c-risk)"></i>Günlük plan</div>
+          <div class="note">Soldaki formda seçili stratejiler, semboller, deneme ve dilim sayısı kullanılır. Pencere: bitiş = dün, başlangıç = bitişten bu kadar gün önce.</div>
+          <div class="row">
+            <label class="field" style="flex:1"><span>Pencere (gün)</span><input type="number" id="clWin" min="7" max="400" step="1" value="180"></label>
+            <button class="btn pri" id="clPlanSave" style="align-self:end">Günlük plan olarak kaydet</button>
+            <button class="btn" id="clSync" style="align-self:end">Şimdi çek</button>
+          </div>
+          <div id="clPlan" class="note"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -2047,7 +2075,7 @@ function renderDTables(){var d=D.d;var ev=d.recent_evaluations||[];
 /* ================================================================ BACKTEST */
 var B={cfg:null,res:null,poll:null,run:'PORTFOLIO'};
 function initBacktest(){get('/api/backtest/config').then(function(c){B.cfg=c;renderBtForm();initObForm(c)}).catch(function(e){$('btFormErr').innerHTML=errBox(e);$('btRun').disabled=true});
-  loadHist();every(pollBt,1500);loadObList();every(pollOb,2000);
+  loadHist();every(pollBt,1500);loadObList();every(pollOb,2000);loadCloud();every(loadCloud,15000);
   [].forEach.call($('btModeTabs').querySelectorAll('button'),function(b){b.onclick=function(){
     [].forEach.call($('btModeTabs').querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b)});
     $('btManualWrap').hidden=b.dataset.m!=='manual';$('btAutoWrap').hidden=b.dataset.m!=='auto'}})}
@@ -2130,6 +2158,24 @@ function pollOb(){if(page!=='backtest')return;get('/api/optimizer/status').then(
 function loadObList(sel){get('/api/optimizer/list').then(function(l){var h=$('obHist');h.innerHTML='<option value="">— kayıtlı koşu seç —</option>'+l.map(function(x){return '<option value="'+esc(x.id)+'">'+fts(x.finished_ms)+' · '+esc(x.strategies.join(', '))+' · '+esc((x.symbols||[]).join('/'))+' · '+(x.mode==='scheduled'?'zamanlanmış':x.mode==='cloud'?'bulut':'manuel')+'</option>'}).join('');
   if(sel){h.value=sel;loadObResult(sel)}}).catch(function(){})}
 $('obHist').onchange=function(){if(this.value)loadObResult(this.value)};
+/* ---- Bulut (GitHub Actions) senkronu ---- */
+var CL={v:null,filled:false};
+function loadCloud(){get('/api/cloud/status').then(function(v){CL.v=v;$('clErr').innerHTML='';renderCloud()}).catch(function(e){$('clErr').innerHTML=errBox(e)})}
+function renderCloud(){var v=CL.v;if(!v)return;
+  $('clStatus').innerHTML='token: '+(v.token_stored?'<span class="b g">'+esc(v.token_masked)+'</span>':'<span class="b r">yok</span>')+' · anahtar: '+(v.key_stored?'<span class="b g">var</span>':'<span class="b r">yok</span>')+
+    ' · otomatik çekme: '+(v.enabled?'<span class="b g">açık</span>':'<span class="b n">kapalı</span>')+' · içe aktarılan koşu: '+v.imported_count+
+    '<br>son kontrol: '+(v.last_check_ms?fts(v.last_check_ms):'—')+(v.last_import?' · son içe aktarma: '+fts(v.last_import.at_ms)+' ('+esc((v.last_import.strategies||[]).length)+' strateji)':'')+
+    (v.last_error?'<div class="err">'+esc(v.last_error)+'</div>':'')+(v.persistent_available?'':'<div class="err">güvenli saklama yok: '+esc(v.persistent_reason||'')+'</div>')+(v.secret_error?'<div class="err">'+esc(v.secret_error)+'</div>':'');
+  if(!CL.filled){CL.filled=true;$('clRepo').value=v.repo||'';$('clOn').checked=!!v.enabled;if(v.plan&&v.plan.window_days)$('clWin').value=v.plan.window_days}
+  var p=v.plan;$('clPlan').innerHTML=p?'Kayıtlı plan: '+esc(p.strategies==='ALL'?'ALL':(p.strategies||[]).join(', '))+' · '+esc((p.symbols||[]).join('/'))+' · '+p.window_days+' gün · '+p.n_trials+' deneme · '+p.folds+' dilim'+(p.updated_ms?' · '+fts(p.updated_ms):''):'Kayıtlı plan yok (günlük koşu plan olmadan çalışmaz).';
+  $('clSync').disabled=!!v.busy}
+$('clTokenSave').onclick=function(){var t=$('clToken').value.trim();if(!t)return;post('/api/cloud/token',{token:t}).then(function(v){$('clToken').value='';CL.v=v;renderCloud()}).catch(function(e){$('clToken').value='';$('clErr').innerHTML=errBox(e)})};
+function clShowKey(r,fresh){$('clKeyOut').innerHTML='<div class="banner'+(fresh?' ok':'')+'" style="margin-top:6px">GitHub → repo → Settings → Secrets and variables → Actions → <b>New repository secret</b><br>Ad: <span class="mono">'+esc(r.secret_name)+'</span><br>Değer: <span class="mono" style="word-break:break-all">'+esc(r.key)+'</span><div class="note">Bu anahtarı başka kimseyle paylaşmayın.</div></div>';loadCloud()}
+$('clKeyGen').onclick=function(){post('/api/cloud/key/generate',{}).then(function(r){clShowKey(r,true)}).catch(function(e){$('clErr').innerHTML=errBox(e)})};
+$('clKeyShow').onclick=function(){confirmBox('Anahtar gösterilsin mi?','Sonuç anahtarı ekranda görünecek (GitHub Secrets\'a eklemek için).','','Göster',function(){post('/api/cloud/key/reveal',{confirm:true}).then(function(r){clShowKey(r,false)}).catch(function(e){$('clErr').innerHTML=errBox(e)})})};
+$('clSave').onclick=function(){post('/api/cloud/settings',{repo:$('clRepo').value.trim(),enabled:$('clOn').checked}).then(function(v){CL.v=v;renderCloud()}).catch(function(e){$('clErr').innerHTML=errBox(e)})};
+$('clPlanSave').onclick=function(){var f=obForm();post('/api/cloud/plan',{strategies:f.strategies,symbols:f.symbols,window_days:num('clWin'),n_trials:f.n_trials,folds:f.folds}).then(function(r){$('clErr').innerHTML='<div class="banner ok">'+esc(r.note)+'</div>';loadCloud()}).catch(function(e){$('clErr').innerHTML=errBox(e)})};
+$('clSync').onclick=function(){$('clSync').disabled=true;$('clErr').innerHTML='<div class="note">GitHub kontrol ediliyor…</div>';post('/api/cloud/sync',{}).then(function(r){$('clErr').innerHTML='<div class="banner ok">'+r.imported.length+' yeni koşu içe aktarıldı'+(r.skipped.length?' · '+r.skipped.length+' koşuda sonuç yok':'')+'</div>';CL.v=r.status;renderCloud();loadObList()}).catch(function(e){$('clErr').innerHTML=errBox(e);loadCloud()})};
 function obBar(label,v){var pct=Math.max(0,Math.min(100,Math.round((v||0)*100)));return '<div style="margin:4px 0"><div class="mono faint" style="font-size:11px;display:flex;justify-content:space-between"><span>'+esc(label)+'</span><span>'+pct+'%</span></div><div style="height:6px;border-radius:4px;background:var(--panel-2);overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent)"></div></div></div>'}
 const OB_VERDICT_CLS={'ANLAMLI':'g','ŞÜPHELİ':'y','GÜRÜLTÜ':'r','YETERSİZ_VERİ':'n'};
 function loadObResult(id){$('obResult').innerHTML='<div class="empty">sonuç yükleniyor…</div>';get('/api/optimizer/result?id='+encodeURIComponent(id)).then(function(r){renderObResult(r)}).catch(function(e){$('obResult').innerHTML=errBox(e)})}

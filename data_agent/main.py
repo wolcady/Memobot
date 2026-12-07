@@ -35,6 +35,7 @@ async def run_live(cfg, serve: bool) -> None:
         ui.market = getattr(runner, "market", None)
         ui.backtest = getattr(runner, "backtest", None)
         ui.optimizer = getattr(runner, "optimizer", None)   # OPT-OTO: Otomatik Backtest servisi (ctx.optimizer)
+        ui.cloud = getattr(runner, "cloud", None)           # bulut (GitHub Actions) senkronu (ctx.cloud)
         ui.link = runner.attach_link()
         orch = getattr(runner, "orchestrator", None)
         if orch is not None and ui.link is not None and getattr(ui.link, "ledger", None) is not None:

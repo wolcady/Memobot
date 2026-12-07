@@ -1110,6 +1110,9 @@ async def handle(ctx, method, path, q, body, t):
         if path == "/api/trailing":
             from memobot.trailing_api import view as trailing_view
             return trailing_view(ctx, t)
+        if path == "/api/cloud/status":
+            from memobot.cloud_api import status as cl_status
+            return cl_status(ctx, t)
         if path == "/api/optimizer/status":
             from memobot.optimizer_api import status as opt_status
             return opt_status(ctx, t)
@@ -1189,6 +1192,13 @@ async def handle(ctx, method, path, q, body, t):
         if path == "/api/optimizer/stop":
             from memobot.optimizer_api import stop as opt_stop
             return opt_stop(ctx, body, t)
+        if path in ("/api/cloud/settings", "/api/cloud/token", "/api/cloud/key/generate", "/api/cloud/key/reveal",
+                    "/api/cloud/plan", "/api/cloud/sync"):
+            from memobot import cloud_api as CA
+            fn = {"/api/cloud/settings": CA.save_settings, "/api/cloud/token": CA.save_token,
+                  "/api/cloud/key/generate": CA.generate_key, "/api/cloud/key/reveal": CA.reveal_key,
+                  "/api/cloud/plan": CA.save_plan}.get(path)
+            return fn(ctx, body, t) if fn else await CA.sync_now(ctx, body, t)
         if path in ("/api/coordinator/policy", "/api/coordinator/refresh-scores"):
             co = ctx.coordinator
             if co is None:
@@ -1221,7 +1231,7 @@ def app_info(ctx, t):
             "services": {"market": ctx.market is not None, "backtest": ctx.backtest is not None,
                          "strategy_suite": _suite(ctx) is not None, "news": ctx.news is not None,
                          "risk": ctx.risk is not None, "execution": ctx.execution is not None,
-                         "optimizer": getattr(ctx, "optimizer", None) is not None},
+                         "optimizer": getattr(ctx, "optimizer", None) is not None, "cloud": getattr(ctx, "cloud", None) is not None},
             "paper_archive": {"available": getattr(ctx, "paper_archive", None) is not None,
                               "positions": getattr(getattr(getattr(ctx, "paper_archive", None), "archive", None),
                                                    "positions", 0)},

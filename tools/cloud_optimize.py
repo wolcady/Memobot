@@ -79,7 +79,29 @@ def load_candles_for(cfg, v, now_ms, fetch=None):
     return candles, cov
 
 
-def run(strategy, symbols, start, end, trials, folds, out_dir, now_ms=None, fetch=None):
+def _write(out_dir, name, doc, key):
+    """key varsa yalnızca şifreli <name>.enc yazılır (düz metin hiç diske/artifact'a çıkmaz)."""
+    from tools import cloud_crypto as K
+    os.makedirs(out_dir, exist_ok=True)
+    raw = json.dumps(doc, ensure_ascii=False, default=str).encode()
+    path = os.path.join(out_dir, name + (".enc" if key else ""))
+    with open(path, "wb") as fh:
+        fh.write(K.encrypt(key, raw) if key else raw)
+    return path
+
+
+def _read(path, key):
+    from tools import cloud_crypto as K
+    with open(path, "rb") as fh:
+        b = fh.read()
+    if path.endswith(".enc"):
+        if not key:
+            raise K.CloudCryptoError(f"{os.path.basename(path)} şifreli ama anahtar yok")
+        b = K.decrypt(key, b)
+    return json.loads(b.decode())
+
+
+def run(strategy, symbols, start, end, trials, folds, out_dir, now_ms=None, fetch=None, key=None):
     from data_agent.config import load_config
     from memobot.backtest_service import validate_params
     from optimizer.runner import make_evaluate_fn, make_raw, summarize
@@ -113,30 +135,51 @@ def run(strategy, symbols, start, end, trials, folds, out_dir, now_ms=None, fetc
     res["cloud"] = {"data_coverage": coverage, "include_funding": False, "settings_source":
                     "cloud/strategy_settings.json" if from_file else "varsayılan strateji ayarları",
                     "exchange_info_exported_ms": filt_ms, "seconds": round(time.time() - t0, 1)}
-    os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, f"{strategy}.json"), "w", encoding="utf-8") as fh:
-        json.dump(res, fh, ensure_ascii=False, default=str)
-    best = (res.get("best") or [{}])[0]
-    print(f"{strategy}: {res['n_trials_completed']}/{res['n_trials_total']} deneme tamam; "
-          f"en iyi karar: {best.get('verdict', 'YOK')}; {res.get('diagnostics', {}).get('reason') or ''}")
+    _write(out_dir, f"{strategy}.json", res, key)
+    # log açık repoda herkese görünür: yalnızca sayılar, parametre / sonuç / karar YOK
+    print(f"{strategy}: {res['n_trials_completed']}/{res['n_trials_total']} deneme tamamlandı"
+          + (" (şifreli)" if key else ""))
     return res
 
 
-def merge(src_dir, out_dir, cfg_meta):
+def merge(src_dir, out_dir, cfg_meta, key=None):
     results = {}
-    for f in sorted(glob.glob(os.path.join(src_dir, "**", "*.json"), recursive=True)):
-        with open(f, encoding="utf-8") as fh:
-            d = json.load(fh)
+    files = sorted(glob.glob(os.path.join(src_dir, "**", "*.json"), recursive=True) +
+                   glob.glob(os.path.join(src_dir, "**", "*.json.enc"), recursive=True))
+    for f in files:
+        d = _read(f, key)
         if isinstance(d, dict) and d.get("strategy_id"):
             results[d["strategy_id"]] = d
     jid = time.strftime("%Y%m%d-%H%M%S", time.gmtime()) + "-cloud"
     doc = {"id": jid, "cfg": {**cfg_meta, "mode": "cloud"}, "finished_ms": int(time.time() * 1000), "results": results}
-    os.makedirs(out_dir, exist_ok=True)
-    out_path = os.path.join(out_dir, jid + ".json")      # dosya adı = id (OptimizerService.result(id) böyle okur)
-    with open(out_path, "w", encoding="utf-8") as fh:
-        json.dump(doc, fh, ensure_ascii=False, default=str)
-    print(f"{len(results)} strateji birleştirildi -> {out_path}")
+    out_path = _write(out_dir, jid + ".json", doc, key)   # dosya adı = id (OptimizerService.result(id) böyle okur)
+    print(f"{len(results)} strateji birleştirildi -> {os.path.basename(out_path)}")
     return doc
+
+
+def plan_from_file(path, now_ms=None):
+    """Zamanlanmış (günlük) koşu: cloud/auto_plan.json -> kayan pencere.  Bitiş = dün (arşiv bir gün geriden gelir)."""
+    from datetime import datetime, timedelta, timezone
+
+    from strategy_agent.suite.strategies import CLASSES, ORDER
+    with open(path, encoding="utf-8") as fh:
+        p = json.load(fh)
+    now = datetime.fromtimestamp((now_ms or int(time.time() * 1000)) / 1000, tz=timezone.utc)
+    end = (now - timedelta(days=1)).date()
+    days = int(p.get("window_days", 180))
+    if not 7 <= days <= 400:
+        raise SystemExit("auto_plan.json: window_days 7-400 olmalı")
+    sids = p.get("strategies") or []
+    if sids == "ALL" or sids == ["ALL"]:
+        sids = [s for s in ORDER if CLASSES[s].available and s != "S11_CROSS_CRYPTO_LEAD_LAG"]
+    bad = [s for s in sids if s not in CLASSES]
+    if not sids or bad:
+        raise SystemExit(f"auto_plan.json: geçersiz strateji listesi {bad or sids}")
+    syms = [str(x).upper() for x in p.get("symbols") or []]
+    if not syms:
+        raise SystemExit("auto_plan.json: symbols boş")
+    return {"strategies": sids, "symbols": syms, "start": (end - timedelta(days=days - 1)).isoformat(),
+            "end": end.isoformat(), "trials": int(p.get("n_trials", 100)), "folds": int(p.get("folds", 4))}
 
 
 def main(argv=None):
@@ -149,15 +192,28 @@ def main(argv=None):
     ap.add_argument("--folds", type=int, default=4)
     ap.add_argument("--out", default="cloud_out")
     ap.add_argument("--merge")
+    ap.add_argument("--plan", help="cloud/auto_plan.json -> GitHub çıktı satırları (zamanlanmış koşu)")
+    ap.add_argument("--require-key", action="store_true", help="MEMOBOT_RESULT_KEY yoksa dur (bulutta zorunlu)")
+    ap.add_argument("--mode", default="manual")
     a = ap.parse_args(argv)
+    from tools import cloud_crypto as K
+    if a.plan:
+        p = plan_from_file(a.plan)
+        print("matrix=" + json.dumps({"strategy": p["strategies"]}))
+        for k in ("symbols",):
+            print(f"{k}=" + ",".join(p[k]))
+        for k in ("start", "end", "trials", "folds"):
+            print(f"{k}={p[k]}")
+        return 0
+    key = K.env_key(a.require_key)
     syms = [s.strip().upper() for s in a.symbols.split(",") if s.strip()]
     if a.merge:
         merge(a.merge, a.out, {"symbols": syms, "start": a.start, "end": a.end, "n_trials": a.trials,
-                               "folds": a.folds})
+                               "folds": a.folds, "trigger": a.mode}, key)
         return 0
     if not (a.strategy and a.start and a.end):
         ap.error("--strategy, --start, --end gerekli")
-    run(a.strategy, syms, a.start, a.end, a.trials, a.folds, a.out)
+    run(a.strategy, syms, a.start, a.end, a.trials, a.folds, a.out, key=key)
     return 0
 
 

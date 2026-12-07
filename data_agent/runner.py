@@ -205,6 +205,7 @@ class LiveRunner:
         self.market = MarketService(self.rest, root, cfg.symbols)
         self.backtest = None
         self.optimizer = None
+        self.cloud = None
         self.paper_archive = None
         if getattr(cfg, "strategy", None) is not None and cfg.strategy.enabled:
             from strategy_agent.agent import StrategyAgent
@@ -262,6 +263,8 @@ class LiveRunner:
                     # etrafına sarılır; canlı/demo akışını veya normal Backtest Laboratuvarı'nı etkilemez
                     from memobot.optimizer_service import OptimizerService
                     self.optimizer = OptimizerService(self.backtest, root)
+                    from memobot.cloud_sync import CloudSync
+                    self.cloud = CloudSync(root, self.optimizer.dir)
                 self.pipeline.orchestrator = self.orchestrator
                 self.pipeline.strategy = self.orchestrator.strategy
                 for sym in cfg.symbols:
@@ -957,6 +960,8 @@ class LiveRunner:
             self.tasks.append(asyncio.create_task(self.s11.run(self.stop)))
         if self.optimizer is not None:
             self.tasks.append(asyncio.create_task(self.optimizer.loop(self.stop)))
+        if self.cloud is not None:
+            self.tasks.append(asyncio.create_task(self.cloud.loop(self.stop)))
         self.tasks.append(asyncio.create_task(self._rewarm_loop()))
         if self.pipeline.news is not None:
             from news_agent.runner import NewsRunner

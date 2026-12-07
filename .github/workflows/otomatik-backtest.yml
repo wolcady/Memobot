@@ -1,12 +1,16 @@
 # Otomatik Backtest (Optuna parametre optimizasyonu) - GitHub'ın sunucularında çalışır, ev bilgisayarına / canlı bota
-# hiç yük bindirmez.  GitHub -> Actions -> "Otomatik Backtest (bulut)" -> Run workflow.
-# Her strateji ayrı bir işte, paralel koşar (iş başına en fazla 6 saat).  Sonuç: "Artifacts" altında
-# otomatik-backtest-sonuc.zip -> içindeki .json dosyasını data/optimizer/ klasörüne koyunca Otomatik Backtest
-# sekmesindeki "kayıtlı koşu" listesinde görünür.
-# Önkoşul (bir kez): kendi bilgisayarında `python -m tools.export_cloud_inputs` + cloud/ klasörünü commit/push.
+# hiç yük bindirmez.
+#   * Günlük otomatik koşu: cloud/auto_plan.json (bot yazar) - kayan pencere, bitiş = dün.
+#   * Elle koşu: GitHub -> Actions -> "Otomatik Backtest (bulut)" -> Run workflow.
+# Her strateji ayrı bir işte, paralel koşar (iş başına en fazla 6 saat).
+# Sonuçlar ŞİFRELİ yüklenir (AES-256-GCM, anahtar: Secrets -> MEMOBOT_RESULT_KEY).  Anahtar yoksa iş sonuç yüklemeden
+# durur; log'a parametre / sonuç yazılmaz.  Bot sonucu kendisi indirip çözer (Otomatik Backtest -> Bulut senkronu).
+# Önkoşul (bir kez): `python -m tools.export_cloud_inputs` + cloud/ klasörünü commit/push.
 name: Otomatik Backtest (bulut)
 
 on:
+  schedule:
+    - cron: "17 1 * * *"          # her gün 01:17 UTC (04:17 TSİ)
   workflow_dispatch:
     inputs:
       strategies:
@@ -22,7 +26,7 @@ on:
         required: true
         default: "2026-01-01"
       end:
-        description: "Bitiş (YYYY-AA-GG, UTC, dahil) - arşive girmiş son güne kadar"
+        description: "Bitiş (YYYY-AA-GG, UTC, dahil) - en geç dün"
         required: true
         default: "2026-11-30"
       trials:
@@ -37,34 +41,49 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: otomatik-backtest
+  cancel-in-progress: false
+
 jobs:
   plan:
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.m.outputs.matrix }}
+      matrix: ${{ steps.p.outputs.matrix }}
+      symbols: ${{ steps.p.outputs.symbols }}
+      start: ${{ steps.p.outputs.start }}
+      end: ${{ steps.p.outputs.end }}
+      trials: ${{ steps.p.outputs.trials }}
+      folds: ${{ steps.p.outputs.folds }}
+      mode: ${{ steps.p.outputs.mode }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+          cache: pip
       - run: pip install -q -r requirements.txt
-      - id: m
+      - name: Anahtar var mı
         env:
+          MEMOBOT_RESULT_KEY: ${{ secrets.MEMOBOT_RESULT_KEY }}
+        run: python -c "from tools import cloud_crypto as K; K.env_key(True); print('anahtar tamam')"
+      - id: p
+        env:
+          EVENT: ${{ github.event_name }}
           STRATS: ${{ inputs.strategies }}
+          SYMS: ${{ inputs.symbols }}
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+          TRIALS: ${{ inputs.trials }}
+          FOLDS: ${{ inputs.folds }}
         run: |
-          python - <<'EOF' >> "$GITHUB_OUTPUT"
-          import json, os
-          from strategy_agent.suite.strategies import CLASSES, ORDER
-          raw = os.environ["STRATS"].strip()
-          if raw.upper() == "ALL":
-              sids = [s for s in ORDER if CLASSES[s].available and s != "S11_CROSS_CRYPTO_LEAD_LAG"]
-          else:
-              sids = [s.strip() for s in raw.split(",") if s.strip()]
-              bad = [s for s in sids if s not in CLASSES]
-              if bad:
-                  raise SystemExit(f"bilinmeyen strateji: {bad}")
-          print("matrix=" + json.dumps({"strategy": sids}))
-          EOF
+          if [ "$EVENT" = "schedule" ]; then
+            if [ ! -f cloud/auto_plan.json ]; then echo "cloud/auto_plan.json yok: günlük koşu atlandı"; exit 1; fi
+            python -m tools.cloud_optimize --plan cloud/auto_plan.json >> "$GITHUB_OUTPUT"
+            echo "mode=scheduled" >> "$GITHUB_OUTPUT"
+          else
+            python tools/manual_plan.py >> "$GITHUB_OUTPUT"
+          fi
 
   optimize:
     needs: plan
@@ -83,44 +102,49 @@ jobs:
       - run: pip install -q -r requirements.txt
       - name: Optimize ${{ matrix.strategy }}
         env:
+          MEMOBOT_RESULT_KEY: ${{ secrets.MEMOBOT_RESULT_KEY }}
           SID: ${{ matrix.strategy }}
-          SYMS: ${{ inputs.symbols }}
-          START: ${{ inputs.start }}
-          END: ${{ inputs.end }}
-          TRIALS: ${{ inputs.trials }}
-          FOLDS: ${{ inputs.folds }}
-        run: python -m tools.cloud_optimize --strategy "$SID" --symbols "$SYMS" --start "$START" --end "$END" --trials "$TRIALS" --folds "$FOLDS" --out cloud_out
+          SYMS: ${{ needs.plan.outputs.symbols }}
+          START: ${{ needs.plan.outputs.start }}
+          END: ${{ needs.plan.outputs.end }}
+          TRIALS: ${{ needs.plan.outputs.trials }}
+          FOLDS: ${{ needs.plan.outputs.folds }}
+        run: python -m tools.cloud_optimize --require-key --strategy "$SID" --symbols "$SYMS" --start "$START" --end "$END" --trials "$TRIALS" --folds "$FOLDS" --out cloud_out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: part-${{ matrix.strategy }}
-          path: cloud_out/
+          path: cloud_out/*.enc
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
 
   merge:
-    needs: optimize
-    if: always()
+    needs: [plan, optimize]
+    if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install -q PyYAML tzdata
+          cache: pip
+      - run: pip install -q -r requirements.txt
       - uses: actions/download-artifact@v4
         with:
           pattern: part-*
           path: parts
       - env:
-          SYMS: ${{ inputs.symbols }}
-          START: ${{ inputs.start }}
-          END: ${{ inputs.end }}
-          TRIALS: ${{ inputs.trials }}
-          FOLDS: ${{ inputs.folds }}
-        run: python -m tools.cloud_optimize --merge parts --symbols "$SYMS" --start "$START" --end "$END" --trials "$TRIALS" --folds "$FOLDS" --out sonuc
+          MEMOBOT_RESULT_KEY: ${{ secrets.MEMOBOT_RESULT_KEY }}
+          SYMS: ${{ needs.plan.outputs.symbols }}
+          START: ${{ needs.plan.outputs.start }}
+          END: ${{ needs.plan.outputs.end }}
+          TRIALS: ${{ needs.plan.outputs.trials }}
+          FOLDS: ${{ needs.plan.outputs.folds }}
+          MODE: ${{ needs.plan.outputs.mode }}
+        run: python -m tools.cloud_optimize --require-key --merge parts --mode "$MODE" --symbols "$SYMS" --start "$START" --end "$END" --trials "$TRIALS" --folds "$FOLDS" --out sonuc
       - uses: actions/upload-artifact@v4
         with:
           name: otomatik-backtest-sonuc
-          path: sonuc/
+          path: sonuc/*.enc
+          if-no-files-found: error
           retention-days: 30
