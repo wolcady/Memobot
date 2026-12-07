@@ -957,6 +957,7 @@ class LiveRunner:
             self.tasks.append(asyncio.create_task(self.s11.run(self.stop)))
         if self.optimizer is not None:
             self.tasks.append(asyncio.create_task(self.optimizer.loop(self.stop)))
+        self.tasks.append(asyncio.create_task(self._rewarm_loop()))
         if self.pipeline.news is not None:
             from news_agent.runner import NewsRunner
             self.news_runner = NewsRunner(c, self.pipeline, self._seq, self.stop)
@@ -993,6 +994,37 @@ class LiveRunner:
             METRICS.timing("loop.lag", max(0.0, lag))
             if lag > 500:
                 METRICS.inc("loop.lag_over_500ms")
+
+    REWARM_EVERY_S = 300
+
+    def cold_symbols(self) -> list[str]:
+        """Strategy symbols whose indicators are not warm (no signal can come from them) and hold no pending plan."""
+        st = self.pipeline.strategy
+        if st is None or not hasattr(st, "rewarm_if_cold"):
+            return []
+        return [s for s, x in list(st.syms.items()) if not (x.last_snap or {}).get("warm") and not x.pending]
+
+    async def _rewarm_loop(self):
+        """A missing 15m bar in the LIVE feed resets that symbol's strategies (no synthetic bars).  The gap is then
+        repaired into the candle store by REST, but the repaired bars are older than the next live bar and never reach
+        the strategies again - a 4h strategy needs ~35 days of 15m bars, so the coin stayed WARMUP for days (07.12:
+        8 scan coins stuck for hours).  Every few minutes: a cold symbol is re-warmed from the (now complete) store.
+        No signals are produced by warming; a symbol whose store still has a hole simply stays cold until next time."""
+        await asyncio.sleep(self.REWARM_EVERY_S)
+        while not self.stop.is_set():
+            st = self.pipeline.strategy
+            for s in self.cold_symbols():
+                try:
+                    if st.rewarm_if_cold(s, self.storage.load_candles(s, self.warm_bars())):
+                        METRICS.inc("strategy.rewarm")
+                except Exception as e:                     # noqa: BLE001 - never stops the loop
+                    METRICS.inc("strategy.rewarm_error")
+                    self.sys_rec("sys.rewarm_error", {"error": f"{type(e).__name__}: {str(e)[:200]}"}, s)
+                await asyncio.sleep(0)                      # ~0.1 s per coin: yield between coins
+            try:
+                await asyncio.wait_for(self.stop.wait(), self.REWARM_EVERY_S)
+            except asyncio.TimeoutError:
+                pass
 
     async def _delayed_poller(self, period, fn):
         await asyncio.sleep(period)

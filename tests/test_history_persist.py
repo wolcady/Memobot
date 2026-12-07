@@ -49,3 +49,34 @@ def test_strategy_rewarms_after_holes_are_repaired():
     assert ag.rewarm_if_cold(SYM, bars) == 100
     assert ag.syms[SYM].last_snap["warm"]
     assert ag.rewarm_if_cold(SYM, bars) == 0                               # a warm symbol is never rebuilt
+
+
+def test_live_gap_cold_symbol_is_rewarmed_by_the_periodic_loop():
+    """07.12: scan coins stuck in WARMUP for hours - a live gap reset the strategies and nothing re-warmed them from
+    the (repaired) store.  The runner's periodic loop now re-warms cold symbols from storage."""
+    import asyncio
+    import types
+    from data_agent.runner import LiveRunner
+    c = cfg()
+    c.strategy.warmup_bars = 80
+    bars = [x.to_dict() for x in history(BASE - IV, 100, close_fn=lambda i: f"{100 + (i % 5) * 0.2:.2f}")]
+    ag = StrategyAgent(c, "LIVE", run_id="rw2", fill_model="none")
+    ag.warm(SYM, bars[:30] + bars[31:])                                    # live gap -> reset -> cold
+    assert not ag.syms[SYM].last_snap["warm"]
+
+    async def go():
+        r = types.SimpleNamespace(pipeline=types.SimpleNamespace(strategy=ag), stop=asyncio.Event(),
+                                  storage=types.SimpleNamespace(load_candles=lambda s, n: bars),
+                                  warm_bars=lambda: 100, sys_rec=lambda *a, **k: None, REWARM_EVERY_S=0)
+        r.cold_symbols = types.MethodType(LiveRunner.cold_symbols, r)
+        assert r.cold_symbols() == [SYM]
+        t = asyncio.ensure_future(LiveRunner._rewarm_loop(r))
+        for _ in range(20):
+            await asyncio.sleep(0)
+            if ag.syms[SYM].last_snap["warm"]:
+                break
+        r.stop.set()
+        await t
+        return r.cold_symbols()
+    assert asyncio.new_event_loop().run_until_complete(go()) == []
+    assert ag.syms[SYM].last_snap["warm"]
