@@ -481,8 +481,9 @@ def backtest_override_post(ctx, path, body):
     SettingsStore, never starts a run."""
     if not ctx.backtest:
         return 503, {"error": "backtest servisi yok"}
-    if not _local_request(ctx):
-        return 403, {"error": "backtest ayarı yalnızca bu bilgisayardan (127.0.0.1) değiştirilebilir"}
+    deny = _local_or_tailnet(ctx, "backtest ayarı değişikliği")
+    if deny:
+        return deny
     if not isinstance(body, dict) or not isinstance(body.get("strategy_id"), str):
         return 400, {"error": "strategy_id gerekli"}
     sid, rev = body["strategy_id"], body.get("base_revision")
@@ -658,6 +659,22 @@ def _tailnet_user(ctx):
         return False, None
     allow = [str(x).strip().lower() for x in (getattr(getattr(ctx.cfg, "remote_control", None), "tailscale_logins", None) or [])]
     return login.lower() in allow, login
+
+
+def _local_or_tailnet(ctx, what):
+    """Bu bilgisayar YA DA remote_control.tailscale_logins listesindeki Tailscale hesabı.  Kimlik bilgisi / anahtar
+    uçları bunu KULLANMAZ (yalnız _local_request).  -> None (izinli) ya da (403, hata)."""
+    if _local_request(ctx):
+        return None
+    ok, login = _tailnet_user(ctx)
+    if ok:
+        return None
+    if login:
+        return 403, {"error": f"Tailscale hesabı {login} uzaktan {what} için izinli değil. İzin vermek için laptoptaki "
+                              f"config.yaml dosyasına şunu ekleyip botu yeniden başlat:  remote_control: "
+                              f"{{tailscale_logins: [\"{login}\"]}}", "code": "REMOTE_NOT_ALLOWED"}
+    return 403, {"error": f"{what} yalnızca bu bilgisayardan (127.0.0.1) veya izinli bir Tailscale hesabından "
+                          f"(Tailscale Serve, *.ts.net adresi) yapılabilir"}
 
 
 def _local_request(ctx):
@@ -1178,8 +1195,9 @@ async def handle(ctx, method, path, q, body, t):
         if path == "/api/backtest/multileg":
             if not ctx.backtest:
                 return 503, {"error": "backtest servisi yok"}
-            if not _local_request(ctx):
-                return 403, {"error": "backtest yalnızca bu bilgisayardan başlatılabilir"}
+            deny = _local_or_tailnet(ctx, "backtest başlatma")
+            if deny:
+                return deny
             return ctx.backtest.start_multileg(body)
         if path in ("/api/backtest/strategy-settings", "/api/backtest/strategy-settings/reset"):
             return backtest_override_post(ctx, path, body)

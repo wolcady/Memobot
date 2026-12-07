@@ -578,3 +578,20 @@ def test_generic_form_roundtrip_is_not_dirty_for_every_strategy_and_counts(tmp_p
     assert m["changed"] and m["after"] == m["before"] + 1 and m["diff"] == ["params." + m["key"]] and m["bt_html_diff"]
     assert m["count_on"].startswith("Aktif: 1 / ") and m["str_to_num"] == "number"          # slider/number string -> number
     assert res["preset"]["round"] and res["preset"]["custom"] == ["özel 90 dk"] * 1 and res["preset"]["val"] == 90
+
+
+def test_override_allowed_through_tailscale_for_listed_login_only(tmp_path):
+    svc, st = _svc(tmp_path)
+    ts = {"host": "laptop.tail1234.ts.net", "origin": "https://laptop.tail1234.ts.net",
+          "tailscale-user-login": "memo@gmail.com"}
+
+    def tctx(logins):
+        c = SimpleNamespace(backtest=svc, cfg=SimpleNamespace(server=SimpleNamespace(host="127.0.0.1"),
+                                                              remote_control=SimpleNamespace(tailscale_logins=logins)))
+        c.req = {"headers": dict(ts), "peer": "127.0.0.1"}
+        return c
+    body = {"strategy_id": S01, "params": {"ap": 21}, "base_revision": _rev(svc)}
+    code, out = run(A.handle(tctx([]), "POST", "/api/backtest/strategy-settings", {}, dict(body), NOW))
+    assert code == 403 and out["code"] == "REMOTE_NOT_ALLOWED" and "memo@gmail.com" in out["error"]
+    code, out = run(A.handle(tctx(["memo@gmail.com"]), "POST", "/api/backtest/strategy-settings", {}, dict(body), NOW))
+    assert code == 200 and out["effective"]["params"]["ap"] == 21
