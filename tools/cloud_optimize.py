@@ -101,7 +101,8 @@ def _read(path, key):
     return json.loads(b.decode())
 
 
-def run(strategy, symbols, start, end, trials, folds, out_dir, now_ms=None, fetch=None, key=None):
+def run(strategy, symbols, start, end, trials, folds, out_dir, now_ms=None, fetch=None, key=None,
+        time_budget_min=300):
     from data_agent.config import load_config
     from memobot.backtest_service import validate_params
     from optimizer.runner import make_evaluate_fn, make_raw, summarize
@@ -130,7 +131,15 @@ def run(strategy, symbols, start, end, trials, folds, out_dir, now_ms=None, fetc
     evaluate = make_evaluate_fn(cfg, settings, now_ms, strategy, raw, candles, filters, None, trial_results,
                                 list(symbols))
     t0 = time.time()
-    study_out = run_study(CLASSES[strategy], evaluate, trials)
+    budget = time_budget_min * 60 if time_budget_min else None
+
+    def progress(i, n):
+        if i == 1 or i % 5 == 0 or i == n:
+            print(f"{strategy}: deneme {i}/{n} · {int(time.time() - t0)} sn", flush=True)   # sonuç / parametre YOK
+    study_out = run_study(CLASSES[strategy], evaluate, trials, timeout_s=budget, on_trial=progress)
+    if study_out.get("n_trials_total", trials) < trials:
+        print(f"{strategy}: süre bütçesi ({time_budget_min} dk) doldu, {study_out.get('n_trials_total')} denemeyle "
+              f"sonuç kaydediliyor", flush=True)
     res = summarize(strategy, study_out, trial_results, folds=folds)
     res["cloud"] = {"data_coverage": coverage, "include_funding": False, "settings_source":
                     "cloud/strategy_settings.json" if from_file else "varsayılan strateji ayarları",
@@ -195,6 +204,8 @@ def main(argv=None):
     ap.add_argument("--plan", help="cloud/auto_plan.json -> GitHub çıktı satırları (zamanlanmış koşu)")
     ap.add_argument("--require-key", action="store_true", help="MEMOBOT_RESULT_KEY yoksa dur (bulutta zorunlu)")
     ap.add_argument("--mode", default="manual")
+    ap.add_argument("--time-budget-min", type=int, default=300,
+                    help="bu süreden sonra yeni deneme başlatılmaz (iş 350 dk'da öldürülür; sonuç kaybolmasın)")
     a = ap.parse_args(argv)
     from tools import cloud_crypto as K
     if a.plan:
@@ -213,7 +224,7 @@ def main(argv=None):
         return 0
     if not (a.strategy and a.start and a.end):
         ap.error("--strategy, --start, --end gerekli")
-    run(a.strategy, syms, a.start, a.end, a.trials, a.folds, a.out, key=key)
+    run(a.strategy, syms, a.start, a.end, a.trials, a.folds, a.out, key=key, time_budget_min=a.time_budget_min)
     return 0
 
 

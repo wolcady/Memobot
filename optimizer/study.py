@@ -13,7 +13,10 @@ import math
 
 
 def run_study(cls, evaluate_fn, n_trials: int, storage_path: str | None = None, study_name: str | None = None,
-              fixed: dict | None = None, seed: int | None = None):
+              fixed: dict | None = None, seed: int | None = None, timeout_s: float | None = None,
+              on_trial=None):
+    """timeout_s: bu süreden sonra YENİ deneme başlatılmaz (süren deneme biter) - bulut işi 6 saat sınırında
+    öldürülüp sonuçsuz kalmasın diye.  on_trial(i, n): her deneme sonunda ilerleme (yalnızca sayı)."""
     import optuna
 
     from . import space as SP
@@ -34,7 +37,8 @@ def run_study(cls, evaluate_fn, n_trials: int, storage_path: str | None = None, 
             raise optuna.TrialPruned()
         return obj
 
-    study.optimize(objective, n_trials=n_trials, n_jobs=1, gc_after_trial=True)
+    cbs = [lambda st, tr: on_trial(len(trials_meta), n_trials)] if on_trial else None
+    study.optimize(objective, n_trials=n_trials, n_jobs=1, gc_after_trial=True, timeout=timeout_s, callbacks=cbs)
     try:
         importances = optuna.importance.get_param_importances(study)
     except (ValueError, RuntimeError):               # örn. tamamlanmış deneme yok / tek parametreli uzay
