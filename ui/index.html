@@ -2096,7 +2096,7 @@ function loadHist(sel){get('/api/backtest/list').then(function(l){var h=$('btHis
 $('btHist').onchange=function(){if(this.value)loadResult(this.value)};
 /* ---- Otomatik Backtest (OPT-OTO): aynı motor, ayrı Optuna katmanı - normal Backtest işini ASLA bölmez ---- */
 var OB={opts:null,status:null};
-function initObForm(cfg){get('/api/optimizer/options').then(function(o){OB.opts=o;get('/api/optimizer/status').then(function(s){renderObForm(cfg,o,s)})}).catch(function(e){$('obFormErr').innerHTML=errBox(e)})}
+function initObForm(cfg){get('/api/optimizer/options').then(function(o){OB.opts=o;return get('/api/optimizer/status').then(function(s){renderObForm(cfg,o,s)})}).catch(function(e){$('obFormErr').innerHTML=errBox(e)})}
 function renderObForm(cfg,o,s){var set=s.settings||{};
   $('obSyms').innerHTML=cfg.symbols.map(function(x){return '<label class="ck"><input type="checkbox" name="os" value="'+x+'"'+((set.symbols||[]).indexOf(x)>=0?' checked':(!set.symbols&&TRADING.indexOf(x)>=0?' checked':''))+'> '+x+'</label>'}).join('');
   $('obStrats').innerHTML=o.strategies.map(function(x){return '<label class="ck"><input type="checkbox" name="ost" value="'+x.strategy_id+'"'+((set.strategies||[]).indexOf(x.strategy_id)>=0?' checked':'')+'> '+esc(x.name)+'</label>'}).join('');
