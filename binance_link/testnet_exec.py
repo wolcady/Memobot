@@ -520,6 +520,11 @@ class TestnetExecutor:
                     await asyncio.to_thread(self.poll)
                 except Exception as e:                             # noqa: BLE001
                     self._log("POLL_ERROR", f"{type(e).__name__}: {str(e)[:200]}")
+            if self.primary and not self.manage_blockers() and self.cleanup_recheck_due():
+                try:
+                    await asyncio.to_thread(self.cleanup_recheck)
+                except Exception as e:                             # noqa: BLE001
+                    self._log("CLEANUP_RECHECK_ERROR", f"{type(e).__name__}: {str(e)[:200]}")
             if self.primary and not self.manage_blockers():
                 try:
                     if self.refill_due():
@@ -1657,6 +1662,37 @@ class TestnetExecutor:
                 cu.setdefault("cleared", []).append({"client_id": cid, "at_ms": now_ms()})
                 self._save_trade(t)
 
+    def cleanup_pending_ids(self) -> set:
+        """Client ids that currently hold PROTECTIVE_CLEANUP_PENDING (restart orphans + closed-trade leftovers)."""
+        ids = set(self.reconcile_orphans)
+        for t in list(self.trades.values()):
+            if t.get("state") == "CLOSED":
+                ids |= set((t.get("cleanup") or {}).get("still_open") or [])
+        return ids
+
+    def _clear_closed_cleanup(self, rows):
+        """A pending-cleanup id that a FRESH openAlgoOrders read no longer lists is gone on Binance (cancelled,
+        triggered or expired): the block it held is lifted.  Ids still listed keep blocking - nothing is cancelled."""
+        open_ids = {str(o.get("clientAlgoId") or "") for o in rows or []}
+        gone = sorted(self.cleanup_pending_ids() - open_ids)
+        for cid in gone:
+            self._clear_cleanup_pending(cid)
+        if gone:
+            self._log("CLEANUP_CLEARED", f"Binance'te artık açık olmayan koruyucu emir(ler) kalıntı listesinden "
+                                         f"düşürüldü: {', '.join(gone)}")
+        return gone
+
+    def cleanup_recheck_due(self) -> bool:
+        return bool(self.cleanup_pending_ids()) and now_ms() - getattr(self, "_cleanup_check_ms", 0) > 60_000
+
+    @_serialized
+    def cleanup_recheck(self):
+        """Poller: re-read the open conditional orders (read-only) while a cleanup block exists, at most once a
+        minute, so a leftover that is already gone on Binance does not stop new entries until a restart."""
+        self._cleanup_check_ms = now_ms()
+        rows = self.client().get("/fapi/v1/openAlgoOrders", {"algoType": "CONDITIONAL"}, signed=True) or []
+        return self._clear_closed_cleanup(rows)
+
     @_serialized
     def orphan_scan(self):
         """READ-ONLY: GET /fapi/v1/openAlgoOrders (all symbols) on the DEMO account and classify.  Sends no order."""
@@ -1667,6 +1703,7 @@ class TestnetExecutor:
             rows = cl.get("/fapi/v1/openAlgoOrders", {"algoType": "CONDITIONAL"}, signed=True) or []
         except LinkError as e:
             return 502, {"error": f"açık koşullu emirler okunamadı: {e}"}
+        self._clear_closed_cleanup(rows)
         items = self._classify_open_algo(rows)
         scan = {"at_ms": now_ms(), "scan_id": sha("orph", now_ms(), len(items))[:16], "items": items,
                 "counts": {k: sum(1 for x in items if x["class"] == k) for k in ("ORPHAN", "IN_USE", "FOREIGN")}}

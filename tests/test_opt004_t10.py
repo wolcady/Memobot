@@ -183,6 +183,31 @@ def test_orphan_cancel_clears_cleanup_pending_blocker():
     assert f"PROTECTIVE_CLEANUP_PENDING:{SYM}" not in ex.entry_blockers()
 
 
+def test_leftover_already_gone_on_binance_is_cleared_by_scan_and_poller():
+    """Live 07.12: cleanup 'still_open' was recorded, the order later vanished on Binance (scan: 0 ORPHAN) but the
+    PROTECTIVE_CLEANUP_PENDING block stayed forever - nothing left to cancel, so nothing ever cleared it."""
+    fake, ex, tr, state = _exit_with_stuck_cancel()
+    left = list(tr["cleanup"]["still_open"])
+    assert left and f"PROTECTIVE_CLEANUP_PENDING:{SYM}" in ex.entry_blockers()
+    for cid in left:
+        fake.algos[cid]["algoStatus"] = "CANCELED"                         # gone on Binance
+    n_del = fake.n("DELETE", "/fapi/v1/algoOrder")
+    assert ex.cleanup_recheck_due()
+    assert sorted(ex.cleanup_recheck()) == sorted(left)                    # poller path (read-only)
+    assert tr["cleanup"]["still_open"] == [] and f"PROTECTIVE_CLEANUP_PENDING:{SYM}" not in ex.entry_blockers()
+    assert fake.n("DELETE", "/fapi/v1/algoOrder") == n_del and not ex.cleanup_recheck_due()
+
+
+def test_scan_clears_only_gone_leftovers_never_open_ones():
+    fake, ex, tr, state = _exit_with_stuck_cancel()
+    left = list(tr["cleanup"]["still_open"])
+    gone, keep = left[0], left[1:]
+    fake.algos[gone]["algoStatus"] = "CANCELED"
+    code, _ = ex.orphan_scan()
+    assert code == 200 and tr["cleanup"]["still_open"] == keep
+    assert (f"PROTECTIVE_CLEANUP_PENDING:{SYM}" in ex.entry_blockers()) == bool(keep)
+
+
 def _algo(cid, sym=SYM):
     return {"algoId": 9000 + len(cid), "clientAlgoId": cid, "algoStatus": "NEW", "orderType": "STOP_MARKET", "symbol": sym,
             "side": "SELL", "quantity": "0.1", "triggerPrice": "50000", "reduceOnly": True}
