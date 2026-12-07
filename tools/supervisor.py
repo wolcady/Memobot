@@ -30,8 +30,11 @@ LOG = os.path.join(DATA, "bekci.log")
 CONSOLE = os.path.join(DATA, "bot_konsol.log")
 STOP_FLAG = os.path.join(DATA, "durdur.flag")
 EXIT_UPDATE = 75
+EXIT_RESTART_SUPERVISOR = 76     # tools/bekci.py bekçiyi (yeni koduyla) yeniden başlatır
 PORT = 8787
-HEALTH_S = 240
+HEALTH_S = 1200                  # yeni sürüm: süreç AÇIK kaldığı sürece bu kadar beklenir (açılış laptopta dakikalar
+                                 # sürebiliyor: 07.12 ilk güncelleme 240 sn'de "yanıt yok" diye gereksiz geri alındı).
+                                 # Süreç bu sürede KAPANIRSA (çökme) hemen geri alınır.
 BACKOFF = (5, 15, 30, 60, 120, 300)
 
 
@@ -156,6 +159,10 @@ def do_update(st: dict, py) -> bool:
     st["pending_verify"] = {"prev": prev, "new": target, "subject": subj, "at_ms": now_ms()}
     save_state(st)
     log(f"güncellendi {prev[:7]} -> {target[:7]} ({subj}); sağlık kontrolü bekleniyor")
+    _, changed = git("diff", "--name-only", prev, target, "--", "tools/supervisor.py")
+    if changed.strip():
+        st["restart_supervisor"] = True
+        save_state(st)
     return True
 
 
@@ -216,6 +223,15 @@ class Bot:
 CURRENT = {"bot": None}
 
 
+def _note_ready(bot, started, health, limit_s=HEALTH_S):
+    """Normal açılışta yalnızca ölçüm: arayüzün kaç saniyede hazır olduğu bekçi kaydına yazılır."""
+    while time.monotonic() - started < limit_s and bot.p is not None and bot.p.poll() is None:
+        if health():
+            log(f"bot hazır: {int(time.monotonic() - started)} sn")
+            return
+        time.sleep(5)
+
+
 def run(py=None, cmd=None, health=healthy, sleep=time.sleep, max_cycles=None, bot_factory=None):
     py = py or sys.executable
     st = load_state()
@@ -244,13 +260,16 @@ def run(py=None, cmd=None, health=healthy, sleep=time.sleep, max_cycles=None, bo
                     break
             if rc is None and health():
                 pv = st.pop("pending_verify")
-                event(st, "UPDATED", prev=pv["prev"], new=pv["new"], subject=pv.get("subject"))
+                event(st, "UPDATED", prev=pv["prev"], new=pv["new"], subject=pv.get("subject"),
+                      startup_s=int(time.monotonic() - started))
             else:
                 bot.kill()
                 rollback(st, "yeni sürüm sağlıklı açılmadı" + (f" (çıkış kodu {rc})" if rc is not None else
                                                                  f" ({HEALTH_S} sn içinde yanıt yok)"),
                          "".join(bot.tail))
                 continue
+        else:
+            threading.Thread(target=_note_ready, args=(bot, started, health), daemon=True).start()
         rc = bot.wait() if rc is None else rc
         up = time.monotonic() - started
         log(f"bot durdu: kod {rc} ({int(up)} sn çalıştı)")
@@ -261,6 +280,10 @@ def run(py=None, cmd=None, health=healthy, sleep=time.sleep, max_cycles=None, bo
         if rc == EXIT_UPDATE:
             crashes = 0
             do_update(st, py)
+            if st.pop("restart_supervisor", False):
+                save_state(st)
+                log("bekçinin kendi kodu da güncellendi: bekçi yeni koduyla yeniden başlatılıyor")
+                return EXIT_RESTART_SUPERVISOR
             continue
         if rc == 0:
             log("bot düzgün kapandı; bekçi kapanıyor")

@@ -25,7 +25,7 @@ if errorlevel 1 (
 git --version >nul 2>&1
 if errorlevel 1 echo [UYARI] git bulunamadi: bot calisir ama uzaktan guncelleme yapilamaz.
 if /i not "%~1"=="gizli" start "" /b powershell -NoProfile -WindowStyle Hidden -Command "Start-Sleep -Seconds 40; Start-Process 'http://127.0.0.1:8787/#/komuta'"
-%PY% -m tools.supervisor
+%PY% -m tools.bekci
 set "RC=%errorlevel%"
 if /i "%~1"=="gizli" exit /b %RC%
 echo.

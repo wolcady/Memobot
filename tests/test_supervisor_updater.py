@@ -194,3 +194,46 @@ def test_supervisor_events_are_notified_once(tmp_path):
     assert u.notify_events() == 2 and [x[0] for x in sent] == ["Bot güncellendi ve yeniden başladı",
                                                                "GÜNCELLEME GERİ ALINDI"]
     assert u.notify_events() == 0
+
+
+def test_slow_startup_is_not_rolled_back_while_the_process_is_alive(sup, monkeypatch):
+    """07.12: laptopta açılış 240 sn'yi geçti ve sağlam sürüm gereksiz geri alındı.  Süreç açık kaldıkça beklenir."""
+    g = FakeGit()
+    monkeypatch.setattr(S, "git", g)
+    monkeypatch.setattr(S, "HEALTH_S", 60)
+    calls = {"n": 0}
+
+    def health():
+        calls["n"] += 1
+        return calls["n"] > 4                      # arayüz birkaç kontrol sonra hazır
+    S.run(py="py", health=health, sleep=lambda s: None, bot_factory=factory([EXIT_UPDATE, None]))
+    st = S.load_state()
+    assert st["last_event"]["kind"] == "UPDATED" and "bad_commit" not in st
+    assert not any(c[0] == "reset" for c in g.calls)
+
+
+def test_supervisor_code_change_restarts_the_supervisor_itself(sup, monkeypatch):
+    class G(FakeGit):
+        def __call__(self, *args, timeout=120):
+            if args[0] == "diff":
+                return 0, "tools/supervisor.py"
+            return super().__call__(*args, timeout=timeout)
+    monkeypatch.setattr(S, "git", G())
+    rc = S.run(py="py", health=lambda: True, sleep=lambda s: None, bot_factory=factory([EXIT_UPDATE]))
+    st = S.load_state()
+    assert rc == S.EXIT_RESTART_SUPERVISOR and st["pending_verify"]["new"] == "b" * 40   # yeni bekçi doğrular
+    assert "restart_supervisor" not in st
+
+
+def test_launcher_restarts_supervisor_on_76(monkeypatch):
+    import tools.bekci as B
+    codes = [76, 76, 0]
+
+    class P:
+        def __init__(self, *a, **k):
+            self.rc = codes.pop(0)
+
+        def wait(self):
+            return self.rc
+    monkeypatch.setattr(B.subprocess, "Popen", P)
+    assert B.main() == 0 and codes == []
