@@ -1450,7 +1450,13 @@ class ExecutionAgent(DemoMixin):
             ext = sum((dq(_fmt(self.fills[i]["qty"])) for i in p["exit_fill_ids"] if i in self.fills), ZERO)
             if len([i for i in p["entry_fill_ids"] + p["exit_fill_ids"] if i not in self.fills]):
                 probs.append(f"position {p['position_id']}: fill records missing")
-            if abs((ent - ext) - dq(_fmt(p["qty"]))) > Decimal("1e-9"):
+            # OPEN olmayan (gerçek maruziyeti sıfır) bir pozisyonda bu toplam uyuşmazlığı artık ENTRY GATE değil:
+            # BINANCE_DEMO'da borsadan gelen gerçek kapanış kaydı, bizim yerel fill kayıtlarımızdan farklı
+            # parçalanmış olabilir (ör. kısmi + tam kapanış iki ayrı borsa fill'i, yerelde tek kayıt). Pozisyon
+            # zaten "qty" ile kapalı olduğu AYRICA doğrulanıyor (bir alt satır: "CLOSED with quantity"); kapanmış
+            # bir pozisyonun geçmiş fill muhasebesindeki bu fark artık bir risk sinyali değil, adli/arşiv bilgisi -
+            # botu kalıcı olarak (yeniden başlatılana kadar) yeni girişten ALIKOYMAMALI.
+            if p["state"] != "CLOSED" and abs((ent - ext) - dq(_fmt(p["qty"]))) > Decimal("1e-9"):
                 probs.append(f"position {p['position_id']}: qty {p['qty']} != entry {ent} - exit {ext}")
             if p["state"] == "OPEN" and self.mode == "BINANCE_DEMO":
                 pass                                       # protection is verified on Binance (UNPROTECTED_POSITION gate)

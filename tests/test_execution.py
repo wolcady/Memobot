@@ -596,6 +596,33 @@ def test_17_restart_and_replay_keep_the_ledger_consistent(tmp_path):
     assert ex3.positions[pid]["state"] == "OPEN" and ex3.positions[pid]["qty"] == 6.0
 
 
+def test_closed_position_fill_accounting_gap_no_longer_blocks_new_entries():
+    """A CLOSED position (qty 0, zero live exposure) whose historical entry/exit fill sum no longer adds up to its
+    recorded qty (e.g. a BINANCE_DEMO exchange close reported as fewer/larger local fills than our own fill
+    records) is forensic, not a risk signal: it must not gate new entries forever until a restart.  The SAME
+    gap on a still-OPEN position (real exposure) must still gate - that part of the check is untouched."""
+    r = filled_long()
+    pid = openpos(r)[0]["position_id"]
+    pos = r.ex.positions[pid]
+    entry_qty = pos["qty"]
+    half_fill = {"fill_id": "synthetic-half-exit", "qty": entry_qty / 2.0, "order_id": "synthetic-exchange-order"}
+    r.ex.fills[half_fill["fill_id"]] = half_fill
+    pos["exit_fill_ids"].append(half_fill["fill_id"])
+    # simulate the exact reported pattern: exchange says the position is fully closed (qty 0, CLOSED)
+    # but only half of it is accounted for in our local exit fills
+    pos["qty"], pos["state"] = 0.0, "CLOSED"
+    r.rm.positions.pop("BTCUSDT", None)                          # risk side already knows it's closed too
+    assert r.ex.check_consistency() == []
+    r.ex.inconsistent = r.ex.check_consistency()
+    assert "LEDGER_INCONSISTENT" not in [g["code"] for g in r.ex.entry_gates(TS + 900)]
+    # the exact same numbers (qty 0, half the fills missing) but still OPEN (real exposure) must still gate
+    pos["state"] = "OPEN"
+    probs = r.ex.check_consistency()
+    assert any(f"qty {pos['qty']}" in p for p in probs)
+    r.ex.inconsistent = probs
+    assert "LEDGER_INCONSISTENT" in [g["code"] for g in r.ex.entry_gates(TS + 900)]
+
+
 # illegal transitions --------------------------------------------------------------------------
 def test_illegal_transition_is_refused_and_recorded():
     r = filled_long()
