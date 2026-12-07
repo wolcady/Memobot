@@ -17,6 +17,8 @@ MIN_TRADES altındaki denemeler cezalandırılır (objective küçültülür): a
 görünen, istatistiksel olarak anlamsız parametre setleri Optuna tarafından "en iyi" seçilebilir."""
 from __future__ import annotations
 
+import json
+
 import asyncio
 import os
 import time
@@ -79,7 +81,15 @@ def summarize(sid: str, study_out: dict, trial_results: list, folds: int = 4) ->
     by_number = {n: r for n, r in meta.items() if "error" not in r}
     errs = [r["error"] for r in trial_results if "error" in r]
     no_obj = sum(1 for r in trial_results if "error" not in r and r.get("objective") is None)
-    ranked = [n for n in study_out["ranked_trial_numbers"] if n in by_number]
+    ranked, seen = [], set()
+    for n in study_out["ranked_trial_numbers"]:
+        if n not in by_number:
+            continue
+        key = json.dumps(by_number[n]["params"], sort_keys=True, default=str)
+        if key in seen:            # aynı parametre birden çok denendi (TPE / paralel): tek aday sayılır - hem tablo
+            continue               # tekrarsız olur hem de PBO aynı getiri serisini kopyalarla şişirmez
+        seen.add(key)
+        ranked.append(n)
     top = ranked[:TOP_N_FOR_PBO]
     top_results = [by_number[n] for n in top]
     pbo = V.pbo_of_top([r["qs"]["daily_returns"] for r in top_results if r["qs"].get("status") == "OK"]) \

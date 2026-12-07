@@ -110,7 +110,7 @@ td.n,th.n{text-align:right;font-family:var(--font-mono)}
 tr:last-child td{border-bottom:0}
 .bar{height:6px;border-radius:3px;background:var(--panel-3);overflow:hidden}
 .bar>span{display:block;height:100%;background:var(--c,var(--accent))}
-input[type=text],input[type=search],input[type=number],input[type=date],input[type=time],select{
+input[type=text],input[type=password],input[type=search],input[type=number],input[type=date],input[type=time],select{
   background:var(--panel-2);border:1px solid var(--line-2);border-radius:8px;padding:6px 9px;min-width:0}
 input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 label.ck{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer}
@@ -837,7 +837,7 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;color:
           </div>
           <div id="clKeyOut"></div>
           <div class="row" style="margin-top:6px">
-            <label class="field" style="flex:1"><span>Repo</span><input id="clRepo" placeholder="wolcady/Memobot"></label>
+            <label class="field" style="flex:1"><span>Repo</span><input type="text" id="clRepo" placeholder="wolcady/Memobot"></label>
             <label class="ck" style="align-self:end"><input type="checkbox" id="clOn"> Sonuçları otomatik çek (30 dk'da bir)</label>
             <button class="btn" id="clSave" style="align-self:end">Kaydet</button>
           </div>
@@ -2128,7 +2128,7 @@ var OB={opts:null,status:null};
 function initObForm(cfg){get('/api/optimizer/options').then(function(o){OB.opts=o;return get('/api/optimizer/status').then(function(s){renderObForm(cfg,o,s)})}).catch(function(e){$('obFormErr').innerHTML=errBox(e)})}
 function renderObForm(cfg,o,s){var set=s.settings||{};
   $('obSyms').innerHTML=cfg.symbols.map(function(x){return '<label class="ck"><input type="checkbox" name="os" value="'+x+'"'+((set.symbols||[]).indexOf(x)>=0?' checked':(!set.symbols&&TRADING.indexOf(x)>=0?' checked':''))+'> '+x+'</label>'}).join('');
-  $('obStrats').innerHTML=o.strategies.map(function(x){return '<label class="ck"><input type="checkbox" name="ost" value="'+x.strategy_id+'"'+((set.strategies||[]).indexOf(x.strategy_id)>=0?' checked':'')+'> '+esc(x.name)+'</label>'}).join('');
+  $('obStrats').innerHTML=o.strategies.map(function(x){var na=x.available===false;return '<label class="ck"'+(na?' title="'+esc(x.reason||'backtest edilemez')+'" style="opacity:.45"':'')+'><input type="checkbox" name="ost" value="'+x.strategy_id+'"'+(na?' disabled':((set.strategies||[]).indexOf(x.strategy_id)>=0?' checked':''))+'> '+esc(x.name)+(na?' <span class="faint" style="font-size:10.5px">(backtest edilemez)</span>':'')+'</label>'}).join('');
   var today=new Date();var end=new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),today.getUTCDate()-1));var st=new Date(end.getTime()-180*864e5);
   $('obStart').value=set.start||iso(st);$('obEnd').value=set.end||iso(end);$('obEnd').max=iso(end);
   $('obTrials').value=set.n_trials||200;$('obFolds').value=set.folds||4;
@@ -2138,7 +2138,7 @@ function renderObForm(cfg,o,s){var set=s.settings||{};
 function obSetMode(m){[].forEach.call($('obModeTabs').querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',b.dataset.m===m)});$('obSchedWrap').hidden=m!=='scheduled'}
 [].forEach.call($('obModeTabs').querySelectorAll('button'),function(b){b.onclick=function(){obSetMode(b.dataset.m)}});
 $('obFreq').onchange=function(){$('obWdayWrap').hidden=this.value!=='weekly'};
-$('obAll').onclick=function(){document.querySelectorAll('[name=ost]').forEach(function(x){x.checked=true})};
+$('obAll').onclick=function(){document.querySelectorAll('[name=ost]').forEach(function(x){x.checked=!x.disabled})};
 $('obNone').onclick=function(){document.querySelectorAll('[name=ost]').forEach(function(x){x.checked=false})};
 function obMode(){var b=$('obModeTabs').querySelector('[aria-pressed=true]');return b?b.dataset.m:'manual'}
 function obForm(){return {mode:obMode(),symbols:[].slice.call(document.querySelectorAll('[name=os]:checked')).map(function(x){return x.value}),
@@ -2168,7 +2168,7 @@ function renderCloud(){var v=CL.v;if(!v)return;
     '<br>son kontrol: '+(v.last_check_ms?fts(v.last_check_ms):'—')+(v.last_import?' · son içe aktarma: '+fts(v.last_import.at_ms)+' ('+esc((v.last_import.strategies||[]).length)+' strateji)':'')+
     (v.last_error?'<div class="err">'+esc(v.last_error)+'</div>':'')+(v.persistent_available?'':'<div class="err">güvenli saklama yok: '+esc(v.persistent_reason||'')+'</div>')+(v.secret_error?'<div class="err">'+esc(v.secret_error)+'</div>':'');
   if(!CL.filled){CL.filled=true;$('clRepo').value=v.repo||'';$('clOn').checked=!!v.enabled;if(v.plan&&v.plan.window_days)$('clWin').value=v.plan.window_days}
-  var pp=v.plan_pushed,p=v.plan;$('clPlan').innerHTML=(pp?'<div class="'+(pp.ok?'ok':'err')+'">GitHub: '+esc(pp.message)+' · '+fts(pp.at_ms)+'</div>':'')+(p?'Kayıtlı plan: '+esc(p.strategies==='ALL'?'ALL':(p.strategies||[]).join(', '))+' · '+esc((p.symbols||[]).join('/'))+' · '+p.window_days+' gün · '+p.n_trials+' deneme · '+p.folds+' dilim'+(p.updated_ms?' · '+fts(p.updated_ms):''):'Kayıtlı plan yok (günlük koşu plan olmadan çalışmaz).');
+  var pp=v.plan_pushed,p=v.plan;$('clPlan').innerHTML=(pp?'<div class="'+(pp.ok?'ok':'err')+'">GitHub: '+esc(pp.message)+' · '+fts(pp.at_ms)+'</div>':'')+(p?(p.source==='repo'?'Repodaki eski plan (bottan yeniden kaydedin): ':'Kayıtlı plan: ')+esc(p.strategies==='ALL'?'ALL':(p.strategies||[]).join(', '))+' · '+esc((p.symbols||[]).join('/'))+' · '+p.window_days+' gün · '+p.n_trials+' deneme · '+p.folds+' dilim'+(p.updated_ms?' · '+fts(p.updated_ms):''):'Kayıtlı plan yok (günlük koşu plan olmadan çalışmaz).');
   $('clSync').disabled=!!v.busy}
 $('clTokenSave').onclick=function(){var t=$('clToken').value.trim();if(!t)return;post('/api/cloud/token',{token:t}).then(function(v){$('clToken').value='';CL.v=v;renderCloud()}).catch(function(e){$('clToken').value='';$('clErr').innerHTML=errBox(e)})};
 function clShowKey(r,fresh){$('clKeyOut').innerHTML='<div class="banner'+(fresh?' ok':'')+'" style="margin-top:6px">GitHub → repo → Settings → Secrets and variables → Actions → <b>New repository secret</b><br>Ad: <span class="mono">'+esc(r.secret_name)+'</span><br>Değer: <span class="mono" style="word-break:break-all">'+esc(r.key)+'</span><div class="note">Bu anahtarı başka kimseyle paylaşmayın.</div></div>';loadCloud()}
@@ -2177,6 +2177,7 @@ $('clKeyShow').onclick=function(){confirmBox('Anahtar gösterilsin mi?','Sonuç 
 $('clSave').onclick=function(){post('/api/cloud/settings',{repo:$('clRepo').value.trim(),enabled:$('clOn').checked}).then(function(v){CL.v=v;renderCloud()}).catch(function(e){$('clErr').innerHTML=errBox(e)})};
 $('clPlanSave').onclick=function(){var f=obForm();post('/api/cloud/plan',{strategies:f.strategies,symbols:f.symbols,window_days:num('clWin'),n_trials:f.n_trials,folds:f.folds}).then(function(r){$('clErr').innerHTML='<div class="banner ok">'+esc(r.note)+'</div>';loadCloud()}).catch(function(e){$('clErr').innerHTML=errBox(e)})};
 $('clSync').onclick=function(){$('clSync').disabled=true;$('clErr').innerHTML='<div class="note">GitHub kontrol ediliyor…</div>';post('/api/cloud/sync',{}).then(function(r){$('clErr').innerHTML='<div class="banner ok">'+r.imported.length+' yeni koşu içe aktarıldı'+(r.skipped.length?' · '+r.skipped.length+' koşuda sonuç yok':'')+'</div>';CL.v=r.status;renderCloud();loadObList()}).catch(function(e){$('clErr').innerHTML=errBox(e);loadCloud()})};
+function obParams(p){return Object.keys(p||{}).map(function(k){var v=p[k];if(typeof v==='number')v=+v.toPrecision(6);else if(typeof v==='boolean')v=v?'evet':'hayır';return '<span style="white-space:nowrap">'+esc(k)+'='+esc(String(v))+'</span>'}).join(' · ')}
 function obBar(label,v){var pct=Math.max(0,Math.min(100,Math.round((v||0)*100)));return '<div style="margin:4px 0"><div class="mono faint" style="font-size:11px;display:flex;justify-content:space-between"><span>'+esc(label)+'</span><span>'+pct+'%</span></div><div style="height:6px;border-radius:4px;background:var(--panel-2);overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent)"></div></div></div>'}
 const OB_VERDICT_CLS={'ANLAMLI':'g','ŞÜPHELİ':'y','GÜRÜLTÜ':'r','YETERSİZ_VERİ':'n'};
 function loadObResult(id){$('obResult').innerHTML='<div class="empty">sonuç yükleniyor…</div>';get('/api/optimizer/result?id='+encodeURIComponent(id)).then(function(r){renderObResult(r)}).catch(function(e){$('obResult').innerHTML=errBox(e)})}
@@ -2188,12 +2189,12 @@ function renderObResult(r){var html='<div class="note" style="margin-bottom:8px"
     var imps=d.param_importances||{},keys=Object.keys(imps).sort(function(a,b){return imps[b]-imps[a]});
     html+='<div style="margin:6px 0"><div class="mono faint" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Parametre önemi (fANOVA)</div>'+(keys.length?keys.map(function(k){return obBar(k,imps[k])}).join(''):'<div class="note">henüz yok</div>')+'</div>';
     html+='<div class="note" style="margin:4px 0">PBO (aşırı uyum olasılığı): '+(d.pbo&&d.pbo.status==='OK'?pct(d.pbo.pbo*100):'yetersiz veri')+'</div>';
-    html+='<table class="tbl" style="width:100%;font-size:11.5px"><thead><tr><th>#</th><th>Parametreler</th><th>Net getiri</th><th>Sharpe</th><th>İşlem</th><th>DSR</th><th>Tutarlılık</th><th>Karar</th></tr></thead><tbody>'+
+    html+='<div style="overflow-x:auto"><table class="tbl" style="width:100%;font-size:11.5px"><thead><tr><th>#</th><th>Parametreler</th><th>Net getiri</th><th>Sharpe</th><th>İşlem</th><th>DSR</th><th>Tutarlılık</th><th>Karar</th></tr></thead><tbody>'+
       (d.best||[]).map(function(b){var q=b.quantstats||{},dsr=b.dsr||{},cons=b.fold_consistency||{};
-        return '<tr><td>'+b.rank+'</td><td class="mono" style="font-size:10.5px">'+esc(JSON.stringify(b.params))+'</td>'+
+        return '<tr><td>'+b.rank+'</td><td class="mono" style="font-size:10.5px;white-space:normal;line-height:1.5;min-width:180px">'+obParams(b.params)+'</td>'+
           '<td>'+pct(b.metrics.net_return_pct)+'</td><td>'+(q.status==='OK'?nf(q.sharpe,2):'—')+'</td><td>'+b.metrics.trades+'</td>'+
-          '<td>'+(dsr.status==='OK'?nf(dsr.dsr,2):'—')+'</td><td>'+(cons.consistency!=null?pct(cons.consistency*100):'—')+'</td>'+
-          '<td><span class="b '+(OB_VERDICT_CLS[b.verdict]||'n')+'">'+esc(b.verdict)+'</span></td></tr>'}).join('')+'</tbody></table></div>'});
+          '<td>'+(dsr.status==='OK'?nf(dsr.dsr,2):'—')+'</td><td>'+(cons.consistency!=null?nf(cons.consistency*100,0)+'%':'—')+'</td>'+
+          '<td><span class="b '+(OB_VERDICT_CLS[b.verdict]||'n')+'">'+esc(b.verdict)+'</span></td></tr>'}).join('')+'</tbody></table></div></div>'});
   $('obResult').innerHTML=html}
 function loadResult(id){$('btResult').innerHTML='<div class="empty">sonuç yükleniyor…</div>';get('/api/backtest/result?id='+encodeURIComponent(id)).then(function(r){B.res=r;B.run='PORTFOLIO';renderResult()}).catch(function(e){$('btResult').innerHTML=errBox(e)})}
 function kpi(l,v,cls,sub){return '<div class="kpi"><small>'+l+'</small><strong class="'+(cls||'')+'">'+v+'</strong>'+(sub?'<em>'+sub+'</em>':'')+'</div>'}

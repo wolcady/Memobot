@@ -33,7 +33,9 @@ def result(ctx, jid, t):
 
 def options(ctx, t):
     """UI'nin seçim listeleri için: tüm strateji kimlikleri/adları (coin listesi zaten /api/market/universe'de)."""
-    return 200, {"strategies": [{"strategy_id": sid, "name": CLASSES[sid].name} for sid in CLASSES]}
+    return 200, {"strategies": [{"strategy_id": sid, "name": CLASSES[sid].name,
+                                 "available": bool(getattr(CLASSES[sid], "available", True)),
+                                 "reason": getattr(CLASSES[sid], "unavailable_reason", None)} for sid in CLASSES]}
 
 
 def save_settings(ctx, body, t):

@@ -182,11 +182,13 @@ class CloudSync:
         return os.path.join(self.dir, "cloud_plan.json")
 
     def read_plan(self):
-        try:
-            with open(self.plan_path(), encoding="utf-8") as fh:
-                return json.load(fh)
-        except (OSError, ValueError):
-            return None
+        for path, src in ((self.plan_path(), "bot"), (os.path.join(self.root, "cloud", "auto_plan.json"), "repo")):
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    return {**json.load(fh), "source": src}   # repo: eski (git'teki) plan, değişken yoksa GitHub bunu kullanır
+            except (OSError, ValueError):
+                continue
+        return None
 
     def save_plan(self, body):
         from strategy_agent.suite.strategies import CLASSES
