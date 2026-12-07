@@ -45,6 +45,8 @@ _M = {
     "S18_INTRADAY_MOMENTUM": {"dopen": ("Gün açılışı (UTC) - yalnızca eski mod", "price", "#3949ab", "--"),
                               "ema20": ("EMA20", "price", "#00897b", "-"), "ema50": ("EMA50", "price", "#fb8c00", "-"),
                               "ema200": ("EMA200", "price", "#6d4c41", "-")},
+    "S20_SUPERTREND": {},          # S15/S16 ile aynı desen: ayrı bir seri kaydedilmiyor, ham mum + sinyal yeter
+    "S21_ELLIOTT_WAVE": {},
 }
 SUB_REFS = {"S01_ALPHATREND": [50], "S05_RANGE_MEANREV": [20, 30, 70]}
 NOTES = {

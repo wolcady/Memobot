@@ -10,8 +10,9 @@ H = 3_600_000
 
 
 def test_registered_default_off_and_unavailable():
-    assert ORDER[16:] == ["S17_COINTEGRATION_PAIRS", "S18_INTRADAY_MOMENTUM", "S19_CROSS_SECTIONAL_MOMENTUM"]
-    for sid in ORDER[16:]:
+    # S17-S19 bu üç ardışık sırada kayıtlı olmalı - S20+ sonradan eklenen stratejiler bunu bozmaz
+    assert ORDER[16:19] == ["S17_COINTEGRATION_PAIRS", "S18_INTRADAY_MOMENTUM", "S19_CROSS_SECTIONAL_MOMENTUM"]
+    for sid in ORDER[16:19]:
         assert default_entry(sid, ["BTCUSDT"])["active"] is False
     for sid in ("S17_COINTEGRATION_PAIRS", "S19_CROSS_SECTIONAL_MOMENTUM"):
         e = {**default_entry(sid, ["BTCUSDT"]), "active": True}

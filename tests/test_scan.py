@@ -90,7 +90,7 @@ def test_suite_scanned_coin_only_selected_strategies_evaluate():
     ag = SuiteStrategyAgent(cfg, "LIVE", run_id="t", scenario="TECHNICAL_ONLY", settings=st)
     assert ag.add_symbol("SOLUSDT") and not ag.add_symbol("SOLUSDT")
     assert set(ag.ss["SOLUSDT"].inst) == {"S04_DONCHIAN"}             # sparse: only the selecting strategy
-    assert len(ag.ss["BTCUSDT"].inst) == 16                           # 19 listed; S11 own clock, S17/S19 not bar driven
+    assert len(ag.ss["BTCUSDT"].inst) == 18                           # 21 listed; S11 own clock, S17/S19 not bar driven
     cs = series(5, 500, 20.0, T0)
     ag.warm("SOLUSDT", cs[:400])
     seen = set()

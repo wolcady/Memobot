@@ -65,11 +65,15 @@ def test_start_refuses_second_concurrent_run(tmp_path, monkeypatch):
         return {}
 
     monkeypatch.setattr("optimizer.runner.run_optimization", never_finishes)
-    code, _ = svc.start(_valid_cfg())
-    assert code == 202
-    code, body = svc.start(_valid_cfg())
-    assert code == 409 and "zaten çalışıyor" in body["error"]
-    svc.task.cancel()
+
+    async def go():
+        code, _ = svc.start(_valid_cfg())
+        assert code == 202
+        code, body = svc.start(_valid_cfg())
+        assert code == 409 and "zaten çalışıyor" in body["error"]
+        svc.task.cancel()
+
+    asyncio.new_event_loop().run_until_complete(go())
 
 
 def test_start_defers_while_a_live_backtest_job_is_running(tmp_path):
@@ -95,10 +99,14 @@ def test_run_completes_and_persists_a_result(tmp_path, monkeypatch):
         return {"strategy_id": sid, "best": [{"rank": 1, "verdict": "ANLAMLI"}]}
 
     monkeypatch.setattr("optimizer.runner.run_optimization", fake_run)
-    code, body = svc.start(_valid_cfg(strategies=["S01_ALPHATREND", "S20_SUPERTREND"]))
-    assert code == 202
-    jid = body["job"]["id"]
-    asyncio.get_event_loop().run_until_complete(svc.task)
+
+    async def go():
+        code, body = svc.start(_valid_cfg(strategies=["S01_ALPHATREND", "S20_SUPERTREND"]))
+        assert code == 202
+        await svc.task
+        return body["job"]["id"]
+
+    jid = asyncio.new_event_loop().run_until_complete(go())
     assert calls == ["S01_ALPHATREND", "S20_SUPERTREND"]
     assert svc.job["state"] == "DONE" and svc.job["progress"] == 1.0
     saved = svc.result(jid)
@@ -113,8 +121,12 @@ def test_run_error_is_visible_never_a_fake_success(tmp_path, monkeypatch):
         raise RuntimeError("veri alınamadı (test)")
 
     monkeypatch.setattr("optimizer.runner.run_optimization", boom)
-    svc.start(_valid_cfg())
-    asyncio.get_event_loop().run_until_complete(svc.task)
+
+    async def go():
+        svc.start(_valid_cfg())
+        await svc.task
+
+    asyncio.new_event_loop().run_until_complete(go())
     assert svc.job["state"] == "ERROR" and "veri alınamadı" in svc.job["error"]
 
 
