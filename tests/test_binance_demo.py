@@ -256,6 +256,44 @@ def test_partial_quantity_change_resizes_the_protective_stop():
     assert any(r.get("code") == "EXCHANGE_QTY_REDUCED" for r in recs)
 
 
+
+def test_partial_reduction_writes_an_exit_fill_so_the_ledger_stays_consistent():
+    """07.12 canlı: kısmi kâr alma sonrası 'qty 24705 != entry 49410 - exit 0' -> LEDGER_INCONSISTENT yeni girişleri
+    durdurdu.  Kısmi çıkış artık bir dolum kaydıdır; kısmi kısmın kârı gerçekleşen PnL'ye girer; tam kapanış sonrası
+    defter yine tutarlıdır."""
+    fake, sv, tn, m, rm, ex, o = demo()
+    pos, _ = open_long(fake, sv, tn, m, rm, ex, o)
+    q0 = pos["qty"]
+    half = round(q0 / 2, 3)
+    fake.pos["BTCUSDT"] = half
+    tick(fake, tn, m, ex, o, T + 5_000, mark=101.0)
+    assert ex.check_consistency() == [] and "LEDGER_INCONSISTENT" not in [g["code"] for g in ex.entry_gates(T + 5_000)]
+    xf = [ex.fills[i] for i in pos["exit_fill_ids"]]
+    assert len(xf) == 1 and xf[0]["order_kind"] == "PARTIAL_EXIT" and xf[0]["qty"] == pytest.approx(q0 - half)
+    assert xf[0]["price_basis"] in ("BINANCE_DEMO_FILLS", "BINANCE_DEMO_PARTIAL_ORDER_AVG", "MARK_ESTIMATE")
+    assert pos["gross_realized"] == pytest.approx((q0 - half) * (xf[0]["price"] - pos["avg_entry"]))
+    tick(fake, tn, m, ex, o, T + 9_000, mark=101.0)                           # tekrar sync: ikinci kayıt YOK
+    assert len(pos["exit_fill_ids"]) == 1
+    ok, code, _ = ex.manual_close(pos["position_id"], T + 20_000, "test", "fixture")
+    ex.after(T + 21_000)
+    assert pos["state"] == "CLOSED" and ex.check_consistency() == []
+
+
+def test_an_old_ledger_gap_heals_on_the_next_sync_and_lifts_the_block():
+    fake, sv, tn, m, rm, ex, o = demo()
+    pos, _ = open_long(fake, sv, tn, m, rm, ex, o)
+    q0 = pos["qty"]
+    half = round(q0 / 2, 3)
+    fake.pos["BTCUSDT"] = half
+    pos["qty"] = half                                                         # eski sürümün bıraktığı durum: miktar
+    pos["exit_qty"] = q0 - half                                               # düşürülmüş, çıkış dolumu yok
+    rm.positions["BTCUSDT"]["qty"] = half                                     # (eski sürüm riski de azaltıyordu)
+    ex.inconsistent = ex.check_consistency()
+    assert ex.inconsistent and "LEDGER_INCONSISTENT" in [g["code"] for g in ex.entry_gates(T + 5_000)]
+    tick(fake, tn, m, ex, o, T + 5_000, mark=100.0)
+    assert ex.inconsistent == [] and "LEDGER_INCONSISTENT" not in [g["code"] for g in ex.entry_gates(T + 5_000)]
+
+
 # ------------------------------------------------------------------ 5. protection lost -> UNPROTECTED, entries stop, retry
 def test_missing_protective_stop_blocks_entries_and_is_restored_with_the_same_path():
     fake, sv, tn, m, rm, ex, o = demo()

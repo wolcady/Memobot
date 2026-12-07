@@ -426,9 +426,60 @@ class DemoMixin:
                                          pos["symbol"]))
             if self.risk is not None and m is not None:
                 out += self.risk.on_reduce(pos["symbol"], red, m["mark"], t, "EXCHANGE_QTY_REDUCED")
+        # -------- kısmi çıkışın dolum kaydı (yoksa ekle; eski kayıtlarda eksik olanı da tamamlar)
+        if tr["state"] == "OPEN":
+            out += self._demo_partial_fill(pos, tr, t)
         # -------- closed on Binance
         if tr["state"] == "CLOSED":
             out += self._demo_closed(pos, tr, t)
+        return out
+
+    def _demo_partial_fill(self, pos, tr, t) -> list[dict]:
+        """07.12: kısmi kâr alma (K4) / Binance'te kısmi kapanış pozisyon miktarını düşürüyor ama ÇIKIŞ DOLUM KAYDI
+        yazılmıyordu -> giriş - çıkış dolumu != miktar -> LEDGER_INCONSISTENT tüm yeni girişleri durduruyordu; kısmi
+        kısmın kârı da gerçekleşen PnL'ye hiç girmiyordu.  Eksik çıkış miktarı kadar dolum kaydı yazılır: fiyat
+        Binance'in gerçek çıkış dolumlarından (yoksa kısmi emir ortalaması, o da yoksa mark = tahmin, açıkça işaretli)."""
+        from decimal import Decimal
+        from .agent import _fmt
+        from .liquidity import dq
+        zero = Decimal(0)
+        ent = sum((dq(_fmt(self.fills[i]["qty"])) for i in pos["entry_fill_ids"] if i in self.fills), zero)
+        ext = sum((dq(_fmt(self.fills[i]["qty"])) for i in pos["exit_fill_ids"] if i in self.fills), zero)
+        gap = float((ent - ext) - dq(_fmt(pos["qty"])))
+        if gap <= 1e-12:
+            return []
+        xf = [x for x in tr.get("fills") or [] if x.get("role") == "EXIT" and x.get("qty") and x.get("price")]
+        xq = sum(float(x["qty"]) for x in xf)
+        ptp = tr.get("partial_tp") or {}
+        fee, fst = None, "ESTIMATE"
+        if xf and abs(xq - gap) <= max(1e-9, gap * 1e-6):
+            px_ = sum(float(x["qty"]) * float(x["price"]) for x in xf) / xq
+            basis = "BINANCE_DEMO_FILLS"
+            if all(x.get("commission") is not None and x.get("commission_asset") in ("USDT", None) for x in xf):
+                fee, fst = sum(float(x["commission"]) for x in xf), "OK"
+        elif ptp.get("status") == "FILLED" and ptp.get("avg_price"):
+            px_, basis = float(ptp["avg_price"]), "BINANCE_DEMO_PARTIAL_ORDER_AVG"
+        else:
+            m = self.demo_mark(pos["symbol"], t)
+            px_, basis = (m["mark"] if m else pos["avg_entry"]), "MARK_ESTIMATE"
+        fee_ledger = fee if fee is not None else self.demo_fee_rate(pos["symbol"])[0] * gap * float(px_)
+        n = len(pos["exit_fill_ids"])
+        fid = sha("dpxfill", pos["position_id"], tr["trade_id"], n, _fmt(gap))
+        rec = {"record_id": fid, "fill_id": fid, "order_id": f"partial:{pos['position_id']}:{n}",
+               "order_kind": "PARTIAL_EXIT", "position_id": pos["position_id"], "candidate_id": pos.get("candidate_id"),
+               "symbol": pos["symbol"], "direction": pos["direction"], "side": "SELL" if pos["side"] == 1 else "BUY",
+               "strategy_id": pos.get("strategy_id"), "at_ms": int(ptp.get("filled_ms") or t),
+               "at_utc": DC.iso(int(ptp.get("filled_ms") or t)), "ref_id": pos["position_id"], "qty": gap,
+               "price": float(px_), "fee_usdt": fee, "fee_status": fst, "price_basis": basis, "fill_model": "BINANCE_DEMO",
+               "note": "Binance Demo kısmi çıkış dolumu (kısmi kâr alma / borsada kısmi kapanış; gerçek para değildir)"}
+        self.fills[fid] = rec
+        out = self._emit("fill", rec)
+        pos["exit_fill_ids"].append(fid)
+        pos["gross_realized"] = pos["gross_realized"] + pos["side"] * gap * (float(px_) - pos["avg_entry"])
+        pos["exit_fees"] = pos["exit_fees"] + fee_ledger
+        self._dirty(p=pos)
+        if self.inconsistent:                       # tutarsızlık bununla gidiyorsa kilit hemen kalkar (yeniden başlatma
+            self.inconsistent = self.check_consistency()    # beklenmez); başka bir sorun varsa kilit kalır
         return out
 
     def _demo_closed(self, pos, tr, t) -> list[dict]:
