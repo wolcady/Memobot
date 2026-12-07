@@ -1110,6 +1110,10 @@ async def handle(ctx, method, path, q, body, t):
         if path == "/api/trailing":
             from memobot.trailing_api import view as trailing_view
             return trailing_view(ctx, t)
+        if path == "/api/tuning/history":
+            tu = getattr(ctx, "tuner", None)
+            return (200, tu.history_view(q.get("strategy") or None)) if tu is not None else \
+                (503, {"error": "otomatik ayar döngüsü yok"})
         if path == "/api/tuning/status":
             tu = getattr(ctx, "tuner", None)
             return (200, tu.status_view()) if tu is not None else (503, {"error": "otomatik ayar döngüsü yok"})

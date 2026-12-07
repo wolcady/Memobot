@@ -202,6 +202,28 @@ class Tuner:
                 "versions": {sid: vs[-10:] for sid, vs in self.versions.items()},
                 "decisions": self.decisions[-40:]}
 
+    def history_view(self, sid=None) -> dict:
+        """Sürüm Geçmişi (adım 3): tüm sürümler + tüm koşu kararları (kapıdan kalanlar dahil), yeniden eskiye.
+        "En başarılı" = görülmemiş dönemde en yüksek net getiri; dönemler farklı olabileceği için yalnız yön gösterir."""
+        vs = [v for k, lst in self.versions.items() if sid in (None, k) for v in lst]
+        ds = [d for d in self.decisions if sid in (None, d.get("strategy_id"))]
+        best = {}
+        for v in vs:
+            r = ((v.get("holdout") or {}).get("metrics") or {}).get("net_return_pct")
+            if r is None or v.get("live") == "REJECTED":
+                continue
+            b = best.get(v["strategy_id"])
+            if b is None or r > b["holdout_net_pct"]:
+                best[v["strategy_id"]] = {"version": v["version"], "holdout_net_pct": r, "live": v.get("live")}
+        live = {}
+        for k, lst in self.versions.items():
+            ap = [v for v in lst if v.get("live") == "APPROVED"]
+            live[k] = ap[-1]["version"] if ap else 0
+        return {"versions": sorted(vs, key=lambda v: v.get("at_ms") or 0, reverse=True),
+                "decisions": sorted(ds, key=lambda d: d.get("at_ms") or 0, reverse=True),
+                "best": best, "live_version": live, "strategies": sorted({d.get("strategy_id") for d in self.decisions}
+                                                                        | set(self.versions))}
+
     def report_view(self, from_ms, to_ms) -> dict:
         """Günlük rapor bölümü: o gün işlenen koşular + onay bekleyenler."""
         ds = [d for d in self.decisions if from_ms <= (d.get("at_ms") or 0) < to_ms]

@@ -128,3 +128,18 @@ def test_rejected_run_changes_nothing_and_report_section_renders(tmp_path):
                                 params={**st.get(SID)["params"], "length": 99})))
     txt = "\n".join(_tuning_lines(tu.report_view(0, 10_000)))
     assert "KAPIDAN GEÇTİ" in txt and "→99" in txt and "v1" in txt
+
+
+def test_history_view_lists_versions_decisions_and_best(tmp_path):
+    tu, bt, st = _tuner(tmp_path)
+    live0 = st.get(SID)["params"]
+    r1 = _res(base=dict(live0), params={**live0, "length": live0["length"] + 1}, h_ret=2.0)
+    r2 = _res(base=dict(live0), params={**live0, "length": live0["length"] + 2}, h_ret=5.0)
+    tu.process(_doc("a", r1))
+    tu.process(_doc("b", r2))
+    tu.process(_doc("c", _res(dsr=0.1)))
+    h = tu.history_view()
+    assert [v["version"] for v in h["versions"]] == [1, 2] or len(h["versions"]) == 2
+    assert len(h["decisions"]) == 3 and h["best"][SID]["version"] == 2 and h["live_version"][SID] == 0
+    tu.approve(SID, 2, True)
+    assert tu.history_view(SID)["live_version"][SID] == 2 and tu.history_view("YOK")["versions"] == []
