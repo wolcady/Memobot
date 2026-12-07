@@ -2127,13 +2127,13 @@ function renderObStatus(s){OB.status=s;var busy=['QUEUED','RUNNING'].indexOf(s.s
   $('obNextRun').textContent=s.next_scheduled_ms?('Sıradaki otomatik koşu: '+fts(s.next_scheduled_ms)):'Zamanlama kapalı (yalnızca manuel başlatma).';
   if((s.state==='DONE'||s.state==='ERROR')&&s.id&&OB.lastDone!==s.id){OB.lastDone=s.id;loadObList(s.state==='DONE'?s.id:null)}}
 function pollOb(){if(page!=='backtest')return;get('/api/optimizer/status').then(function(s){renderObStatus(s)}).catch(function(){})}
-function loadObList(sel){get('/api/optimizer/list').then(function(l){var h=$('obHist');h.innerHTML='<option value="">— kayıtlı koşu seç —</option>'+l.map(function(x){return '<option value="'+esc(x.id)+'">'+fts(x.finished_ms)+' · '+esc(x.strategies.join(', '))+' · '+esc((x.symbols||[]).join('/'))+' · '+(x.mode==='scheduled'?'zamanlanmış':'manuel')+'</option>'}).join('');
+function loadObList(sel){get('/api/optimizer/list').then(function(l){var h=$('obHist');h.innerHTML='<option value="">— kayıtlı koşu seç —</option>'+l.map(function(x){return '<option value="'+esc(x.id)+'">'+fts(x.finished_ms)+' · '+esc(x.strategies.join(', '))+' · '+esc((x.symbols||[]).join('/'))+' · '+(x.mode==='scheduled'?'zamanlanmış':x.mode==='cloud'?'bulut':'manuel')+'</option>'}).join('');
   if(sel){h.value=sel;loadObResult(sel)}}).catch(function(){})}
 $('obHist').onchange=function(){if(this.value)loadObResult(this.value)};
 function obBar(label,v){var pct=Math.max(0,Math.min(100,Math.round((v||0)*100)));return '<div style="margin:4px 0"><div class="mono faint" style="font-size:11px;display:flex;justify-content:space-between"><span>'+esc(label)+'</span><span>'+pct+'%</span></div><div style="height:6px;border-radius:4px;background:var(--panel-2);overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--accent)"></div></div></div>'}
 const OB_VERDICT_CLS={'ANLAMLI':'g','ŞÜPHELİ':'y','GÜRÜLTÜ':'r','YETERSİZ_VERİ':'n'};
 function loadObResult(id){$('obResult').innerHTML='<div class="empty">sonuç yükleniyor…</div>';get('/api/optimizer/result?id='+encodeURIComponent(id)).then(function(r){renderObResult(r)}).catch(function(e){$('obResult').innerHTML=errBox(e)})}
-function renderObResult(r){var html='<div class="note" style="margin-bottom:8px">Koşu: '+fts(r.finished_ms)+' · '+esc((r.cfg.symbols||[]).join('/'))+' · '+(r.cfg.mode==='scheduled'?'zamanlanmış':'manuel')+'</div>';
+function renderObResult(r){var html='<div class="note" style="margin-bottom:8px">Koşu: '+fts(r.finished_ms)+' · '+esc((r.cfg.symbols||[]).join('/'))+' · '+(r.cfg.mode==='scheduled'?'zamanlanmış':r.cfg.mode==='cloud'?'bulut (GitHub Actions, funding yok)':'manuel')+'</div>';
   Object.keys(r.results).forEach(function(sid){var d=r.results[sid];
     if(d.error){html+='<div class="sfcard"><div class="ttl" style="margin:0">'+esc(sid)+'</div><div class="banner bad">'+esc(JSON.stringify(d.error))+'</div></div>';return}
     html+='<div class="sfcard" style="margin-bottom:10px"><div class="ttl" style="margin:0">'+esc(d.strategy_name)+' <span class="faint mono" style="font-size:10.5px">'+d.n_trials_completed+'/'+d.n_trials_total+' deneme</span></div>';

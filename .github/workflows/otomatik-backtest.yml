@@ -1,0 +1,126 @@
+# Otomatik Backtest (Optuna parametre optimizasyonu) - GitHub'ın sunucularında çalışır, ev bilgisayarına / canlı bota
+# hiç yük bindirmez.  GitHub -> Actions -> "Otomatik Backtest (bulut)" -> Run workflow.
+# Her strateji ayrı bir işte, paralel koşar (iş başına en fazla 6 saat).  Sonuç: "Artifacts" altında
+# otomatik-backtest-sonuc.zip -> içindeki .json dosyasını data/optimizer/ klasörüne koyunca Otomatik Backtest
+# sekmesindeki "kayıtlı koşu" listesinde görünür.
+# Önkoşul (bir kez): kendi bilgisayarında `python -m tools.export_cloud_inputs` + cloud/ klasörünü commit/push.
+name: Otomatik Backtest (bulut)
+
+on:
+  workflow_dispatch:
+    inputs:
+      strategies:
+        description: "Stratejiler: virgülle (örn. S01_ALPHATREND,S20_SUPERTREND) ya da ALL"
+        required: true
+        default: "S01_ALPHATREND,S20_SUPERTREND"
+      symbols:
+        description: "Semboller (virgülle, en fazla 10)"
+        required: true
+        default: "BTCUSDT,ETHUSDT"
+      start:
+        description: "Başlangıç (YYYY-AA-GG, UTC)"
+        required: true
+        default: "2026-01-01"
+      end:
+        description: "Bitiş (YYYY-AA-GG, UTC, dahil) - arşive girmiş son güne kadar"
+        required: true
+        default: "2026-11-30"
+      trials:
+        description: "Deneme sayısı (strateji başına, 10-2000)"
+        required: true
+        default: "100"
+      folds:
+        description: "Dilim sayısı (tutarlılık, 2-12)"
+        required: true
+        default: "4"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r requirements.txt
+      - id: m
+        env:
+          STRATS: ${{ inputs.strategies }}
+        run: |
+          python - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os
+          from strategy_agent.suite.strategies import CLASSES, ORDER
+          raw = os.environ["STRATS"].strip()
+          if raw.upper() == "ALL":
+              sids = [s for s in ORDER if CLASSES[s].available and s != "S11_CROSS_CRYPTO_LEAD_LAG"]
+          else:
+              sids = [s.strip() for s in raw.split(",") if s.strip()]
+              bad = [s for s in sids if s not in CLASSES]
+              if bad:
+                  raise SystemExit(f"bilinmeyen strateji: {bad}")
+          print("matrix=" + json.dumps({"strategy": sids}))
+          EOF
+
+  optimize:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - name: Optimize ${{ matrix.strategy }}
+        env:
+          SID: ${{ matrix.strategy }}
+          SYMS: ${{ inputs.symbols }}
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+          TRIALS: ${{ inputs.trials }}
+          FOLDS: ${{ inputs.folds }}
+        run: python -m tools.cloud_optimize --strategy "$SID" --symbols "$SYMS" --start "$START" --end "$END" --trials "$TRIALS" --folds "$FOLDS" --out cloud_out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-${{ matrix.strategy }}
+          path: cloud_out/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  merge:
+    needs: optimize
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q PyYAML tzdata
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: parts
+      - env:
+          SYMS: ${{ inputs.symbols }}
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+          TRIALS: ${{ inputs.trials }}
+          FOLDS: ${{ inputs.folds }}
+        run: python -m tools.cloud_optimize --merge parts --symbols "$SYMS" --start "$START" --end "$END" --trials "$TRIALS" --folds "$FOLDS" --out sonuc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: otomatik-backtest-sonuc
+          path: sonuc/
+          retention-days: 30
