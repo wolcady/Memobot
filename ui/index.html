@@ -2156,8 +2156,8 @@ function renderObStatus(s){OB.status=s;var busy=['QUEUED','RUNNING'].indexOf(s.s
   $('obNextRun').textContent=s.next_scheduled_ms?('Sıradaki otomatik koşu: '+fts(s.next_scheduled_ms)):'Zamanlama kapalı (yalnızca manuel başlatma).';
   if((s.state==='DONE'||s.state==='ERROR')&&s.id&&OB.lastDone!==s.id){OB.lastDone=s.id;loadObList(s.state==='DONE'?s.id:null)}}
 function pollOb(){if(page!=='backtest')return;get('/api/optimizer/status').then(function(s){renderObStatus(s)}).catch(function(){})}
-function loadObList(sel){get('/api/optimizer/list').then(function(l){var h=$('obHist');h.innerHTML='<option value="">— kayıtlı koşu seç —</option>'+l.map(function(x){return '<option value="'+esc(x.id)+'">'+fts(x.finished_ms)+' · '+esc(x.strategies.join(', '))+' · '+esc((x.symbols||[]).join('/'))+' · '+(x.mode==='scheduled'?'zamanlanmış':x.mode==='cloud'?'bulut':'manuel')+'</option>'}).join('');
-  if(sel){h.value=sel;loadObResult(sel)}}).catch(function(){})}
+function loadObList(sel){get('/api/optimizer/list').then(function(l){l=(l&&l.items)||[];var h=$('obHist');h.innerHTML='<option value="">— kayıtlı koşu seç —</option>'+l.map(function(x){return '<option value="'+esc(x.id)+'">'+fts(x.finished_ms)+' · '+esc(x.strategies.join(', '))+' · '+esc((x.symbols||[]).join('/'))+' · '+(x.mode==='scheduled'?'zamanlanmış':x.mode==='cloud'?'bulut':'manuel')+'</option>'}).join('');
+  if(sel){h.value=sel;loadObResult(sel)}}).catch(function(e){$('obResult').innerHTML=errBox(e)})}
 $('obHist').onchange=function(){if(this.value)loadObResult(this.value)};
 /* ---- Bulut (GitHub Actions) senkronu ---- */
 var CL={v:null,filled:false};
