@@ -31,6 +31,7 @@ jobs:
     timeout-minutes: 60
     continue-on-error: true
     steps:
+      - run: git config --global core.autocrlf false     # kaynak özetleri (hash) testleri LF ister
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:

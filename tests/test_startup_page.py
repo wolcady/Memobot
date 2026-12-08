@@ -34,6 +34,7 @@ def test_startup_page_then_real_server_takes_the_port(tmp_path):
 
     async def real():
         async def h(r, w):
+            await r.readuntil(b"\r\n\r\n")       # Windows: okunmamış istekle kapanan soket RST gönderir
             w.write(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
             await w.drain()
             w.close()
