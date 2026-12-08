@@ -66,6 +66,22 @@ kullanıcı onayıyla (veri silme geri alınamaz; önce Google Drive arşivi).
 | T10 | `strategy.on_news` 93 ms/çağrı; BTC/ETH bookTicker duvar saatinin %17,6'sı | AUD-004 | INFRA-002 |
 | T11 | `/api/strategies` 1,1 sn | AUD-004 | INFRA-002 |
 | T12 | `news.retention_days` uygulanmıyor | AUD-005 | DATA-006 |
-| T13 | Tek bayat fiyat tüm girişleri durduruyor (`ACCOUNT_STATE_UNKNOWN`) — sıklık ölçülecek | AUD-005 | DATA-001 (BTC/ETH hataları) + RISK-005 |
+| T13 | Tek bayat fiyat tüm girişleri durduruyor (`ACCOUNT_STATE_UNKNOWN`) — 7 günde 2 red, düşük öncelik | AUD-005 | DATA-001 (BTC/ETH hataları) + RISK-005 |
 | T14 | Toplam risk %1 / işlem %0,25 → `max_positions: 20` fiilen 4 | AUD-005 | RISK-005 (kullanıcıyla) |
-| T15 | Giriş korumaları kapalı | AUD-005 | kullanıcı kararı |
+| T15 | Giriş korumaları kapalı (kullanıcı bilerek kapattı) | AUD-005 | — |
+| T16 | Azaltılmış risk bütçesi asgari miktarın altında: 7 günde 186 sinyal emre dönüşemedi | AUD-005 DB | RISK-005 |
+| T17 | `news.db contexts` satır başı ~103 KB, günde ~150 MB | AUD-005 DB | DATA-006 / NEWS |
+
+## 6. DB raporu sonucu (laptop, 08.12 20:39, son 7 gün, 1.517 risk kararı)
+- **`ACCOUNT_STATE_UNKNOWN` nadir:** 7 günde yalnız 2 red, ikisi aynı an (08.12 17:00:06, BTC+ETH, S04). Eksik fiyat
+  WLFIUSDT + HYPEUSDT (açık pozisyonlar). Mekanizma doğrulandı ama etkisi küçük → T13 düşük öncelik (DATA-001'de ele alınır).
+- **Asıl kısıt risk ayarları ve düşüş modu:**
+  - `DRAWDOWN_REDUCED_RISK` 906 / 1.517 (%60): hesap 03.12'den beri çoğunlukla %3 düşüş → azaltılmış riskte.
+  - `RISK_BUDGET_BELOW_MIN_QTY` + `EXCHANGE_FILTER_REJECT` 186 red (%12): azaltılmış risk bütçesi borsanın asgari miktarının
+    altında kalıyor → sinyal var, emir açılamıyor. → RISK-005 (risk bütçesi / asgari miktar).
+  - `TOTAL_RISK_LIMIT` 115 red + 394 küçültme: %1 toplam risk sınırı dolu. → RISK-005.
+  - `MARGIN_PER_TRADE_LIMIT` 465 küçültme (200 USDT teminat sınırı).
+- **news.db:** 1,53 GB'nin **1,49 GB'ı `contexts`** (14.478 satır, satır başı ~103 KB, 10 günde) → günde ~150 MB.
+  21 günlük saklama uygulansa bile ~3 GB'de durur; asıl çözüm bağlam gövdesini küçültmek (her mumda tam haber listesi
+  kopyalanıyor olabilir) → DATA-006 + NEWS fazı.
+- Kullanıcı teyidi: giriş korumalarını kendisi kapattı; risk ayarları bilinçli ("Test aşaması v1").
