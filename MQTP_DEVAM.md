@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki görev: **AUD-001**
+Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki görev: **AUD-002**
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -34,6 +34,8 @@ Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki 
 ## MQTP'de yapılanlar (`mqtp` dalı)
 - Kayıtlar: görev 119, deney 94, repo 53. Kurallar: `MQTP_MASTER_PLAN.md`.
 - INFRA-004 (CI) kuruldu: Linux 1131 test yeşil. Açık: Windows'ta `test_startup_page` soket testi (xfail).
+- AUD-001 tamam (YENİ): `tools/system_map.py` -> `MQTP_SYSTEM_MAP.json` + `MQTP_SYSTEM_MAP.md`. Teknik borç (AUD-005'e):
+  `data_agent.minute -> strategy_agent.leadlag`, `memobot.tuner <-> optimizer` modül başı çevrimleri.
 
 ## Bilinenler (AUD için girdi)
 - 35 istatistik modeli (`statlib/registry.py`, SM01–SM35) var; hepsi OBSERVE/SHADOW, canlıya geçiş kilitli.
@@ -43,6 +45,5 @@ Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki 
   model terfi/geri alma akışı.
 
 ## Sıradaki
-AUD-001: mevcut ajan, modül, veri akışı ve bağımlılık haritası. Kod okumayı azaltmak için mümkünse script ile
-üret (import grafiği, ajan giriş/çıkışları) -> `MQTP_SYSTEM_MAP.md` (+ JSON). Sonra AUD-002 (model envanteri
-registry'den otomatik JSON).
+AUD-002: 35 model envanteri — `statlib/registry.py`'den otomatik JSON (formül, girdi, çıktı, mod, test).
+Harita için önce `MQTP_SYSTEM_MAP.md`'ye bak (kod okumayı azaltır).

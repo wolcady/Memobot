@@ -1,0 +1,3508 @@
+{
+ "generator": "tools/system_map.py 1.0.0",
+ "scope": "tests/ hariç tüm .py (statik AST, kod çalıştırılmadı)",
+ "totals": {
+  "modules": 191,
+  "loc": 54391,
+  "packages": 17
+ },
+ "external_libraries": [
+  "cryptography",
+  "defusedxml",
+  "jsonschema",
+  "matplotlib",
+  "numpy",
+  "optuna",
+  "referencing",
+  "torch",
+  "transformers",
+  "yaml"
+ ],
+ "package_cycles": [
+  [
+   "backtest",
+   "memobot"
+  ],
+  [
+   "binance_link",
+   "data_agent"
+  ],
+  [
+   "coordinator",
+   "data_agent"
+  ],
+  [
+   "coordinator",
+   "strategy_agent"
+  ],
+  [
+   "data_agent",
+   "execution_agent"
+  ],
+  [
+   "data_agent",
+   "memobot"
+  ],
+  [
+   "data_agent",
+   "news_agent"
+  ],
+  [
+   "data_agent",
+   "newshub"
+  ],
+  [
+   "data_agent",
+   "orchestrator"
+  ],
+  [
+   "data_agent",
+   "reports"
+  ],
+  [
+   "data_agent",
+   "risk_agent"
+  ],
+  [
+   "data_agent",
+   "strategy_agent"
+  ],
+  [
+   "execution_agent",
+   "strategy_agent"
+  ],
+  [
+   "memobot",
+   "optimizer"
+  ],
+  [
+   "memobot",
+   "reports"
+  ],
+  [
+   "memobot",
+   "tools"
+  ]
+ ],
+ "package_cycles_eager": [
+  [
+   "data_agent",
+   "strategy_agent"
+  ],
+  [
+   "memobot",
+   "optimizer"
+  ]
+ ],
+ "packages": {
+  "backtest": {
+   "modules": 7,
+   "loc": 2319,
+   "external": [
+    "numpy"
+   ],
+   "entry_points": [],
+   "depends_on": [
+    "coordinator",
+    "data_agent",
+    "execution_agent",
+    "memobot",
+    "orchestrator",
+    "reports",
+    "risk_agent",
+    "statlib",
+    "strategy_agent"
+   ],
+   "depends_on_eager": [
+    "data_agent",
+    "risk_agent"
+   ],
+   "used_by": [
+    "memobot",
+    "optimizer"
+   ]
+  },
+  "binance_link": {
+   "modules": 10,
+   "loc": 4851,
+   "external": [
+    "cryptography"
+   ],
+   "entry_points": [],
+   "depends_on": [
+    "data_agent",
+    "execution_agent",
+    "orchestrator",
+    "strategy_agent"
+   ],
+   "depends_on_eager": [],
+   "used_by": [
+    "data_agent",
+    "memobot",
+    "newshub",
+    "notify",
+    "reports",
+    "tools"
+   ]
+  },
+  "coordinator": {
+   "modules": 3,
+   "loc": 1161,
+   "external": [],
+   "entry_points": [],
+   "depends_on": [
+    "data_agent",
+    "statlib",
+    "strategy_agent"
+   ],
+   "depends_on_eager": [
+    "data_agent",
+    "strategy_agent"
+   ],
+   "used_by": [
+    "backtest",
+    "data_agent",
+    "memobot",
+    "orchestrator",
+    "strategy_agent"
+   ]
+  },
+  "data_agent": {
+   "modules": 35,
+   "loc": 8344,
+   "external": [
+    "jsonschema",
+    "yaml"
+   ],
+   "entry_points": [
+    "data_agent.loadtest",
+    "data_agent.main",
+    "data_agent.schema_gen",
+    "data_agent.verify_live"
+   ],
+   "depends_on": [
+    "binance_link",
+    "coordinator",
+    "execution_agent",
+    "memobot",
+    "news_agent",
+    "newshub",
+    "notify",
+    "orchestrator",
+    "reports",
+    "risk_agent",
+    "statlib",
+    "strategy_agent"
+   ],
+   "depends_on_eager": [
+    "strategy_agent"
+   ],
+   "used_by": [
+    "backtest",
+    "binance_link",
+    "coordinator",
+    "execution_agent",
+    "memobot",
+    "news_agent",
+    "newshub",
+    "orchestrator",
+    "reports",
+    "risk_agent",
+    "strategy_agent",
+    "tools"
+   ]
+  },
+  "execution_agent": {
+   "modules": 13,
+   "loc": 3462,
+   "external": [],
+   "entry_points": [
+    "execution_agent.admin",
+    "execution_agent.candle",
+    "execution_agent.schema_gen"
+   ],
+   "depends_on": [
+    "data_agent",
+    "risk_agent",
+    "strategy_agent"
+   ],
+   "depends_on_eager": [
+    "data_agent"
+   ],
+   "used_by": [
+    "backtest",
+    "binance_link",
+    "data_agent",
+    "memobot",
+    "orchestrator",
+    "strategy_agent"
+   ]
+  },
+  "memobot": {
+   "modules": 22,
+   "loc": 6677,
+   "external": [],
+   "entry_points": [],
+   "depends_on": [
+    "backtest",
+    "binance_link",
+    "coordinator",
+    "data_agent",
+    "execution_agent",
+    "news_agent",
+    "optimizer",
+    "orchestrator",
+    "reports",
+    "risk_agent",
+    "statlib",
+    "strategy_agent",
+    "tools"
+   ],
+   "depends_on_eager": [
+    "binance_link",
+    "data_agent",
+    "execution_agent",
+    "optimizer",
+    "orchestrator",
+    "risk_agent",
+    "strategy_agent"
+   ],
+   "used_by": [
+    "backtest",
+    "data_agent",
+    "notify",
+    "optimizer",
+    "reports",
+    "tools"
+   ]
+  },
+  "memobot_emir_denetim": {
+   "modules": 1,
+   "loc": 23,
+   "external": [],
+   "entry_points": [],
+   "depends_on": [],
+   "depends_on_eager": [],
+   "used_by": []
+  },
+  "news_agent": {
+   "modules": 13,
+   "loc": 2674,
+   "external": [
+    "defusedxml",
+    "jsonschema",
+    "referencing",
+    "torch",
+    "transformers"
+   ],
+   "entry_points": [
+    "news_agent.check_sources",
+    "news_agent.schema_gen"
+   ],
+   "depends_on": [
+    "data_agent"
+   ],
+   "depends_on_eager": [
+    "data_agent"
+   ],
+   "used_by": [
+    "data_agent",
+    "memobot",
+    "newshub",
+    "orchestrator",
+    "strategy_agent"
+   ]
+  },
+  "newshub": {
+   "modules": 6,
+   "loc": 1308,
+   "external": [],
+   "entry_points": [],
+   "depends_on": [
+    "binance_link",
+    "data_agent",
+    "news_agent"
+   ],
+   "depends_on_eager": [
+    "binance_link"
+   ],
+   "used_by": [
+    "data_agent"
+   ]
+  },
+  "notify": {
+   "modules": 7,
+   "loc": 1542,
+   "external": [
+    "matplotlib"
+   ],
+   "entry_points": [],
+   "depends_on": [
+    "binance_link",
+    "memobot",
+    "strategy_agent"
+   ],
+   "depends_on_eager": [
+    "binance_link"
+   ],
+   "used_by": [
+    "data_agent",
+    "reports"
+   ]
+  },
+  "optimizer": {
+   "modules": 7,
+   "loc": 616,
+   "external": [
+    "optuna"
+   ],
+   "entry_points": [],
+   "depends_on": [
+    "backtest",
+    "memobot",
+    "statlib",
+    "strategy_agent"
+   ],
+   "depends_on_eager": [
+    "backtest",
+    "memobot",
+    "statlib",
+    "strategy_agent"
+   ],
+   "used_by": [
+    "memobot",
+    "tools"
+   ]
+  },
+  "orchestrator": {
+   "modules": 9,
+   "loc": 2775,
+   "external": [
+    "numpy"
+   ],
+   "entry_points": [
+    "orchestrator.admin"
+   ],
+   "depends_on": [
+    "coordinator",
+    "data_agent",
+    "execution_agent",
+    "news_agent",
+    "risk_agent",
+    "statlib",
+    "strategy_agent"
+   ],
+   "depends_on_eager": [
+    "data_agent",
+    "execution_agent",
+    "risk_agent",
+    "strategy_agent"
+   ],
+   "used_by": [
+    "backtest",
+    "binance_link",
+    "data_agent",
+    "memobot",
+    "reports"
+   ]
+  },
+  "reports": {
+   "modules": 9,
+   "loc": 3893,
+   "external": [],
+   "entry_points": [],
+   "depends_on": [
+    "binance_link",
+    "data_agent",
+    "memobot",
+    "notify",
+    "orchestrator",
+    "risk_agent",
+    "strategy_agent"
+   ],
+   "depends_on_eager": [
+    "data_agent"
+   ],
+   "used_by": [
+    "backtest",
+    "data_agent",
+    "memobot"
+   ]
+  },
+  "risk_agent": {
+   "modules": 8,
+   "loc": 3342,
+   "external": [],
+   "entry_points": [
+    "risk_agent.admin"
+   ],
+   "depends_on": [
+    "data_agent",
+    "strategy_agent"
+   ],
+   "depends_on_eager": [
+    "data_agent",
+    "strategy_agent"
+   ],
+   "used_by": [
+    "backtest",
+    "data_agent",
+    "execution_agent",
+    "memobot",
+    "orchestrator",
+    "reports"
+   ]
+  },
+  "statlib": {
+   "modules": 5,
+   "loc": 1831,
+   "external": [
+    "numpy"
+   ],
+   "entry_points": [],
+   "depends_on": [],
+   "depends_on_eager": [],
+   "used_by": [
+    "backtest",
+    "coordinator",
+    "data_agent",
+    "memobot",
+    "optimizer",
+    "orchestrator",
+    "strategy_agent"
+   ]
+  },
+  "strategy_agent": {
+   "modules": 27,
+   "loc": 8552,
+   "external": [
+    "numpy"
+   ],
+   "entry_points": [
+    "strategy_agent.compare",
+    "strategy_agent.schema_gen"
+   ],
+   "depends_on": [
+    "coordinator",
+    "data_agent",
+    "execution_agent",
+    "news_agent",
+    "statlib"
+   ],
+   "depends_on_eager": [
+    "data_agent",
+    "news_agent"
+   ],
+   "used_by": [
+    "backtest",
+    "binance_link",
+    "coordinator",
+    "data_agent",
+    "execution_agent",
+    "memobot",
+    "notify",
+    "optimizer",
+    "orchestrator",
+    "reports",
+    "risk_agent",
+    "tools"
+   ]
+  },
+  "tools": {
+   "modules": 9,
+   "loc": 1021,
+   "external": [
+    "cryptography"
+   ],
+   "entry_points": [
+    "tools.accounting_audit",
+    "tools.bekci",
+    "tools.cloud_optimize",
+    "tools.export_cloud_inputs",
+    "tools.protection_audit",
+    "tools.supervisor",
+    "tools.system_map"
+   ],
+   "depends_on": [
+    "binance_link",
+    "data_agent",
+    "memobot",
+    "optimizer",
+    "strategy_agent"
+   ],
+   "depends_on_eager": [
+    "binance_link",
+    "strategy_agent"
+   ],
+   "used_by": [
+    "memobot"
+   ]
+  }
+ },
+ "modules": {
+  "backtest": {
+   "path": "backtest/__init__.py",
+   "loc": 2,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "backtest.engine": {
+   "path": "backtest/engine.py",
+   "loc": 484,
+   "imports_internal": [
+    "backtest",
+    "backtest.ledger",
+    "backtest.opt004",
+    "data_agent",
+    "data_agent.features",
+    "execution_agent.agent",
+    "execution_agent.candle",
+    "memobot.s11_service",
+    "orchestrator.build",
+    "orchestrator.orchestrator",
+    "risk_agent.manager",
+    "risk_agent.sizing",
+    "risk_agent.trailing",
+    "strategy_agent",
+    "strategy_agent.suite.agent",
+    "strategy_agent.suite.settings",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [
+    "backtest",
+    "backtest.ledger",
+    "backtest.opt004",
+    "execution_agent.agent",
+    "execution_agent.candle",
+    "memobot.s11_service",
+    "orchestrator.build",
+    "orchestrator.orchestrator",
+    "risk_agent.manager",
+    "risk_agent.sizing",
+    "risk_agent.trailing",
+    "strategy_agent",
+    "strategy_agent.suite.agent",
+    "strategy_agent.suite.settings",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "_S11Backtest"
+   ]
+  },
+  "backtest.ledger": {
+   "path": "backtest/ledger.py",
+   "loc": 330,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "RunLedger"
+   ]
+  },
+  "backtest.multileg_bt": {
+   "path": "backtest/multileg_bt.py",
+   "loc": 419,
+   "imports_internal": [
+    "backtest",
+    "strategy_agent.suite"
+   ],
+   "imports_internal_lazy": [
+    "backtest",
+    "strategy_agent.suite"
+   ],
+   "imports_external": [
+    "numpy"
+   ],
+   "entry_point": false,
+   "classes": []
+  },
+  "backtest.opt004": {
+   "path": "backtest/opt004.py",
+   "loc": 333,
+   "imports_internal": [
+    "coordinator.scoring",
+    "memobot.cohorts",
+    "memobot.market",
+    "orchestrator",
+    "orchestrator.signal_score",
+    "reports.daily",
+    "risk_agent",
+    "statlib",
+    "strategy_agent.suite",
+    "strategy_agent.suite.s17_19",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [
+    "coordinator.scoring",
+    "memobot.cohorts",
+    "memobot.market",
+    "orchestrator",
+    "orchestrator.signal_score",
+    "reports.daily",
+    "risk_agent",
+    "statlib",
+    "strategy_agent.suite",
+    "strategy_agent.suite.s17_19",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "backtest.proof": {
+   "path": "backtest/proof.py",
+   "loc": 583,
+   "imports_internal": [
+    "data_agent",
+    "risk_agent.guards",
+    "statlib.core",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [
+    "risk_agent.guards",
+    "statlib.core",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "backtest.trailing_compare": {
+   "path": "backtest/trailing_compare.py",
+   "loc": 168,
+   "imports_internal": [
+    "risk_agent.trailing"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "binance_link": {
+   "path": "binance_link/__init__.py",
+   "loc": 3,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "binance_link.fees": {
+   "path": "binance_link/fees.py",
+   "loc": 85,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "FeeBook"
+   ]
+  },
+  "binance_link.group_adapter": {
+   "path": "binance_link/group_adapter.py",
+   "loc": 127,
+   "imports_internal": [
+    "binance_link.signed",
+    "binance_link.testnet_exec"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "DemoGroupAdapter"
+   ]
+  },
+  "binance_link.ledger": {
+   "path": "binance_link/ledger.py",
+   "loc": 1055,
+   "imports_internal": [
+    "orchestrator.decision_snapshot"
+   ],
+   "imports_internal_lazy": [
+    "orchestrator.decision_snapshot"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "LedgerDB",
+    "TradeLedger"
+   ]
+  },
+  "binance_link.lifecycle": {
+   "path": "binance_link/lifecycle.py",
+   "loc": 158,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "binance_link.protection_metrics": {
+   "path": "binance_link/protection_metrics.py",
+   "loc": 232,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "binance_link.secret_store": {
+   "path": "binance_link/secret_store.py",
+   "loc": 209,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [
+    "cryptography"
+   ],
+   "entry_point": false,
+   "classes": [
+    "SecretStoreError",
+    "_Dpapi",
+    "_AesGcm",
+    "SecretStore"
+   ]
+  },
+  "binance_link.service": {
+   "path": "binance_link/service.py",
+   "loc": 643,
+   "imports_internal": [
+    "binance_link.ledger",
+    "binance_link.secret_store",
+    "binance_link.signed",
+    "binance_link.testnet_exec",
+    "data_agent.ws",
+    "strategy_agent.store"
+   ],
+   "imports_internal_lazy": [
+    "binance_link.ledger",
+    "binance_link.testnet_exec",
+    "data_agent.ws",
+    "strategy_agent.store"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "LinkService"
+   ]
+  },
+  "binance_link.signed": {
+   "path": "binance_link/signed.py",
+   "loc": 143,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "LinkError",
+    "SignedClient"
+   ]
+  },
+  "binance_link.testnet_exec": {
+   "path": "binance_link/testnet_exec.py",
+   "loc": 2196,
+   "imports_internal": [
+    "binance_link.fees",
+    "binance_link.group_adapter",
+    "binance_link.service",
+    "binance_link.signed",
+    "execution_agent.group_engine"
+   ],
+   "imports_internal_lazy": [
+    "binance_link.group_adapter",
+    "binance_link.service",
+    "execution_agent.group_engine"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "TestnetExecutor"
+   ]
+  },
+  "coordinator.agent": {
+   "path": "coordinator/agent.py",
+   "loc": 853,
+   "imports_internal": [
+    "coordinator",
+    "coordinator.policy",
+    "data_agent",
+    "strategy_agent.suite.strategies",
+    "strategy_agent.suite.tf"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "StrategyCoordinator"
+   ]
+  },
+  "coordinator.policy": {
+   "path": "coordinator/policy.py",
+   "loc": 108,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "PolicyStore"
+   ]
+  },
+  "coordinator.scoring": {
+   "path": "coordinator/scoring.py",
+   "loc": 200,
+   "imports_internal": [
+    "statlib.core"
+   ],
+   "imports_internal_lazy": [
+    "statlib.core"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "data_agent": {
+   "path": "data_agent/__init__.py",
+   "loc": 1,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "data_agent.archive": {
+   "path": "data_agent/archive.py",
+   "loc": 335,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.features",
+    "data_agent.netdiag"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "ArchiveError",
+    "FileResult"
+   ]
+  },
+  "data_agent.assemble": {
+   "path": "data_agent/assemble.py",
+   "loc": 175,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.book",
+    "data_agent.features"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "data_agent.book": {
+   "path": "data_agent/book.py",
+   "loc": 186,
+   "imports_internal": [
+    "data_agent"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "LocalBook"
+   ]
+  },
+  "data_agent.common": {
+   "path": "data_agent/common.py",
+   "loc": 156,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "_Slow"
+   ]
+  },
+  "data_agent.config": {
+   "path": "data_agent/config.py",
+   "loc": 465,
+   "imports_internal": [
+    "risk_agent.guards"
+   ],
+   "imports_internal_lazy": [
+    "risk_agent.guards"
+   ],
+   "imports_external": [
+    "yaml"
+   ],
+   "entry_point": false,
+   "classes": []
+  },
+  "data_agent.engine": {
+   "path": "data_agent/engine.py",
+   "loc": 892,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.assemble",
+    "data_agent.book",
+    "data_agent.features",
+    "data_agent.normalize",
+    "data_agent.quality",
+    "data_agent.state"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.assemble"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Engine"
+   ]
+  },
+  "data_agent.envcov": {
+   "path": "data_agent/envcov.py",
+   "loc": 84,
+   "imports_internal": [
+    "data_agent.rest"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "OrderEnvCoverage"
+   ]
+  },
+  "data_agent.features": {
+   "path": "data_agent/features.py",
+   "loc": 236,
+   "imports_internal": [
+    "data_agent"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Candle"
+   ]
+  },
+  "data_agent.feedproc": {
+   "path": "data_agent/feedproc.py",
+   "loc": 413,
+   "imports_internal": [
+    "data_agent.metrics",
+    "data_agent.normalize",
+    "data_agent.runner"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.metrics",
+    "data_agent.normalize",
+    "data_agent.runner"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "_RemoteSink",
+    "_Worker",
+    "FeedProcess"
+   ]
+  },
+  "data_agent.ingest": {
+   "path": "data_agent/ingest.py",
+   "loc": 83,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "IngestQueue"
+   ]
+  },
+  "data_agent.loadmeter": {
+   "path": "data_agent/loadmeter.py",
+   "loc": 153,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "LoadMeter"
+   ]
+  },
+  "data_agent.loadtest": {
+   "path": "data_agent/loadtest.py",
+   "loc": 617,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.config",
+    "data_agent.engine",
+    "data_agent.netdiag",
+    "data_agent.normalize",
+    "data_agent.rest",
+    "data_agent.runner",
+    "data_agent.ws"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.config",
+    "data_agent.engine",
+    "data_agent.netdiag",
+    "data_agent.normalize",
+    "data_agent.rest",
+    "data_agent.runner",
+    "data_agent.ws"
+   ],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "data_agent.main": {
+   "path": "data_agent/main.py",
+   "loc": 398,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.config",
+    "data_agent.replay",
+    "data_agent.runner",
+    "data_agent.server",
+    "data_agent.startup_page",
+    "execution_agent.group_engine",
+    "memobot.api",
+    "memobot.decision",
+    "memobot.updater",
+    "newshub.keys",
+    "newshub.service",
+    "notify",
+    "notify.chart_source",
+    "notify.service",
+    "reports.mailer",
+    "reports.service",
+    "reports.store",
+    "risk_agent.guards",
+    "statlib.engine"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.replay",
+    "data_agent.runner",
+    "data_agent.server",
+    "data_agent.startup_page",
+    "execution_agent.group_engine",
+    "memobot.api",
+    "memobot.decision",
+    "memobot.updater",
+    "newshub.keys",
+    "newshub.service",
+    "notify",
+    "notify.chart_source",
+    "notify.service",
+    "reports.mailer",
+    "reports.service",
+    "reports.store",
+    "risk_agent.guards",
+    "statlib.engine"
+   ],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "data_agent.metrics": {
+   "path": "data_agent/metrics.py",
+   "loc": 130,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "_Timing",
+    "Metrics",
+    "_Ctx"
+   ]
+  },
+  "data_agent.minute": {
+   "path": "data_agent/minute.py",
+   "loc": 266,
+   "imports_internal": [
+    "data_agent.ws",
+    "strategy_agent.leadlag"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.ws"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "MinuteFeed"
+   ]
+  },
+  "data_agent.netdiag": {
+   "path": "data_agent/netdiag.py",
+   "loc": 72,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "data_agent.normalize": {
+   "path": "data_agent/normalize.py",
+   "loc": 135,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.features"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Rec"
+   ]
+  },
+  "data_agent.pipeline": {
+   "path": "data_agent/pipeline.py",
+   "loc": 281,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.engine",
+    "data_agent.normalize",
+    "data_agent.rawstore",
+    "data_agent.storage"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Pipeline"
+   ]
+  },
+  "data_agent.quality": {
+   "path": "data_agent/quality.py",
+   "loc": 138,
+   "imports_internal": [
+    "data_agent"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "data_agent.rawstore": {
+   "path": "data_agent/rawstore.py",
+   "loc": 194,
+   "imports_internal": [
+    "data_agent.normalize"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "RawRecorder"
+   ]
+  },
+  "data_agent.replay": {
+   "path": "data_agent/replay.py",
+   "loc": 62,
+   "imports_internal": [
+    "data_agent.engine",
+    "data_agent.normalize",
+    "data_agent.pipeline",
+    "data_agent.rawstore",
+    "data_agent.storage",
+    "execution_agent.agent",
+    "news_agent.engine",
+    "orchestrator.build",
+    "risk_agent.manager",
+    "strategy_agent.agent"
+   ],
+   "imports_internal_lazy": [
+    "execution_agent.agent",
+    "news_agent.engine",
+    "orchestrator.build",
+    "risk_agent.manager",
+    "strategy_agent.agent"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "data_agent.rest": {
+   "path": "data_agent/rest.py",
+   "loc": 335,
+   "imports_internal": [
+    "data_agent.metrics",
+    "data_agent.netdiag"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "RestError",
+    "RateGate",
+    "RestClient"
+   ]
+  },
+  "data_agent.runner": {
+   "path": "data_agent/runner.py",
+   "loc": 1088,
+   "imports_internal": [
+    "binance_link.service",
+    "coordinator.agent",
+    "data_agent",
+    "data_agent.archive",
+    "data_agent.engine",
+    "data_agent.envcov",
+    "data_agent.feedproc",
+    "data_agent.ingest",
+    "data_agent.loadmeter",
+    "data_agent.metrics",
+    "data_agent.netdiag",
+    "data_agent.normalize",
+    "data_agent.pipeline",
+    "data_agent.rawstore",
+    "data_agent.rest",
+    "data_agent.storage",
+    "data_agent.watchdog",
+    "data_agent.ws",
+    "execution_agent.agent",
+    "execution_agent.store",
+    "memobot.backtest_service",
+    "memobot.cloud_sync",
+    "memobot.market",
+    "memobot.optimizer_service",
+    "memobot.paper_archive",
+    "memobot.s11_service",
+    "memobot.scan",
+    "memobot.tuner",
+    "news_agent.engine",
+    "news_agent.runner",
+    "news_agent.sentiment",
+    "news_agent.store",
+    "orchestrator.build",
+    "orchestrator.orchestrator",
+    "risk_agent.manager",
+    "risk_agent.trailing",
+    "strategy_agent.agent",
+    "strategy_agent.store",
+    "strategy_agent.suite.settings"
+   ],
+   "imports_internal_lazy": [
+    "binance_link.service",
+    "coordinator.agent",
+    "data_agent",
+    "data_agent.archive",
+    "data_agent.envcov",
+    "data_agent.feedproc",
+    "data_agent.metrics",
+    "data_agent.watchdog",
+    "execution_agent.agent",
+    "execution_agent.store",
+    "memobot.backtest_service",
+    "memobot.cloud_sync",
+    "memobot.market",
+    "memobot.optimizer_service",
+    "memobot.paper_archive",
+    "memobot.s11_service",
+    "memobot.scan",
+    "memobot.tuner",
+    "news_agent.engine",
+    "news_agent.runner",
+    "news_agent.sentiment",
+    "news_agent.store",
+    "orchestrator.build",
+    "orchestrator.orchestrator",
+    "risk_agent.manager",
+    "risk_agent.trailing",
+    "strategy_agent.agent",
+    "strategy_agent.store",
+    "strategy_agent.suite.settings"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "_LocalSink",
+    "LiveRunner"
+   ]
+  },
+  "data_agent.schema_gen": {
+   "path": "data_agent/schema_gen.py",
+   "loc": 85,
+   "imports_internal": [
+    "data_agent"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "data_agent.server": {
+   "path": "data_agent/server.py",
+   "loc": 231,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.metrics",
+    "data_agent.view",
+    "execution_agent.view",
+    "memobot.api",
+    "news_agent.view",
+    "orchestrator.view",
+    "risk_agent.view",
+    "strategy_agent.view"
+   ],
+   "imports_internal_lazy": [
+    "execution_agent.view",
+    "memobot.api",
+    "news_agent.view",
+    "orchestrator.view",
+    "risk_agent.view",
+    "strategy_agent.view"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "UiServer"
+   ]
+  },
+  "data_agent.spread": {
+   "path": "data_agent/spread.py",
+   "loc": 79,
+   "imports_internal": [
+    "data_agent"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "SpreadStats"
+   ]
+  },
+  "data_agent.sqlite_tune": {
+   "path": "data_agent/sqlite_tune.py",
+   "loc": 29,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "data_agent.startup_page": {
+   "path": "data_agent/startup_page.py",
+   "loc": 87,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "StartupPage"
+   ]
+  },
+  "data_agent.state": {
+   "path": "data_agent/state.py",
+   "loc": 84,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.book",
+    "data_agent.spread"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Pending",
+    "SymState"
+   ]
+  },
+  "data_agent.storage": {
+   "path": "data_agent/storage.py",
+   "loc": 204,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.features",
+    "data_agent.metrics",
+    "data_agent.sqlite_tune"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.sqlite_tune"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "StorageError",
+    "Storage"
+   ]
+  },
+  "data_agent.verify_live": {
+   "path": "data_agent/verify_live.py",
+   "loc": 278,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.config",
+    "data_agent.rest",
+    "data_agent.runner",
+    "data_agent.server",
+    "data_agent.ws"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.runner",
+    "data_agent.server",
+    "data_agent.ws"
+   ],
+   "imports_external": [
+    "jsonschema"
+   ],
+   "entry_point": true,
+   "classes": [
+    "Report"
+   ]
+  },
+  "data_agent.view": {
+   "path": "data_agent/view.py",
+   "loc": 80,
+   "imports_internal": [
+    "data_agent"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "data_agent.watchdog": {
+   "path": "data_agent/watchdog.py",
+   "loc": 87,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "LoopWatchdog"
+   ]
+  },
+  "data_agent.ws": {
+   "path": "data_agent/ws.py",
+   "loc": 205,
+   "imports_internal": [
+    "data_agent.netdiag"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "WSError",
+    "WSHandshakeError",
+    "WSClosed",
+    "WSClient"
+   ]
+  },
+  "execution_agent": {
+   "path": "execution_agent/__init__.py",
+   "loc": 2,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "execution_agent.admin": {
+   "path": "execution_agent/admin.py",
+   "loc": 48,
+   "imports_internal": [
+    "data_agent.config",
+    "execution_agent.store"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "execution_agent.agent": {
+   "path": "execution_agent/agent.py",
+   "loc": 1614,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.storage",
+    "execution_agent.constants",
+    "execution_agent.demo",
+    "execution_agent.liquidity"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "ExecutionAgent",
+    "_StaticBook"
+   ]
+  },
+  "execution_agent.candle": {
+   "path": "execution_agent/candle.py",
+   "loc": 117,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.config",
+    "data_agent.storage",
+    "execution_agent.agent",
+    "risk_agent.manager",
+    "strategy_agent.agent",
+    "strategy_agent.indicators"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.storage",
+    "execution_agent.agent",
+    "risk_agent.manager",
+    "strategy_agent.agent",
+    "strategy_agent.indicators"
+   ],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": [
+    "CandleMarket"
+   ]
+  },
+  "execution_agent.constants": {
+   "path": "execution_agent/constants.py",
+   "loc": 67,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "execution_agent.demo": {
+   "path": "execution_agent/demo.py",
+   "loc": 564,
+   "imports_internal": [
+    "data_agent",
+    "execution_agent.agent",
+    "execution_agent.liquidity",
+    "risk_agent.trailing"
+   ],
+   "imports_internal_lazy": [
+    "execution_agent.agent",
+    "execution_agent.liquidity",
+    "risk_agent.trailing"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "DemoMixin"
+   ]
+  },
+  "execution_agent.group_engine": {
+   "path": "execution_agent/group_engine.py",
+   "loc": 568,
+   "imports_internal": [
+    "execution_agent.multileg"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "TransitionError",
+    "RiskAgentBook",
+    "NoRiskAgentBook",
+    "Group",
+    "Journal",
+    "GroupExecutor"
+   ]
+  },
+  "execution_agent.liquidity": {
+   "path": "execution_agent/liquidity.py",
+   "loc": 62,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "LiquidityLedger"
+   ]
+  },
+  "execution_agent.multileg": {
+   "path": "execution_agent/multileg.py",
+   "loc": 154,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "TransitionError",
+    "Group"
+   ]
+  },
+  "execution_agent.schema_gen": {
+   "path": "execution_agent/schema_gen.py",
+   "loc": 64,
+   "imports_internal": [
+    "execution_agent.constants"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "execution_agent.stop_adapters": {
+   "path": "execution_agent/stop_adapters.py",
+   "loc": 91,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "PaperStopAdapter",
+    "ExchangeStopAdapter",
+    "DemoStopAdapter"
+   ]
+  },
+  "execution_agent.store": {
+   "path": "execution_agent/store.py",
+   "loc": 92,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.sqlite_tune",
+    "data_agent.storage"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.sqlite_tune"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "ExecutionStore"
+   ]
+  },
+  "execution_agent.view": {
+   "path": "execution_agent/view.py",
+   "loc": 19,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "memobot": {
+   "path": "memobot/__init__.py",
+   "loc": 3,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "memobot.api": {
+   "path": "memobot/api.py",
+   "loc": 1318,
+   "imports_internal": [
+    "binance_link.secret_store",
+    "binance_link.signed",
+    "memobot",
+    "memobot.backtest_service",
+    "memobot.cloud_api",
+    "memobot.cohorts",
+    "memobot.decision",
+    "memobot.metrics_view",
+    "memobot.optimizer_api",
+    "memobot.pipeline_view",
+    "memobot.trades",
+    "memobot.trailing_api",
+    "news_agent.view",
+    "reports",
+    "reports.daily",
+    "reports.redact",
+    "statlib",
+    "strategy_agent.suite.settings",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [
+    "binance_link.secret_store",
+    "binance_link.signed",
+    "memobot",
+    "memobot.backtest_service",
+    "memobot.cloud_api",
+    "memobot.cohorts",
+    "memobot.decision",
+    "memobot.metrics_view",
+    "memobot.optimizer_api",
+    "memobot.pipeline_view",
+    "memobot.trades",
+    "memobot.trailing_api",
+    "news_agent.view",
+    "reports",
+    "reports.daily",
+    "reports.redact",
+    "statlib"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Ctx"
+   ]
+  },
+  "memobot.backtest_service": {
+   "path": "memobot/backtest_service.py",
+   "loc": 1239,
+   "imports_internal": [
+    "backtest",
+    "backtest.engine",
+    "coordinator.scoring",
+    "data_agent",
+    "data_agent.features",
+    "data_agent.minute",
+    "data_agent.normalize",
+    "data_agent.rest",
+    "memobot.market",
+    "risk_agent.manager",
+    "risk_agent.trailing",
+    "strategy_agent",
+    "strategy_agent.suite",
+    "strategy_agent.suite.agent",
+    "strategy_agent.suite.settings",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [
+    "backtest",
+    "backtest.engine",
+    "coordinator.scoring",
+    "data_agent.features",
+    "data_agent.minute",
+    "memobot.market",
+    "risk_agent.manager",
+    "risk_agent.trailing",
+    "strategy_agent",
+    "strategy_agent.suite",
+    "strategy_agent.suite.agent",
+    "strategy_agent.suite.settings"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "BacktestService"
+   ]
+  },
+  "memobot.cloud_api": {
+   "path": "memobot/cloud_api.py",
+   "loc": 55,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "memobot.cloud_sync": {
+   "path": "memobot/cloud_sync.py",
+   "loc": 366,
+   "imports_internal": [
+    "binance_link.secret_store",
+    "strategy_agent.suite.strategies",
+    "tools"
+   ],
+   "imports_internal_lazy": [
+    "strategy_agent.suite.strategies",
+    "tools"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "_NoRedirect",
+    "CloudSync"
+   ]
+  },
+  "memobot.cohorts": {
+   "path": "memobot/cohorts.py",
+   "loc": 254,
+   "imports_internal": [
+    "coordinator.scoring",
+    "memobot",
+    "reports.daily"
+   ],
+   "imports_internal_lazy": [
+    "coordinator.scoring",
+    "memobot",
+    "reports.daily"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "memobot.decision": {
+   "path": "memobot/decision.py",
+   "loc": 358,
+   "imports_internal": [
+    "orchestrator.decision_snapshot"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "memobot.market": {
+   "path": "memobot/market.py",
+   "loc": 273,
+   "imports_internal": [
+    "data_agent.rest"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.rest"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "MarketService"
+   ]
+  },
+  "memobot.metrics_view": {
+   "path": "memobot/metrics_view.py",
+   "loc": 142,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.metrics"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "memobot.optimizer_api": {
+   "path": "memobot/optimizer_api.py",
+   "loc": 62,
+   "imports_internal": [
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "memobot.optimizer_service": {
+   "path": "memobot/optimizer_service.py",
+   "loc": 275,
+   "imports_internal": [
+    "optimizer.runner",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [
+    "optimizer.runner"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "OptimizerService"
+   ]
+  },
+  "memobot.paper_archive": {
+   "path": "memobot/paper_archive.py",
+   "loc": 36,
+   "imports_internal": [
+    "execution_agent.agent"
+   ],
+   "imports_internal_lazy": [
+    "execution_agent.agent"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "memobot.pipeline_view": {
+   "path": "memobot/pipeline_view.py",
+   "loc": 190,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.loadtest",
+    "data_agent.metrics"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.loadtest"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "memobot.portfolio": {
+   "path": "memobot/portfolio.py",
+   "loc": 252,
+   "imports_internal": [
+    "binance_link.ledger"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "memobot.s11_service": {
+   "path": "memobot/s11_service.py",
+   "loc": 204,
+   "imports_internal": [
+    "data_agent.minute",
+    "strategy_agent"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.minute"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "S11Service"
+   ]
+  },
+  "memobot.scan": {
+   "path": "memobot/scan.py",
+   "loc": 364,
+   "imports_internal": [
+    "data_agent"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "ScanManager"
+   ]
+  },
+  "memobot.strategy_perf": {
+   "path": "memobot/strategy_perf.py",
+   "loc": 282,
+   "imports_internal": [
+    "coordinator.scoring",
+    "memobot",
+    "memobot.portfolio",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [
+    "coordinator.scoring",
+    "memobot.portfolio",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "memobot.trades": {
+   "path": "memobot/trades.py",
+   "loc": 350,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.metrics",
+    "data_agent.rest",
+    "memobot.market"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.metrics",
+    "data_agent.rest",
+    "memobot.market"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "memobot.trailing_api": {
+   "path": "memobot/trailing_api.py",
+   "loc": 81,
+   "imports_internal": [
+    "execution_agent.stop_adapters",
+    "memobot.trades",
+    "risk_agent",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [
+    "memobot.trades"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "memobot.tuner": {
+   "path": "memobot/tuner.py",
+   "loc": 327,
+   "imports_internal": [
+    "optimizer"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Tuner"
+   ]
+  },
+  "memobot.updater": {
+   "path": "memobot/updater.py",
+   "loc": 203,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "UpdateService"
+   ]
+  },
+  "memobot.version": {
+   "path": "memobot/version.py",
+   "loc": 43,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "memobot_emir_denetim": {
+   "path": "memobot_emir_denetim.py",
+   "loc": 23,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "news_agent": {
+   "path": "news_agent/__init__.py",
+   "loc": 2,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "news_agent.check_sources": {
+   "path": "news_agent/check_sources.py",
+   "loc": 112,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.config",
+    "news_agent.parse",
+    "news_agent.runner",
+    "news_agent.sources"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "news_agent.constants": {
+   "path": "news_agent/constants.py",
+   "loc": 55,
+   "imports_internal": [
+    "data_agent"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "news_agent.engine": {
+   "path": "news_agent/engine.py",
+   "loc": 755,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.storage",
+    "news_agent",
+    "news_agent.llm",
+    "news_agent.parse",
+    "news_agent.rules",
+    "news_agent.sources"
+   ],
+   "imports_internal_lazy": [
+    "news_agent.llm",
+    "news_agent.parse"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "NewsEngine"
+   ]
+  },
+  "news_agent.llm": {
+   "path": "news_agent/llm.py",
+   "loc": 129,
+   "imports_internal": [
+    "news_agent.constants",
+    "news_agent.engine"
+   ],
+   "imports_internal_lazy": [
+    "news_agent.engine"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "NoLLM",
+    "AnthropicLLM"
+   ]
+  },
+  "news_agent.parse": {
+   "path": "news_agent/parse.py",
+   "loc": 399,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [
+    "defusedxml"
+   ],
+   "entry_point": false,
+   "classes": [
+    "ParseError",
+    "TimeValue",
+    "FeedItem",
+    "CalendarEntry",
+    "_TextCollector"
+   ]
+  },
+  "news_agent.rules": {
+   "path": "news_agent/rules.py",
+   "loc": 330,
+   "imports_internal": [
+    "news_agent.constants"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "news_agent.runner": {
+   "path": "news_agent/runner.py",
+   "loc": 176,
+   "imports_internal": [
+    "data_agent.netdiag",
+    "data_agent.normalize",
+    "data_agent.ws",
+    "news_agent.llm",
+    "news_agent.sources"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.ws"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "NewsRunner"
+   ]
+  },
+  "news_agent.schema_gen": {
+   "path": "news_agent/schema_gen.py",
+   "loc": 97,
+   "imports_internal": [
+    "news_agent"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [
+    "jsonschema",
+    "referencing"
+   ],
+   "entry_point": true,
+   "classes": []
+  },
+  "news_agent.sentiment": {
+   "path": "news_agent/sentiment.py",
+   "loc": 313,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [
+    "torch",
+    "transformers"
+   ],
+   "entry_point": false,
+   "classes": [
+    "FinBert",
+    "SentimentShadow"
+   ]
+  },
+  "news_agent.sources": {
+   "path": "news_agent/sources.py",
+   "loc": 98,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Source"
+   ]
+  },
+  "news_agent.store": {
+   "path": "news_agent/store.py",
+   "loc": 127,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.sqlite_tune",
+    "data_agent.storage"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.sqlite_tune"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "NewsStore"
+   ]
+  },
+  "news_agent.view": {
+   "path": "news_agent/view.py",
+   "loc": 81,
+   "imports_internal": [
+    "data_agent",
+    "news_agent.constants",
+    "news_agent.sources"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "newshub.classify": {
+   "path": "newshub/classify.py",
+   "loc": 134,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "newshub.keys": {
+   "path": "newshub/keys.py",
+   "loc": 81,
+   "imports_internal": [
+    "binance_link.secret_store"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "ProviderKeys"
+   ]
+  },
+  "newshub.providers": {
+   "path": "newshub/providers.py",
+   "loc": 61,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Provider"
+   ]
+  },
+  "newshub.registry": {
+   "path": "newshub/registry.py",
+   "loc": 174,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "AssetRegistry"
+   ]
+  },
+  "newshub.service": {
+   "path": "newshub/service.py",
+   "loc": 719,
+   "imports_internal": [
+    "data_agent.netdiag",
+    "data_agent.ws",
+    "news_agent.parse",
+    "news_agent.runner",
+    "newshub",
+    "newshub.keys",
+    "newshub.providers",
+    "newshub.registry",
+    "newshub.store"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.netdiag",
+    "data_agent.ws",
+    "news_agent.parse",
+    "news_agent.runner"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "NewsHub",
+    "_Err"
+   ]
+  },
+  "newshub.store": {
+   "path": "newshub/store.py",
+   "loc": 139,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "HubStore"
+   ]
+  },
+  "notify": {
+   "path": "notify/__init__.py",
+   "loc": 3,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "notify.chart": {
+   "path": "notify/chart.py",
+   "loc": 311,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [
+    "matplotlib"
+   ],
+   "entry_point": false,
+   "classes": [
+    "ChartUnavailable"
+   ]
+  },
+  "notify.chart_source": {
+   "path": "notify/chart_source.py",
+   "loc": 81,
+   "imports_internal": [
+    "memobot.decision",
+    "notify.chart",
+    "notify.messages",
+    "strategy_agent.suite.tf"
+   ],
+   "imports_internal_lazy": [
+    "memobot.decision",
+    "strategy_agent.suite.tf"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "notify.messages": {
+   "path": "notify/messages.py",
+   "loc": 343,
+   "imports_internal": [
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "notify.secret": {
+   "path": "notify/secret.py",
+   "loc": 105,
+   "imports_internal": [
+    "binance_link.secret_store"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "TokenStore"
+   ]
+  },
+  "notify.service": {
+   "path": "notify/service.py",
+   "loc": 577,
+   "imports_internal": [
+    "notify",
+    "notify.secret",
+    "notify.telegram",
+    "strategy_agent.store"
+   ],
+   "imports_internal_lazy": [
+    "notify",
+    "strategy_agent.store"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "NotifyService"
+   ]
+  },
+  "notify.telegram": {
+   "path": "notify/telegram.py",
+   "loc": 122,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "TelegramError",
+    "TelegramClient"
+   ]
+  },
+  "optimizer": {
+   "path": "optimizer/__init__.py",
+   "loc": 23,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "optimizer.gates": {
+   "path": "optimizer/gates.py",
+   "loc": 109,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "optimizer.perf": {
+   "path": "optimizer/perf.py",
+   "loc": 58,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "optimizer.runner": {
+   "path": "optimizer/runner.py",
+   "loc": 142,
+   "imports_internal": [
+    "backtest.engine",
+    "memobot.backtest_service",
+    "optimizer",
+    "optimizer.space",
+    "optimizer.study",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "optimizer.space": {
+   "path": "optimizer/space.py",
+   "loc": 56,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "optimizer.study": {
+   "path": "optimizer/study.py",
+   "loc": 160,
+   "imports_internal": [
+    "optimizer"
+   ],
+   "imports_internal_lazy": [
+    "optimizer"
+   ],
+   "imports_external": [
+    "optuna"
+   ],
+   "entry_point": false,
+   "classes": []
+  },
+  "optimizer.validate": {
+   "path": "optimizer/validate.py",
+   "loc": 68,
+   "imports_internal": [
+    "statlib.core",
+    "statlib.core2"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "orchestrator": {
+   "path": "orchestrator/__init__.py",
+   "loc": 2,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "orchestrator.admin": {
+   "path": "orchestrator/admin.py",
+   "loc": 54,
+   "imports_internal": [
+    "data_agent.config",
+    "strategy_agent.store"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "orchestrator.build": {
+   "path": "orchestrator/build.py",
+   "loc": 59,
+   "imports_internal": [
+    "coordinator.agent",
+    "execution_agent.agent",
+    "orchestrator.orchestrator",
+    "risk_agent.manager",
+    "strategy_agent.agent",
+    "strategy_agent.suite.agent",
+    "strategy_agent.suite.settings"
+   ],
+   "imports_internal_lazy": [
+    "coordinator.agent",
+    "strategy_agent.suite.agent",
+    "strategy_agent.suite.settings"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "orchestrator.constants": {
+   "path": "orchestrator/constants.py",
+   "loc": 20,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "orchestrator.decision_snapshot": {
+   "path": "orchestrator/decision_snapshot.py",
+   "loc": 260,
+   "imports_internal": [
+    "data_agent"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "orchestrator.orchestrator": {
+   "path": "orchestrator/orchestrator.py",
+   "loc": 1954,
+   "imports_internal": [
+    "coordinator",
+    "coordinator.scoring",
+    "data_agent",
+    "data_agent.metrics",
+    "data_agent.storage",
+    "execution_agent.agent",
+    "execution_agent.stop_adapters",
+    "news_agent",
+    "orchestrator",
+    "orchestrator.constants",
+    "risk_agent",
+    "risk_agent.trailing",
+    "strategy_agent.indicators",
+    "strategy_agent.leadlag",
+    "strategy_agent.strategies",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [
+    "coordinator",
+    "coordinator.scoring",
+    "execution_agent.agent",
+    "execution_agent.stop_adapters",
+    "news_agent",
+    "orchestrator",
+    "risk_agent",
+    "risk_agent.trailing",
+    "strategy_agent.indicators",
+    "strategy_agent.leadlag",
+    "strategy_agent.strategies",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Orchestrator"
+   ]
+  },
+  "orchestrator.signal_score": {
+   "path": "orchestrator/signal_score.py",
+   "loc": 305,
+   "imports_internal": [
+    "statlib"
+   ],
+   "imports_internal_lazy": [
+    "statlib"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "orchestrator.stat_shadow": {
+   "path": "orchestrator/stat_shadow.py",
+   "loc": 103,
+   "imports_internal": [
+    "statlib.core"
+   ],
+   "imports_internal_lazy": [
+    "statlib.core"
+   ],
+   "imports_external": [
+    "numpy"
+   ],
+   "entry_point": false,
+   "classes": []
+  },
+  "orchestrator.view": {
+   "path": "orchestrator/view.py",
+   "loc": 18,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "reports": {
+   "path": "reports/__init__.py",
+   "loc": 3,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "reports.daily": {
+   "path": "reports/daily.py",
+   "loc": 1989,
+   "imports_internal": [
+    "binance_link",
+    "binance_link.lifecycle",
+    "binance_link.protection_metrics",
+    "memobot",
+    "memobot.decision",
+    "memobot.version",
+    "orchestrator.decision_snapshot",
+    "reports",
+    "risk_agent",
+    "risk_agent.trail_methods"
+   ],
+   "imports_internal_lazy": [
+    "binance_link",
+    "binance_link.lifecycle",
+    "binance_link.protection_metrics",
+    "memobot",
+    "memobot.decision",
+    "memobot.version",
+    "orchestrator.decision_snapshot",
+    "risk_agent",
+    "risk_agent.trail_methods"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "reports.diagnostic": {
+   "path": "reports/diagnostic.py",
+   "loc": 571,
+   "imports_internal": [
+    "data_agent.metrics",
+    "memobot.pipeline_view",
+    "memobot.version",
+    "reports.daily",
+    "reports.redact"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.metrics",
+    "memobot.pipeline_view",
+    "memobot.version",
+    "reports.daily"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "reports.eod_snapshot": {
+   "path": "reports/eod_snapshot.py",
+   "loc": 103,
+   "imports_internal": [
+    "data_agent"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "reports.mailer": {
+   "path": "reports/mailer.py",
+   "loc": 123,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "MailError",
+    "Mailer"
+   ]
+  },
+  "reports.redact": {
+   "path": "reports/redact.py",
+   "loc": 35,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "reports.service": {
+   "path": "reports/service.py",
+   "loc": 431,
+   "imports_internal": [
+    "data_agent.metrics",
+    "notify",
+    "reports",
+    "reports.mailer",
+    "reports.redact",
+    "strategy_agent.store"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.metrics",
+    "notify",
+    "reports",
+    "strategy_agent.store"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "ReportService"
+   ]
+  },
+  "reports.signal_diag": {
+   "path": "reports/signal_diag.py",
+   "loc": 367,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "_Stage",
+    "_Strat"
+   ]
+  },
+  "reports.store": {
+   "path": "reports/store.py",
+   "loc": 271,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "ReportStore"
+   ]
+  },
+  "risk_agent": {
+   "path": "risk_agent/__init__.py",
+   "loc": 2,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "risk_agent.admin": {
+   "path": "risk_agent/admin.py",
+   "loc": 58,
+   "imports_internal": [
+    "data_agent.config",
+    "risk_agent.manager",
+    "strategy_agent.store"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "risk_agent.guards": {
+   "path": "risk_agent/guards.py",
+   "loc": 463,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "EntryGuards"
+   ]
+  },
+  "risk_agent.manager": {
+   "path": "risk_agent/manager.py",
+   "loc": 1409,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.storage",
+    "risk_agent",
+    "risk_agent.guards",
+    "risk_agent.sizing",
+    "risk_agent.trailing"
+   ],
+   "imports_internal_lazy": [
+    "risk_agent",
+    "risk_agent.guards",
+    "risk_agent.trailing"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "RiskManager"
+   ]
+  },
+  "risk_agent.sizing": {
+   "path": "risk_agent/sizing.py",
+   "loc": 139,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "risk_agent.trail_methods": {
+   "path": "risk_agent/trail_methods.py",
+   "loc": 544,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "risk_agent.trailing": {
+   "path": "risk_agent/trailing.py",
+   "loc": 708,
+   "imports_internal": [
+    "risk_agent",
+    "strategy_agent.suite.ind",
+    "strategy_agent.suite.tf"
+   ],
+   "imports_internal_lazy": [
+    "risk_agent"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "TrailingSettings",
+    "TrailingEngine"
+   ]
+  },
+  "risk_agent.view": {
+   "path": "risk_agent/view.py",
+   "loc": 19,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "statlib": {
+   "path": "statlib/__init__.py",
+   "loc": 4,
+   "imports_internal": [
+    "statlib.registry"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "statlib.core": {
+   "path": "statlib/core.py",
+   "loc": 608,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [
+    "numpy"
+   ],
+   "entry_point": false,
+   "classes": [
+    "AdaptiveRegime"
+   ]
+  },
+  "statlib.core2": {
+   "path": "statlib/core2.py",
+   "loc": 574,
+   "imports_internal": [
+    "statlib.core"
+   ],
+   "imports_internal_lazy": [
+    "statlib.core"
+   ],
+   "imports_external": [
+    "numpy"
+   ],
+   "entry_point": false,
+   "classes": []
+  },
+  "statlib.engine": {
+   "path": "statlib/engine.py",
+   "loc": 461,
+   "imports_internal": [
+    "statlib"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [
+    "numpy"
+   ],
+   "entry_point": false,
+   "classes": [
+    "StatEngine"
+   ]
+  },
+  "statlib.registry": {
+   "path": "statlib/registry.py",
+   "loc": 184,
+   "imports_internal": [
+    "statlib"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "strategy_agent": {
+   "path": "strategy_agent/__init__.py",
+   "loc": 3,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "strategy_agent.agent": {
+   "path": "strategy_agent/agent.py",
+   "loc": 617,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.storage",
+    "strategy_agent.indicators",
+    "strategy_agent.policy",
+    "strategy_agent.strategies"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Sym",
+    "StrategyAgent"
+   ]
+  },
+  "strategy_agent.compare": {
+   "path": "strategy_agent/compare.py",
+   "loc": 301,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.archive",
+    "data_agent.config",
+    "data_agent.rawstore",
+    "data_agent.storage",
+    "news_agent.engine",
+    "strategy_agent.agent",
+    "strategy_agent.indicators",
+    "strategy_agent.policy"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.archive",
+    "data_agent.rawstore",
+    "data_agent.storage",
+    "news_agent.engine"
+   ],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "strategy_agent.indicators": {
+   "path": "strategy_agent/indicators.py",
+   "loc": 245,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Bar",
+    "EMA",
+    "Wilder",
+    "TDSetup",
+    "TD",
+    "Indicators"
+   ]
+  },
+  "strategy_agent.leadlag": {
+   "path": "strategy_agent/leadlag.py",
+   "loc": 483,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [
+    "numpy"
+   ],
+   "entry_point": false,
+   "classes": [
+    "LeadLagError",
+    "MinuteStore",
+    "LeadLagEngine"
+   ]
+  },
+  "strategy_agent.policy": {
+   "path": "strategy_agent/policy.py",
+   "loc": 352,
+   "imports_internal": [
+    "data_agent",
+    "news_agent"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "NewsPolicy"
+   ]
+  },
+  "strategy_agent.schema_gen": {
+   "path": "strategy_agent/schema_gen.py",
+   "loc": 62,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "strategy_agent.store": {
+   "path": "strategy_agent/store.py",
+   "loc": 150,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.sqlite_tune",
+    "data_agent.storage"
+   ],
+   "imports_internal_lazy": [
+    "data_agent.sqlite_tune"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "StrategyStore"
+   ]
+  },
+  "strategy_agent.strategies": {
+   "path": "strategy_agent/strategies.py",
+   "loc": 291,
+   "imports_internal": [
+    "strategy_agent.indicators"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Raw",
+    "S1",
+    "S2",
+    "S4"
+   ]
+  },
+  "strategy_agent.suite": {
+   "path": "strategy_agent/suite/__init__.py",
+   "loc": 6,
+   "imports_internal": [
+    "strategy_agent.suite"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "strategy_agent.suite.agent": {
+   "path": "strategy_agent/suite/agent.py",
+   "loc": 709,
+   "imports_internal": [
+    "data_agent",
+    "execution_agent.multileg",
+    "strategy_agent.agent",
+    "strategy_agent.leadlag",
+    "strategy_agent.suite",
+    "strategy_agent.suite.regime",
+    "strategy_agent.suite.settings",
+    "strategy_agent.suite.strategies",
+    "strategy_agent.suite.structural",
+    "strategy_agent.suite.tf"
+   ],
+   "imports_internal_lazy": [
+    "execution_agent.multileg",
+    "strategy_agent.leadlag",
+    "strategy_agent.suite.structural"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "_Inst",
+    "_SSym",
+    "SuiteStrategyAgent"
+   ]
+  },
+  "strategy_agent.suite.chart_spec": {
+   "path": "strategy_agent/suite/chart_spec.py",
+   "loc": 304,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Recorder"
+   ]
+  },
+  "strategy_agent.suite.ind": {
+   "path": "strategy_agent/suite/ind.py",
+   "loc": 181,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "EMA",
+    "RMA",
+    "SMA",
+    "Window",
+    "TR",
+    "ATR",
+    "RSI",
+    "MFI",
+    "ADX"
+   ]
+  },
+  "strategy_agent.suite.optfilters": {
+   "path": "strategy_agent/suite/optfilters.py",
+   "loc": 599,
+   "imports_internal": [
+    "statlib.core",
+    "strategy_agent.suite.ind",
+    "strategy_agent.suite.strategies",
+    "strategy_agent.suite.tf"
+   ],
+   "imports_internal_lazy": [
+    "statlib.core",
+    "strategy_agent.suite.strategies",
+    "strategy_agent.suite.tf"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Aroon",
+    "HtfBuckets",
+    "Filter"
+   ]
+  },
+  "strategy_agent.suite.pairs_s17": {
+   "path": "strategy_agent/suite/pairs_s17.py",
+   "loc": 454,
+   "imports_internal": [
+    "statlib.core",
+    "statlib.core2"
+   ],
+   "imports_internal_lazy": [
+    "statlib.core",
+    "statlib.core2"
+   ],
+   "imports_external": [
+    "numpy"
+   ],
+   "entry_point": false,
+   "classes": [
+    "DiscoveryCache",
+    "PairModel",
+    "GroupTrail"
+   ]
+  },
+  "strategy_agent.suite.regime": {
+   "path": "strategy_agent/suite/regime.py",
+   "loc": 84,
+   "imports_internal": [
+    "statlib",
+    "statlib.core",
+    "strategy_agent.suite.ind",
+    "strategy_agent.suite.optfilters",
+    "strategy_agent.suite.tf"
+   ],
+   "imports_internal_lazy": [
+    "statlib",
+    "statlib.core",
+    "strategy_agent.suite.optfilters"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Regime"
+   ]
+  },
+  "strategy_agent.suite.s11": {
+   "path": "strategy_agent/suite/s11.py",
+   "loc": 53,
+   "imports_internal": [
+    "strategy_agent.leadlag",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "S11LeadLag"
+   ]
+  },
+  "strategy_agent.suite.s17_19": {
+   "path": "strategy_agent/suite/s17_19.py",
+   "loc": 616,
+   "imports_internal": [
+    "statlib.core",
+    "strategy_agent.suite.ind",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [
+    "statlib.core"
+   ],
+   "imports_external": [
+    "numpy"
+   ],
+   "entry_point": false,
+   "classes": [
+    "S17CointPairs",
+    "S18IntradayMomentum",
+    "S19CrossSectionalMomentum"
+   ]
+  },
+  "strategy_agent.suite.s20_supertrend": {
+   "path": "strategy_agent/suite/s20_supertrend.py",
+   "loc": 96,
+   "imports_internal": [
+    "strategy_agent.suite.ind",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "S20Supertrend"
+   ]
+  },
+  "strategy_agent.suite.s21_elliott_wave": {
+   "path": "strategy_agent/suite/s21_elliott_wave.py",
+   "loc": 122,
+   "imports_internal": [
+    "strategy_agent.suite.ind",
+    "strategy_agent.suite.strategies",
+    "strategy_agent.suite.structural"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "S21ElliottWave"
+   ]
+  },
+  "strategy_agent.suite.settings": {
+   "path": "strategy_agent/suite/settings.py",
+   "loc": 387,
+   "imports_internal": [
+    "coordinator.scoring",
+    "strategy_agent.suite",
+    "strategy_agent.suite.strategies",
+    "strategy_agent.suite.tf"
+   ],
+   "imports_internal_lazy": [
+    "coordinator.scoring",
+    "strategy_agent.suite"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "SettingsStore"
+   ]
+  },
+  "strategy_agent.suite.smc": {
+   "path": "strategy_agent/suite/smc.py",
+   "loc": 365,
+   "imports_internal": [
+    "strategy_agent.suite.ind",
+    "strategy_agent.suite.strategies",
+    "strategy_agent.suite.structural"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "S16SmartMoney"
+   ]
+  },
+  "strategy_agent.suite.strategies": {
+   "path": "strategy_agent/suite/strategies.py",
+   "loc": 789,
+   "imports_internal": [
+    "strategy_agent.suite.ind",
+    "strategy_agent.suite.s11",
+    "strategy_agent.suite.s17_19",
+    "strategy_agent.suite.s20_supertrend",
+    "strategy_agent.suite.s21_elliott_wave",
+    "strategy_agent.suite.smc",
+    "strategy_agent.suite.structural",
+    "strategy_agent.suite.tf"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Res",
+    "Base",
+    "S01AlphaTrend",
+    "S02EmaTrend",
+    "S03Fvg",
+    "S04Donchian",
+    "S05MeanRev",
+    "S06Vwap",
+    "S07Squeeze",
+    "S08FundingOi",
+    "S09PrevDay",
+    "S10Cvd"
+   ]
+  },
+  "strategy_agent.suite.structural": {
+   "path": "strategy_agent/suite/structural.py",
+   "loc": 771,
+   "imports_internal": [
+    "strategy_agent.suite.ind",
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Pivots",
+    "_Struct",
+    "S12FibPullback",
+    "S13OrderBlock",
+    "S14SupplyDemand",
+    "S15PivotSR"
+   ]
+  },
+  "strategy_agent.suite.tf": {
+   "path": "strategy_agent/suite/tf.py",
+   "loc": 73,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "XBar",
+    "Agg"
+   ]
+  },
+  "strategy_agent.suite.xs_s19": {
+   "path": "strategy_agent/suite/xs_s19.py",
+   "loc": 377,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [
+    "numpy"
+   ],
+   "entry_point": false,
+   "classes": [
+    "RankState"
+   ]
+  },
+  "strategy_agent.view": {
+   "path": "strategy_agent/view.py",
+   "loc": 62,
+   "imports_internal": [
+    "data_agent"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "tools.accounting_audit": {
+   "path": "tools/accounting_audit.py",
+   "loc": 54,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "tools.bekci": {
+   "path": "tools/bekci.py",
+   "loc": 25,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "tools.cloud_crypto": {
+   "path": "tools/cloud_crypto.py",
+   "loc": 59,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [
+    "cryptography"
+   ],
+   "entry_point": false,
+   "classes": [
+    "CloudCryptoError"
+   ]
+  },
+  "tools.cloud_optimize": {
+   "path": "tools/cloud_optimize.py",
+   "loc": 286,
+   "imports_internal": [
+    "data_agent",
+    "data_agent.config",
+    "data_agent.normalize",
+    "memobot.backtest_service",
+    "optimizer.runner",
+    "optimizer.study",
+    "strategy_agent.suite.settings",
+    "strategy_agent.suite.strategies",
+    "tools"
+   ],
+   "imports_internal_lazy": [
+    "data_agent",
+    "data_agent.config",
+    "data_agent.normalize",
+    "memobot.backtest_service",
+    "optimizer.runner",
+    "optimizer.study",
+    "strategy_agent.suite.settings",
+    "strategy_agent.suite.strategies",
+    "tools"
+   ],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "tools.export_cloud_inputs": {
+   "path": "tools/export_cloud_inputs.py",
+   "loc": 47,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "tools.manual_plan": {
+   "path": "tools/manual_plan.py",
+   "loc": 21,
+   "imports_internal": [
+    "strategy_agent.suite.strategies"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "tools.protection_audit": {
+   "path": "tools/protection_audit.py",
+   "loc": 30,
+   "imports_internal": [
+    "binance_link.protection_metrics"
+   ],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  },
+  "tools.supervisor": {
+   "path": "tools/supervisor.py",
+   "loc": 350,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": [
+    "Bot"
+   ]
+  },
+  "tools.system_map": {
+   "path": "tools/system_map.py",
+   "loc": 149,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": true,
+   "classes": []
+  }
+ }
+}
