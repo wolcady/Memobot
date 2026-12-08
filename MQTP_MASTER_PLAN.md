@@ -6,6 +6,7 @@ Kaynak plan: `MemoBot_Quant_Transformation_Master_Plan_V1.pdf` (08.12.2026). Gö
 ## Dal düzeni
 - Çalışma dalı: **`mqtp`**. Canlı bot `main`'i izler; `mqtp`'deki hiçbir şey laptopa otomatik inmez.
 - Kilometre taşında (MS-xx): `mqtp` → `main` birleştirme, kullanıcı onayıyla. CI yeşil olmadan birleştirme yok.
+  **İstisna:** bot yeni masaüstü PC'ye taşınana kadar hiç birleştirme yapılmaz (`MQTP_DONANIM.md`).
 - `main`'e acil hata düzeltmesi gelirse `mqtp`'ye geri alınır (merge main → mqtp).
 
 ## Görev akışı
@@ -17,7 +18,7 @@ Karar, mevcut durum, sonuç, commit ve testler görev kaydına yazılır.
 - Yerelde yalnız hedefli test; tüm testler GitHub Actions'ta (`.github/workflows/ci.yml`): Python 3.12
   (laptop botunun sürümü) her yerde; Linux + Windows zorunlu.
 - **Donanım ve kaynak bütçesi: `MQTP_DONANIM.md`** (hedef: i5-12400F, 32 GB, RTX 3060 Ti; hisse botuyla paylaşılır).
-  Her görevde okunur. Taşınana kadar laptop (8 GB, %90 dolu) sınırları geçerli.
+  Her görevde okunur. `mqtp` bu hedef makineye göre geliştirilir; bot taşınana kadar `mqtp` -> `main` birleştirmesi yok.
 - Yeni yerel bileşen RAM/CPU/GPU ölçülmeden açılmaz. Bütçeye sığan, kısa işler yerelde; çok saatlik taramalar,
   uzun walk-forward, büyük Monte Carlo GitHub'da (çıktı şifreli kısa JSON özet). Canlı yol hiçbir ağır işle yarışmaz.
 - Hazır kütüphane varsa bağlanır, yeniden yazılmaz (repo kaydındaki öneri: AL / DEĞERLENDİR / ALMA).

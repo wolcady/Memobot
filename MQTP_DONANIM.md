@@ -15,7 +15,9 @@ birlikte çalışacak. Her tasarım kararı bu makineye ve bu paylaşıma göre 
 | Ağ | Ev bağlantısı; uzaktan erişim Tailscale (iPhone + iş laptopu) |
 | Kullanım | Kullanıcının **günlük kullandığı PC** (oyun Xbox'ta; Ableton ara sıra). Botlar ön plandaki kullanımı boğmamalı. |
 
-Taşıma tamamlanana kadar bot eski laptopta (Ryzen 5 4600H, 8 GB, %90 RAM) çalışır; o süre içinde laptop sınırları geçerli.
+**`mqtp` dalı doğrudan bu hedef makineye göre geliştirilir** (kullanıcı kararı, 08.12.2026). Canlı bot taşınana kadar
+laptopta (Ryzen 5 4600H, 8 GB, %90 RAM) `main`'den çalışır; taşınana kadar `mqtp` -> `main` birleştirmesi yapılmaz
+(yalnız acil düzeltmeler `main`'e). Laptop sınırları yalnız `main`'e giden acil düzeltmeler için geçerlidir.
 
 ## Kaynak bütçesi (iki bot + günlük kullanım)
 | Kaynak | Windows + günlük kullanım | Memobot (kripto) | Hisse botu | Pay |

@@ -14,7 +14,7 @@ Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51
   AUD bulguları ve kullanıcı istekleri orada hedef görev koduyla yazılı.
 - Kullanıcının planı esastır (MemoBot_Quant_Transformation_Master_Plan_V1.pdf; görev kodları kayıtta).
   Repolar planda "hangisi iyi / alalım mı" sorusu için listelendi; öneriler `MQTP_REPO_REGISTER.json`'da.
-- Faz kapanınca: CI yeşil + kullanıcı onayı -> `mqtp` -> `main` birleştirme (bot `main`'i izler, 3 dk'da
+- Faz kapanınca (taşınma sonrası): CI yeşil + kullanıcı onayı -> `mqtp` -> `main` birleştirme (bot `main`'i izler, 3 dk'da
   laptopa kurar) ve yeni sohbet. Acil düzeltme `main`'e, sonra `main` -> `mqtp` merge.
 
 ## Ortam
@@ -22,6 +22,7 @@ Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51
   (bekçi/supervisor, `D:\memobot_tam_2026-11-28_portfoy\tradebot`, Windows, Python 3.12.10).
 - **Donanım: `MQTP_DONANIM.md` (her görev başında oku).** Hedef makine evdeki masaüstü PC (i5-12400F, 32 GB DDR5,
   RTX 3060 Ti, botlar 464 GB SATA SSD'de), hisse botuyla paylaşılacak; kullanıcı parça alıp format atınca taşınacak.
+  **`mqtp` bu makineye göre geliştirilir; bot taşınana kadar `mqtp` -> `main` birleştirmesi YOK** (acil düzeltme hariç).
 - Laptop köprüsü çoğu zaman bağlı değil; gerçek kayıtlar gerekirse kullanıcıdan iste.
 - Ayrıntılı proje notları: `CLAUDE_NOTLAR.md`.
 
