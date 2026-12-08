@@ -96,12 +96,14 @@
    "code": "AUD-004",
    "phase": "AUD",
    "title": "CPU, RAM, disk, ağ, veri gecikmesi ve hesaplama sürelerinin ölçülmesi.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "İnceleniyor",
+   "decision": "GELİŞTİR",
+   "existing": "Ölçüm altyapısı geniş: loadmeter (akış başına CPU, döngü/tüketici meşguliyeti, ağ süreci CPU), METRICS (WS olay->işlenme, işleme gecikmesi, loop lag, REST, GC duraklaması, API süresi), ajan çağrı süreleri, koruma emri gecikmesi, sentetik yük testi; /api/metrics, /api/data/pipeline, Tanılama raporu. Eksik: süreç/makine RAM, data disk kırılımı, uçtan uca mum kapanışı->karar P95, strateji/model başına hesap süresi, backtest tepe RAM, ağ bayt sayacı.",
+   "result": "tools/aud004_probe.py eklendi (salt okunur, bot dışından: makine RAM/CPU/disk, python süreçleri RAM/CPU, data klasör/.db boyutları, /api/metrics + /api/data/pipeline + /api/app; sır alanları silinir). Rapor: MQTP_AUD004_OLCUM.md (mevcut ölçümler, eksikler hedef görev kodlarıyla: INFRA-005, DATA-006, DATA-012/DATA-001, INFRA-002, INFRA-001, DATA-003). AÇIK: laptop ölçümü (kullanıcı script'i çalıştırıp JSON gönderecek) -> referans değerler doldurulunca Tamamlandı.",
    "commits": [],
-   "tests": []
+   "tests": [
+    "tests/test_mqtp_aud004_probe.py (3, yerelde geçti)"
+   ]
   },
   {
    "code": "AUD-005",

@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki görev: **AUD-004**
+Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki görev: **AUD-005** (AUD-004 laptop ölçümü bekliyor)
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -10,6 +10,8 @@ Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki 
 - Commit sonu: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` + `Claude-Session: <oturum linki>`.
 - Her görevde önce mevcut kod incelenir, karar yazılır: TUT / GELİŞTİR / DEĞİŞTİR / SİL / YENİ / ERTELE.
   Karar + mevcut durum + sonuç + commit + testler `MQTP_TASK_REGISTER.json`'a işlenir.
+- **Her görev başında** `MQTP_SYSTEM_MAP.md` ve `MQTP_*_INVENTORY.md` içinde görev kodunu ara (ör. `ORCH-002`):
+  AUD bulguları ve kullanıcı istekleri orada hedef görev koduyla yazılı.
 - Kullanıcının planı esastır (MemoBot_Quant_Transformation_Master_Plan_V1.pdf; görev kodları kayıtta).
   Repolar planda "hangisi iyi / alalım mı" sorusu için listelendi; öneriler `MQTP_REPO_REGISTER.json`'da.
 - Faz kapanınca: CI yeşil + kullanıcı onayı -> `mqtp` -> `main` birleştirme (bot `main`'i izler, 3 dk'da
@@ -40,6 +42,8 @@ Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki 
   motoru atlayıp doğrudan çağırıyor (kapılarla kapalı). AUD-005'e: `backtest/proof.py` SM25/SM31 mükerrer kopyası.
 - AUD-003 tamam (TUT): `tools/strategy_inventory.py` -> `MQTP_STRATEGY_INVENTORY.json/.md`. 7 strateji puan rejim
   ailesinde yok (ORCH-002); LEGACY motor kalıntısı (AUD-005). Laptop ayar dosyaları AUD-005 için istenecek.
+- AUD-004 (GELİŞTİR, açık): `tools/aud004_probe.py` + `MQTP_AUD004_OLCUM.md`. Kullanıcı laptopta script'i koşup JSON
+  gönderecek -> rapordaki "Referans" doldurulur, görev Tamamlandı.
 
 ## Bilinenler (AUD için girdi)
 - 35 istatistik modeli (`statlib/registry.py`, SM01–SM35) var; hepsi OBSERVE/SHADOW, canlıya geçiş kilitli.
@@ -50,6 +54,5 @@ Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki 
   model terfi/geri alma akışı.
 
 ## Sıradaki
-AUD-004: CPU/RAM/disk/ağ/veri gecikmesi/hesap süreleri. Botun mevcut ölçümleri (`data_agent/loadmeter.py`,
-`metrics.py`, `latency_report`, `OLCEK_YUK_OLCUMLERI/`, `PERFORMANS_RAPORU.md`) önce okunur; gerçek sayılar laptoptan
-(köprü ya da kullanıcıdan dışa aktarım) gerekir.
+AUD-005: referans performans + Git commit sabitleme; hata ve teknik borç listesi. Girdi: AUD-001/002/003 raporlarındaki
+AUD-005 bulguları, laptop ayar dosyaları (strategy_settings, risk_limits, coordinator_policy, entry_guards) ve AUD-004 ölçümü.
