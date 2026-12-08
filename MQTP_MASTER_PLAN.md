@@ -16,8 +16,10 @@ Karar, mevcut durum, sonuç, commit ve testler görev kaydına yazılır.
 ## Test ve token düzeni
 - Yerelde yalnız hedefli test; tüm testler GitHub Actions'ta (`.github/workflows/ci.yml`): Python 3.12
   (laptop botunun sürümü) her yerde; Linux + Windows zorunlu.
-- Bellek bütçesi: laptop 8 GB (%90 dolu, AUD-004). Yeni yerel bileşen RAM ölçülmeden açılmaz; ağır hesap bulutta.
-- Ağır deneyler (Optuna, ML, Monte Carlo, walk-forward) GitHub'da; çıktı şifreli kısa JSON özet.
+- **Donanım ve kaynak bütçesi: `MQTP_DONANIM.md`** (hedef: i5-12400F, 32 GB, RTX 3060 Ti; hisse botuyla paylaşılır).
+  Her görevde okunur. Taşınana kadar laptop (8 GB, %90 dolu) sınırları geçerli.
+- Yeni yerel bileşen RAM/CPU/GPU ölçülmeden açılmaz. Bütçeye sığan, kısa işler yerelde; çok saatlik taramalar,
+  uzun walk-forward, büyük Monte Carlo GitHub'da (çıktı şifreli kısa JSON özet). Canlı yol hiçbir ağır işle yarışmaz.
 - Hazır kütüphane varsa bağlanır, yeniden yazılmaz (repo kaydındaki öneri: AL / DEĞERLENDİR / ALMA).
 
 ## Değişmez kurallar (plandan)

@@ -20,6 +20,8 @@ Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51
 ## Ortam
 - Repo `wolcady/Memobot` (public). Çalışma dalı **`mqtp`**. Bot laptopta `main`'den otomatik güncellenir
   (bekçi/supervisor, `D:\memobot_tam_2026-11-28_portfoy\tradebot`, Windows, Python 3.12.10).
+- **Donanım: `MQTP_DONANIM.md` (her görev başında oku).** Hedef makine evdeki masaüstü PC (i5-12400F, 32 GB DDR5,
+  RTX 3060 Ti, botlar 464 GB SATA SSD'de), hisse botuyla paylaşılacak; kullanıcı parça alıp format atınca taşınacak.
 - Laptop köprüsü çoğu zaman bağlı değil; gerçek kayıtlar gerekirse kullanıcıdan iste.
 - Ayrıntılı proje notları: `CLAUDE_NOTLAR.md`.
 
