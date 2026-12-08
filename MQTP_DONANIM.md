@@ -64,3 +64,17 @@ AUD ölçümleri **laptopta** alındı (`MQTP_AUD004_OLCUM.md`). Hedef PC'de de�
 **Taşınma sonrası ilk iş (referans yenileme):** bot hedef PC'de 24 saat çalıştıktan sonra `aud004_probe.py` +
 `tools/data001_report.py` yeniden koşulur; `MQTP_AUD004_OLCUM.md`'ye "Hedef PC referansı" bölümü eklenir ve bundan sonraki
 karşılaştırmalar o referansa göre yapılır.
+
+## DATA fazına etkisi (09.12.2026, i7-14700F güncellemesiyle)
+| Görev | Hedef PC'ye göre tasarım kararı |
+|---|---|
+| DATA-001 | Laptop raporu (09.12 akşamı) yalnız **tanı** içindir: kopma nedeni, 21:00 TR tepesi. Kabul ölçütü (mum kapanışı → karar P95 < 1 sn) laptopta adil ölçülemez (8 GB RAM/GC) → **kabul ölçümü taşınmadan sonra hedef PC'de** (yukarıdaki referans yenileme ile aynı koşu). Laptop kök nedeni (RAM) hedef PC'de düzeltme değil **doğrulama** konusudur. |
+| DATA-002 | Kütüphane benchmark'ı (native WS / CCXT Pro / CryptoFeed / SDK) hedef PC'ye göre karar verir: ölçüt mesaj başına CPU (P çekirdeğinde) + RAM. Bulutta (CI) karşılaştırmalı ölçülebilir; laptop sayıları referans değildir. |
+| DATA-003 | 100+ coin: veri **eksiksiz** kalır (birleştirme/atlama yok, kullanıcı şartı). Hedef PC'de ağ/ayrıştırma süreçleri sembol gruplarına bölünebilir: canlı Memobot için **en çok 3 ağ süreci** (bugün 1 ana + 1 tarama), toplam canlı ≤ 4 GB RAM. Süreç sayısı ölçülerek artırılır. |
+| DATA-004 | Binance Public Data toplu indirmeleri **1,8 TB HDD'ye** (geçmiş veri) iner; checksum orada. SSD'ye yalnız aktif dönemin Parquet/DuckDB özeti. Ham aggTrades/derinlik arşivi Drive'a. |
+| DATA-005 | Mum türetme (1m → üst zaman dilimleri) hafif; değişiklik yok. |
+| DATA-006 | Katmanlar: RAM ring buffer (canlı, bütçe ≤ 4 GB içinde) → DuckDB/Parquet sıcak (**464 GB SSD**, Memobot ≤ 200 GB) → soğuk (**HDD**) → yedek (harici / Drive). DuckDB `memory_limit` ≤ 2 GB ve `threads` ≤ 4 açıkça ayarlanır (varsayılanı tüm RAM'in %80'i + tüm çekirdekler, iki botu boğar). Veri kökü ayarlanabilir yol (SSD/HDD ayrı). |
+| DATA-007 / 008 | Donanımdan bağımsız mantık; DATA-001 kopma geçmişi girdisi. |
+| DATA-009 / 010 | aggTrades + CVD + derinlik 100+ coin için en ağır akış: DATA-003 süreç bölmesine dahil, açılmadan önce RAM/CPU ölçülür (kural 3). Ham tick kalıcılığı HDD'ye. |
+| DATA-011 | EventBus süreçler arası (multiprocessing) çalışmalı; tek süreç varsayımı yok. |
+| DATA-012 | Sağlık paneli: süreç başına CPU/RAM, hangi çekirdek türü (P/E) değil ama gecikme p95; Windows saat senkronu (w32time) kontrolü. |

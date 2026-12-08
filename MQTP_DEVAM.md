@@ -64,4 +64,5 @@ DATA-001 (GELİŞTİR, devam). İlk laptop raporu (08.12 21:09): BTC/ETH olaylar
 RAM/GC), REST temiz, public WS 18 sa'te 10 kopma, 18 UTC tepe. Eklendi: uçtan uca mum->karar, `actions.overdue_wait`,
 `missing_price_age_ms`, WS kopma geçmişi (/api/metrics `ws_disconnects`), `tools/data001_report.py` 1.1.
 `main`'e alındı (9b74a50, 08.12 21:43). Bekleyen: ~09.12 akşamı raporu tekrar almak -> kopma nedeni,
-18 UTC tepe, e2e P95. Sonra kapanış; düzeltme INFRA-005/002 (RAM) ve DATA-008 (kopma) görevlerinde.
+18 UTC tepe (tanı). Kabul ölçümü (e2e P95 < 1 sn) hedef PC'ye taşınınca. DATA-001 o zamana kadar 'tanı bitti, kabul
+taşınmada' notuyla kapatılabilir; sonraki görevler (DATA-002..) beklemez. DATA fazı tasarım kararları: `MQTP_DONANIM.md`.
