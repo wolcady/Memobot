@@ -1,0 +1,48 @@
+# MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
+
+Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki görev: **AUD-001**
+
+## Kullanıcı ve çalışma biçimi
+- Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
+- **Tüm test setini yerelde koşma.** Yerelde yalnız hedefli test; tüm testler GitHub Actions CI'da
+  (`.github/workflows/ci.yml`, Linux zorunlu, Windows/Py3.15 bilgi amaçlı). CI sonucunu yalnız özetinden oku:
+  `gh api repos/wolcady/Memobot/actions/jobs/<id>/logs | grep -E "^FAILED|passed|failed"`.
+- Commit sonu: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` + `Claude-Session: <oturum linki>`.
+- Her görevde önce mevcut kod incelenir, karar yazılır: TUT / GELİŞTİR / DEĞİŞTİR / SİL / YENİ / ERTELE.
+  Karar + mevcut durum + sonuç + commit + testler `MQTP_TASK_REGISTER.json`'a işlenir.
+- Kullanıcının planı esastır (MemoBot_Quant_Transformation_Master_Plan_V1.pdf; görev kodları kayıtta).
+  Repolar planda "hangisi iyi / alalım mı" sorusu için listelendi; öneriler `MQTP_REPO_REGISTER.json`'da.
+- Faz kapanınca: CI yeşil + kullanıcı onayı -> `mqtp` -> `main` birleştirme (bot `main`'i izler, 3 dk'da
+  laptopa kurar) ve yeni sohbet. Acil düzeltme `main`'e, sonra `main` -> `mqtp` merge.
+
+## Ortam
+- Repo `wolcady/Memobot` (public). Çalışma dalı **`mqtp`**. Bot laptopta `main`'den otomatik güncellenir
+  (bekçi/supervisor, `D:\memobot_tam_2026-11-28_portfoy\tradebot`, Windows, Python 3.15).
+- Laptop köprüsü çoğu zaman bağlı değil; gerçek kayıtlar gerekirse kullanıcıdan iste.
+- Ayrıntılı proje notları: `CLAUDE_NOTLAR.md`.
+
+## Bu noktaya kadar yapılanlar (main'de, canlı)
+- Bulut optimizasyonu (GitHub Actions, günlük 01:17 UTC, şifreli sonuç, bot otomatik çeker); plan GitHub
+  değişkeni `MEMOBOT_PLAN` (baseline + 30 gün görülmemiş dönem).
+- Adım 2/3: kabul kapıları (`optimizer/gates.py`), `memobot/tuner.py` (Backtest ayarı -> canlı için kullanıcı
+  onayı, Telegram), Sürüm geçmişi paneli + CSV, rapor bölüm 5 (durum + araştırma özeti hep yazılır).
+- Haber duygu gölge modu (`news_agent/sentiment.py`, FinBERT, 15dk/1sa/4sa isabet), rapor bölüm 6,
+  değerlendirme 17.12.2026 (raporda "DEĞERLENDİRME ZAMANI").
+- Uzaktan (Tailscale izinli hesap) backtest ayarı + Binance salt-okuma bağlantı testi.
+- OPT-005 T01: filtre ısınması yeniden başlatmada da sağlanır; WARMUP / DATA_MISSING ayrı etiket.
+
+## MQTP'de yapılanlar (`mqtp` dalı)
+- Kayıtlar: görev 119, deney 94, repo 53. Kurallar: `MQTP_MASTER_PLAN.md`.
+- INFRA-004 (CI) kuruldu: Linux 1131 test yeşil. Açık: Windows'ta `test_startup_page` soket testi (xfail).
+
+## Bilinenler (AUD için girdi)
+- 35 istatistik modeli (`statlib/registry.py`, SM01–SM35) var; hepsi OBSERVE/SHADOW, canlıya geçiş kilitli.
+  HMM SM18, GARCH SM16, kalibrasyon SM22/SM23, Ledoit-Wolf SM30, risk katkısı SM31, Monte Carlo SM25.
+- Kararı kural tabanlı stratejiler (S01–S21) veriyor; S17 koentegrasyon çiftleri, S19 kesitsel momentum.
+- Yok: sermaye dağıtımı, CVaR limiti, Expected Value, meta-labeling, faktör getiri tahmini,
+  model terfi/geri alma akışı.
+
+## Sıradaki
+AUD-001: mevcut ajan, modül, veri akışı ve bağımlılık haritası. Kod okumayı azaltmak için mümkünse script ile
+üret (import grafiği, ajan giriş/çıkışları) -> `MQTP_SYSTEM_MAP.md` (+ JSON). Sonra AUD-002 (model envanteri
+registry'den otomatik JSON).
