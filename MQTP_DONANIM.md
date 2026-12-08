@@ -1,17 +1,19 @@
 # MQTP — Hedef donanım ve kaynak bütçesi (her görevde geçerli)
 
-Kaynak: kullanıcı, 08.12.2026. Memobot ve hisse botu (MemoBot-Hisse, BIST; o da quant oluyor) **aynı makinede**
+Kaynak: kullanıcı, 08.12.2026; donanım 09.12.2026'da güncellendi (i7-14700F, 750 W PSU, 4 disk). Memobot ve hisse botu (MemoBot-Hisse, BIST; o da quant oluyor) **aynı makinede**
 birlikte çalışacak. Her tasarım kararı bu makineye ve bu paylaşıma göre verilir.
 
 ## Hedef makine (evdeki masaüstü PC; laptoptan taşınacak)
 | Parça | Değer |
 |---|---|
-| İşlemci | Intel Core i5-12400F — 6 çekirdek / 12 iş parçacığı, 65 W (BIOS'ta PL1=PL2=65 W önerildi) |
-| RAM | 32 GB DDR5 — 2× Kingston Fury Beast KF560C40-16 (6000 MT/s CL40 kit; şu an 4800'de çalışıyor) |
-| Ekran kartı | NVIDIA RTX 3060 Ti, 8 GB GDDR6X, CUDA (sürücü 621.14) |
-| Disk | 223 GB NVMe (Windows) · **464 GB SATA SSD (botlar + veritabanları)** · 1,81 TB HDD (ham veri arşivi, yedek) · 931 GB harici (yedek) |
+| İşlemci | Intel Core i7-14700F — 20 çekirdek / 28 iş parçacığı (8 P + 12 E), 5,4 GHz'e kadar, 65 W TDP. BIOS: **güncel mikrokod/BIOS şart** (13/14. nesil kararsızlık yaması), 7/24 için PL1=65 W, PL2 makul sınır (örn. 125 W) önerilir |
+| Soğutucu | Thermalright Peerless Assassin 120 Digital White (çift kule, 6×6 mm ısı borusu) |
+| Anakart | Gigabyte B760 Gaming X AX — LGA 1700, DDR5, ATX, Wi-Fi 6E, 2.5GbE |
+| RAM | 32 GB DDR5 — 2×16 GB Kingston Fury Beast KF560C40-16 (6000 MT/s CL40; XMP/EXPO açılmalı, şu an 4800'de) |
+| Ekran kartı | NVIDIA RTX 3060 Ti, 8 GB GDDR6, CUDA (sürücü 621.14) |
+| Disk | **223 GB SSD (Windows + sistem)** · **464 GB SATA SSD (botlar + veritabanları/DuckDB, aktif çalışma alanı)** · 1,8 TB HDD (geçmiş veri + arşiv) · 931 GB USB 3.0 harici (soğuk yedek, taşınabilirlik) |
 | İşletim sistemi | Windows 11 Pro (temiz kurulum yapılacak), Python 3.12. Linux şimdilik yok. |
-| Soğutma / güç | Yeni kasa (fanlı), kule tipi işlemci soğutucusu, 650 W 80+ Gold PSU alınıyor. 7/24 açık, sessiz olmalı. |
+| Güç / kasa | MSI MAG A750GL PCIE5 750 W 80+ Gold, tam modüler (ATX 3.0) · Antec NX416L beyaz ATX orta kule, file (2×160 mm + 1×120 mm ARGB fan). 7/24 açık, sessiz olmalı. |
 | Ağ | Ev bağlantısı; uzaktan erişim Tailscale (iPhone + iş laptopu) |
 | Kullanım | Kullanıcının **günlük kullandığı PC** (oyun Xbox'ta; Ableton ara sıra). Botlar ön plandaki kullanımı boğmamalı. |
 
@@ -23,9 +25,9 @@ laptopta (Ryzen 5 4600H, 8 GB, %90 RAM) `main`'den çalışır; taşınana kadar
 | Kaynak | Windows + günlük kullanım | Memobot (kripto) | Hisse botu | Pay |
 |---|---|---|---|---|
 | RAM (32 GB) | 5 GB (kullanıcı: günlük kullanım bunu bile doldurmuyor) | **≤ 12 GB** (canlı ≤ 4 GB, yerel backtest/ML ≤ 8 GB) | ≤ 12 GB | 3 GB boş |
-| İşlemci (12 iş parçacığı) | 2 | canlı: ana döngü 1 + ağ süreci 1 · ağır iş: en çok 4 işçi | aynı (en çok 4) | — |
+| İşlemci (28 iş parçacığı: 8 P + 12 E) | 2 | canlı: ana döngü 1 + ağ süreci 1 (P çekirdeğinde kalmalı) · ağır iş: şimdilik en çok 4 işçi (taşınınca ölçüp 6'ya çıkarma adayı) | aynı | ≥ 12 iş parçacığı boş |
 | GPU (8 GB VRAM) | oyun/ekran | ≤ 3 GB (FinBERT vb. çıkarım, küçük model eğitimi) | ≤ 3 GB | 2 GB |
-| Disk (464 GB SSD) | — | ≤ 200 GB sıcak veri | ≤ 150 GB | geri kalanı; eski ham veri HDD'ye / Google Drive'a |
+| Disk (464 GB SATA SSD; 223 GB SSD yalnız Windows) | — | ≤ 200 GB sıcak veri | ≤ 150 GB | geri kalanı; eski ham veri 1,8 TB HDD'ye, soğuk yedek 931 GB harici diske / Drive'a |
 
 ## Kurallar
 1. **Canlı yol önce gelir.** Canlı veri → karar → emir zinciri hiçbir yerel ağır işle yarışmaz: ağır işler ayrı süreçte,
@@ -41,19 +43,20 @@ laptopta (Ryzen 5 4600H, 8 GB, %90 RAM) `main`'den çalışır; taşınana kadar
    çakışmayacak şekilde planlanır; ağır işler iki bot arasında aynı saate konmaz.
 6. **7/24:** Uyku kapalı, elektrik gelince otomatik açılma, bekçi/otomatik başlatma; kapanma ve yeniden başlatma güvenli.
 
-## AUD bulgularının hedef PC'ye göre durumu (gözden geçirme 08.12.2026)
+## AUD bulgularının hedef PC'ye göre durumu (gözden geçirme 08.12.2026, donanım güncellemesi 09.12.2026)
 AUD ölçümleri **laptopta** alındı (`MQTP_AUD004_OLCUM.md`). Hedef PC'de değişenler:
 
 | AUD bulgusu (laptop) | Hedef PC'de | Ne yapılır / hangi görev |
 |---|---|---|
 | RAM %90, sayfa dosyasına taşma, tam GC 610 ms (T9) | 32 GB, canlı bütçe ≤ 4 GB → taşma beklenmez; GC ~200 ms'ye inmeli (30.11 değeri). GC süresi nesne sayısıyla da büyür → hâlâ izlenir | RAM azaltma artık "birinci iş" **değil**; INFRA-005 bütçe ölçümü (iki bot) + INFRA-002'de GC `freeze` kalır |
 | "Ağır hesap bulutta, yerelde yalnız hafif çıkarım" (AUD-004 sonucu) | **Geçersiz.** Kural 2: ≲ 30 dk + bütçeye sığan iş yerelde (GARCH/HMM fit, LightGBM, küçük Optuna, FinBERT). Çok saatlik taramalar bulutta | VOL/REG/PROB/ML fazları yerel-öncelikli tasarlanır; bulut gecikirse yerel yedek de olur |
-| Ana döngü tepe %100, ort. %55–65; bookTicker BTC/ETH %17,6; `on_news` 93 ms (T10) | i5-12400F tek çekirdek laptoptan belirgin hızlı (Zen 2 → Golden Cove) → yük düşer, ama kod maliyeti aynı | INFRA-002 kalır (öncelik orta); **taşınınca yeniden ölç** |
+| Ana döngü tepe %100, ort. %55–65; bookTicker BTC/ETH %17,6; `on_news` 93 ms (T10) | i7-14700F P çekirdeği laptoptan belirgin hızlı (Zen 2 → Raptor Cove, 5,4 GHz) → yük düşer, ama kod maliyeti aynı | INFRA-002 kalır (öncelik orta); **taşınınca yeniden ölç** |
 | WS olay→işlenme p95 713 ms, en uzun 16,8 sn | Büyük kısmı GC/sayfa dosyası kaynaklı → düşmeli | DATA-001 referansı taşınmadan sonra yeniden alınır |
-| `backtest_workers: "auto"` = çekirdek−1 (hedef PC'de 11) | Kural 1 ile çelişir (iki bot + günlük kullanım) | **Düzeltildi:** `auto` en çok 4 (`AUTO_WORKER_CAP`); elle sayı korunur. Arka plan işçileri zaten `BELOW_NORMAL` |
+| `backtest_workers: "auto"` = çekirdek−1 (hedef PC'de 27) | Kural 1 ile çelişir (iki bot + günlük kullanım) | **Düzeltildi:** `auto` en çok 4 (`AUTO_WORKER_CAP`); elle sayı korunur. 28 iş parçacığı limiti gevşetebilir ama **ölçmeden artırılmaz** (P/E çekirdek dağılımı, iki bot, canlı yol gecikmesi) — taşınınca ölçülüp karar (INFRA-005) Arka plan işçileri zaten `BELOW_NORMAL` |
 | FinBERT torch **CPU** sürümü, `set_num_threads(1)`, GPU kullanılmıyor | RTX 3060 Ti (8 GB) var; kural 4: GPU isteğe bağlı | NEWS fazı: CUDA torch kurulumu + `device` seçimi (CUDA yoksa CPU), VRAM ≤ 3 GB |
-| `data\` 56,7 GB (raw 51,9 GB, `news.db` ~150 MB/gün) tek klasörde (T12, T17) | Sıcak veri ≤ 200 GB (464 GB SSD, hisse botuyla paylaşımlı); 1,81 TB HDD arşiv | DATA-006: ham veri katmanı (sıcak SSD → soğuk HDD / Drive) için ayrı yol ayarı + `news.db contexts` küçültme. Bugünkü büyümeyle SSD bütçesi aylar içinde dolar |
+| `data\` 56,7 GB (raw 51,9 GB, `news.db` ~150 MB/gün) tek klasörde (T12, T17) | Sıcak veri ≤ 200 GB (464 GB SATA SSD, hisse botuyla paylaşımlı); 1,8 TB HDD arşiv, 931 GB harici soğuk yedek | DATA-006: ham veri katmanı (sıcak SSD → soğuk HDD / Drive) için ayrı yol ayarı + `news.db contexts` küçültme. Bugünkü büyümeyle SSD bütçesi aylar içinde dolar |
 | `aud004_probe` python süreçlerini ayıramıyordu (PID 20096/22988 belirsiz) | İki bot aynı makinede → ayrım şart | **Düzeltildi:** probe 1.1 python.exe yolunu yazar; her bot kendi venv'inde çalışmalı (INFRA-005) |
+| Hibrit çekirdek (P/E): canlı ana döngü E çekirdeğine düşerse gecikme artar | Yeni donanımla geldi | Ağır işçiler `BELOW_NORMAL` (Windows zaten ağır işi E çekirdeğe yöneltir); canlı süreç yüksek öncelik. Taşınınca p95 gecikme ölçülür (INFRA-002/005) |
 | Port 8787, bulut senk. 01:17 UTC, günlük rapor/e-posta saatleri | Hisse botuyla çakışmamalı (kural 5) | INFRA-005: iki botun port + zamanlanmış iş tablosu |
 | Python 3.12 (laptop, CI, bulut) | Hedef PC de 3.12 | Değişiklik yok |
 | Risk bulguları (T13–T16), `openInterestHist`, tarayıcı filtresi | Donanımdan bağımsız | Değişiklik yok |
