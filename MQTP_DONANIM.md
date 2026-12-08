@@ -9,8 +9,8 @@ birlikte çalışacak. Her tasarım kararı bu makineye ve bu paylaşıma göre 
 | İşlemci | Intel Core i7-14700F — 20 çekirdek / 28 iş parçacığı (8 P + 12 E), 5,4 GHz'e kadar, 65 W TDP. BIOS: **güncel mikrokod/BIOS şart** (13/14. nesil kararsızlık yaması), 7/24 için PL1=65 W, PL2 makul sınır (örn. 125 W) önerilir |
 | Soğutucu | Thermalright Peerless Assassin 120 Digital White (çift kule, 6×6 mm ısı borusu) |
 | Anakart | Gigabyte B760 Gaming X AX — LGA 1700, DDR5, ATX, Wi-Fi 6E, 2.5GbE |
-| RAM | 32 GB DDR5 — 2×16 GB Kingston Fury Beast KF560C40-16 (6000 MT/s CL40; XMP/EXPO açılmalı, şu an 4800'de) |
-| Ekran kartı | NVIDIA RTX 3060 Ti, 8 GB GDDR6, CUDA (sürücü 621.14) |
+| RAM | 32 GB DDR5 — 2×16 GB Kingston Fury Beast KF560C40-16 (6000 MT/s CL40; şu an 4800'de. XMP açılabilir ama 7/24 için önce bellek testi; hata varsa 4800'de kalır) |
+| Ekran kartı | NVIDIA RTX 3060 Ti, 8 GB **GDDR6X** (19 Gbps, NVIDIA raporu; aygıt 10DE 24C9), CUDA (sürücü 621.14) |
 | Disk | **223 GB SSD (Windows + sistem)** · **464 GB SATA SSD (botlar + veritabanları/DuckDB, aktif çalışma alanı)** · 1,8 TB HDD (geçmiş veri + arşiv) · 931 GB USB 3.0 harici (soğuk yedek, taşınabilirlik) |
 | İşletim sistemi | Windows 11 Pro (temiz kurulum yapılacak), Python 3.12. Linux şimdilik yok. |
 | Güç / kasa | MSI MAG A750GL PCIE5 750 W 80+ Gold, tam modüler (ATX 3.0) · Antec NX416L beyaz ATX orta kule, file (2×160 mm + 1×120 mm ARGB fan). 7/24 açık, sessiz olmalı. |
