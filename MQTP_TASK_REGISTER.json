@@ -1214,12 +1214,14 @@
    "code": "INFRA-004",
    "phase": "INFRA",
    "title": "GitHub Actions CI/CD, test, dependency pinning, model artifact.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "Geliştiriliyor",
+   "decision": "YENİ",
+   "existing": "Yalnız bulut optimizasyon workflow'u vardı; test CI'ı yoktu.",
+   "result": "CI kuruldu: Linux (zorunlu, 1131 test yeşil) + Windows/Python 3.15 (bilgi amaçlı). İlk koşular 1 gerçek hata (kısmi dolum defteri olmayan pozisyonda KeyError) ve 2 kilitlenen/Windows'a özgü test yakaladı. Açık: Windows'ta startup_page soket testi (xfail).",
    "commits": [],
-   "tests": []
+   "tests": [
+    "CI: .github/workflows/ci.yml"
+   ]
   },
   {
    "code": "INFRA-005",
