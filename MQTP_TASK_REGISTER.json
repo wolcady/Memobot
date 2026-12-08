@@ -112,12 +112,19 @@
    "code": "AUD-005",
    "phase": "AUD",
    "title": "Referans performansı ve Git commit’ini sabitleme; hata ve teknik borç listesi. listesi.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
-   "commits": [],
-   "tests": []
+   "status": "Tamamlandı",
+   "decision": "GELİŞTİR",
+   "existing": "Referans tanımlı değildi; laptop ayarları repoda yoktu. Bilinen hatalar: openInterestHist başlangıçta HTTP 400 (OI geçmişi yüklenmiyor), tarayıcı Demo'da işlem görmeyen coinleri tarıyor, news.retention_days uygulanmıyor, CI/bulut/laptop Python sürümleri farklı (3.13/3.15/3.12.10).",
+   "result": "Referans: main@44acdc5 + MQTP_AUD004_OLCUM.md + mqtp_ref/20261208 (strategy_settings v53, risk_limits, entry_guards). Düzeltmeler: OI_HIST_DAYS=29; tarayıcı ORDER_ENV_* coinleri dışlar (scanner.skip_order_env_unsupported, açık pozisyon korunur, UNKNOWN dışlanmaz); Python 3.12 her yerde (CI Linux+Windows zorunlu, bulut backtest); 3.12'de ortaya çıkan grup risk rezervasyonu zaman aşımı yarışı düzeltildi (group_engine). Araç: tools/aud005_db_report.py (risk.db red gerekçeleri, news.db tablo boyutları; salt okunur). Rapor: MQTP_AUD005_REFERANS.md (15 maddelik teknik borç listesi hedef görev kodlarıyla; RAM planı INFRA-005/002; risk reddi mekanizması DATA-001/RISK-005; news.db budama DATA-006). AÇIK: kullanıcı aud005_db_report çıktısını gönderecek; giriş korumaları kapalı (teyit); bilinmeyen python süreci PID 20096.",
+   "commits": [
+    "4b83016",
+    "4d1dc6f"
+   ],
+   "tests": [
+    "tests/test_mqtp_aud005_fixes.py (4)",
+    "tests/test_opt004_group_loop.py (3.12'de önce kırmızı, sonra yeşil)",
+    "CI run: Linux + Windows/Py3.12 yeşil"
+   ]
   },
   {
    "code": "DATA-001",

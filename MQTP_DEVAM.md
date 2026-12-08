@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki görev: **AUD-005**
+Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5)** — `mqtp`→`main` için kullanıcı onayı bekleniyor · Sonraki faz: **DATA** (DATA-001)
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -44,6 +44,9 @@ Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki 
   ailesinde yok (ORCH-002); LEGACY motor kalıntısı (AUD-005). Laptop ayar dosyaları AUD-005 için istenecek.
 - AUD-004 tamam (GELİŞTİR): `MQTP_AUD004_OLCUM.md`. Darboğaz RAM (8 GB %90, GC 610 ms) -> ağır hesap bulutta.
   Laptop Python 3.12.10. Canlı: S01–S16, S18, S20, S21 açık; S17/S19 kapalı.
+- AUD-005 tamam (GELİŞTİR): `MQTP_AUD005_REFERANS.md` (referans main@44acdc5, teknik borç T1–T15, RAM planı).
+  Düzeltildi: OI geçmişi, Demo'da işlemsiz coin taranmaz, Python 3.12 her yerde + group_engine yarışı.
+  Bekleyen: `tools/aud005_db_report.py` çıktısı (risk reddi sıklığı, news.db tabloları).
 
 ## Bilinenler (AUD için girdi)
 - 35 istatistik modeli (`statlib/registry.py`, SM01–SM35) var; hepsi OBSERVE/SHADOW, canlıya geçiş kilitli.
@@ -54,5 +57,6 @@ Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki 
   model terfi/geri alma akışı.
 
 ## Sıradaki
-AUD-005: referans performans + Git commit sabitleme; hata ve teknik borç listesi. Girdi: AUD-001/002/003 raporlarındaki
-AUD-005 bulguları, laptop ayar dosyaları (strategy_settings, risk_limits, coordinator_policy, entry_guards) ve AUD-004 ölçümü.
+1. Kullanıcı onay verirse `mqtp` -> `main` (bot 3 dk'da kurar: OI düzeltmesi, tarayıcı filtresi, group_engine).
+2. Kullanıcı `tools/aud005_db_report.py` çıktısını gönderirse: risk reddi sıklığı -> DATA-001 / RISK-005; news.db -> DATA-006.
+3. DATA-001: REST/WS ve BTC/ETH hataları (AUD-005 T13 risk reddi mekanizması, T8 uçtan uca gecikme buraya).
