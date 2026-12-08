@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5)** — `mqtp`→`main` için kullanıcı onayı bekleniyor · Sonraki faz: **DATA** (DATA-001)
+Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Sıradaki: **DATA-001**
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -57,6 +57,6 @@ Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5)** — `mqtp`→`main` içi
   model terfi/geri alma akışı.
 
 ## Sıradaki
-1. Kullanıcı onay verirse `mqtp` -> `main` (bot 3 dk'da kurar: OI düzeltmesi, tarayıcı filtresi, group_engine).
-2. Kullanıcı `tools/aud005_db_report.py` çıktısını gönderirse: risk reddi sıklığı -> DATA-001 / RISK-005; news.db -> DATA-006.
-3. DATA-001: REST/WS ve BTC/ETH hataları (AUD-005 T13 risk reddi mekanizması, T8 uçtan uca gecikme buraya).
+DATA-001: REST/WS ve BTC/ETH hataları. Girdi: `MQTP_AUD005_REFERANS.md` (T8 uçtan uca gecikme, T13 risk reddi),
+`MQTP_AUD004_OLCUM.md` (gecikme referansı). Laptop ölçümünü tekrar almak için `tools/aud004_probe.py`.
+Yeni sohbette başlanabilir.
