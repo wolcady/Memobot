@@ -60,5 +60,5 @@ Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51
 DATA-001 (GELİŞTİR, devam). İlk laptop raporu (08.12 21:09): BTC/ETH olayları ortak nedenli (yerel işlem gecikmesi ~%70,
 RAM/GC), REST temiz, public WS 18 sa'te 10 kopma, 18 UTC tepe. Eklendi: uçtan uca mum->karar, `actions.overdue_wait`,
 `missing_price_age_ms`, WS kopma geçmişi (/api/metrics `ws_disconnects`), `tools/data001_report.py` 1.1.
-Bekleyen: kullanıcı onayıyla bu gözlem kodunu `main`'e alıp bir gün sonra raporu tekrar almak -> kopma nedeni,
+`main`'e alındı (9b74a50, 08.12 21:43). Bekleyen: ~09.12 akşamı raporu tekrar almak -> kopma nedeni,
 18 UTC tepe, e2e P95. Sonra kapanış; düzeltme INFRA-005/002 (RAM) ve DATA-008 (kopma) görevlerinde.
