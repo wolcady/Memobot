@@ -1,0 +1,1936 @@
+{
+ "generator": "tools/model_inventory.py 1.0.0",
+ "registry_version": "statlib-1.1.0",
+ "engine": {
+  "modes": [
+   "OFF",
+   "OBSERVE",
+   "SHADOW"
+  ],
+  "link_modes": [
+   "DISABLED",
+   "REQUIRED",
+   "OBSERVE_ONLY",
+   "SHADOW_SCORE",
+   "SCORE_MODIFIER",
+   "ENTRY_FILTER",
+   "EXIT_ASSIST",
+   "RISK_ASSIST",
+   "OFF",
+   "OBSERVE",
+   "SHADOW"
+  ],
+  "decision_modes": [
+   "SCORE_MODIFIER",
+   "ENTRY_FILTER",
+   "EXIT_ASSIST",
+   "RISK_ASSIST"
+  ],
+  "wired_decision_modes": [],
+  "global_enabled_default": false
+ },
+ "totals": {
+  "models": 35,
+  "implementation_status": {
+   "MATHEMATICALLY_VALIDATED": 35
+  },
+  "economic_validation": {
+   "NOT_EVALUATED": 35
+  },
+  "schedule": {
+   "PER_BAR_CACHED": 31,
+   "OFFLINE_ON_DEMAND": 4
+  },
+  "no_direct_caller": [
+   "SM01",
+   "SM03",
+   "SM04",
+   "SM05",
+   "SM07",
+   "SM08",
+   "SM09",
+   "SM11",
+   "SM13",
+   "SM14",
+   "SM15",
+   "SM17",
+   "SM19",
+   "SM22",
+   "SM23",
+   "SM25",
+   "SM26",
+   "SM27",
+   "SM28",
+   "SM29",
+   "SM30",
+   "SM33",
+   "SM34"
+  ],
+  "no_test": [],
+  "direct_use_by_kind": {
+   "ARASTIRMA": [
+    "SM18",
+    "SM31",
+    "SM32"
+   ],
+   "KOORDINATOR": [
+    "SM20",
+    "SM21"
+   ],
+   "ORKESTRATOR": [
+    "SM16",
+    "SM20",
+    "SM21",
+    "SM35"
+   ],
+   "STRATEJI": [
+    "SM02",
+    "SM06",
+    "SM10",
+    "SM12",
+    "SM24"
+   ]
+  }
+ },
+ "models": [
+  {
+   "model_id": "SM01",
+   "name": "Rolling Mean & Standard Deviation",
+   "category": [
+    "Descriptive Statistics"
+   ],
+   "function": "statlib.core.rolling_mean_std",
+   "formula": "mean = Σx/n, s = sqrt(Σ(x-mean)²/(n-1))",
+   "interpretation": "pencerenin ortalaması ve dağılımı",
+   "inputs": [
+    "close"
+   ],
+   "params": {
+    "window": {
+     "default": 96,
+     "min": 5,
+     "max": 5000
+    }
+   },
+   "min_sample": 5,
+   "dependencies": [],
+   "dependents": [
+    "SM02"
+   ],
+   "compatible_strategies": [
+    "S05",
+    "S17",
+    "S18"
+   ],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "ALPHA-004"
+  },
+  {
+   "model_id": "SM02",
+   "name": "Standard Z-score",
+   "category": [
+    "Descriptive Statistics",
+    "Mean Reversion & Stationarity"
+   ],
+   "function": "statlib.core.zscore",
+   "formula": "z = (x_t - mean) / s",
+   "interpretation": "ortalamadan kaç standart sapma uzakta",
+   "inputs": [
+    "close"
+   ],
+   "params": {
+    "window": {
+     "default": 96,
+     "min": 5,
+     "max": 5000
+    }
+   },
+   "min_sample": 5,
+   "dependencies": [
+    "SM01"
+   ],
+   "dependents": [],
+   "compatible_strategies": [
+    "S05",
+    "S17",
+    "S18"
+   ],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [
+    {
+     "module": "strategy_agent/suite/optfilters.py",
+     "kind": "STRATEJI"
+    },
+    {
+     "module": "strategy_agent/suite/s17_19.py",
+     "kind": "STRATEJI"
+    }
+   ],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "STAT-001"
+  },
+  {
+   "model_id": "SM03",
+   "name": "Robust Z-score & MAD",
+   "category": [
+    "Descriptive Statistics",
+    "Anomaly & Structural Change"
+   ],
+   "function": "statlib.core.robust_zscore",
+   "formula": "z = (x_t - median) / (1.4826·MAD)",
+   "interpretation": "aykırı değerlere dayanıklı uzaklık",
+   "inputs": [
+    "close"
+   ],
+   "params": {
+    "window": {
+     "default": 96,
+     "min": 5,
+     "max": 5000
+    }
+   },
+   "min_sample": 5,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [
+    "S05",
+    "S19"
+   ],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "ALPHA-004"
+  },
+  {
+   "model_id": "SM04",
+   "name": "Percentile Analysis",
+   "category": [
+    "Descriptive Statistics"
+   ],
+   "function": "statlib.core.percentile_rank",
+   "formula": "rank(x_t) / n · 100",
+   "interpretation": "değerin geçmiş dağılımdaki yüzdeliği",
+   "inputs": [
+    "close"
+   ],
+   "params": {
+    "window": {
+     "default": 480,
+     "min": 5,
+     "max": 10000
+    }
+   },
+   "min_sample": 5,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "ALPHA-004"
+  },
+  {
+   "model_id": "SM05",
+   "name": "OLS Rolling Regression",
+   "category": [
+    "Trend & Regression"
+   ],
+   "function": "statlib.core.ols",
+   "formula": "β = (XᵀX)⁻¹Xᵀy",
+   "interpretation": "doğrusal ilişki katsayıları, standart hata, t",
+   "inputs": [
+    "y",
+    "x"
+   ],
+   "params": {
+    "window": {
+     "default": 240,
+     "min": 20,
+     "max": 10000
+    }
+   },
+   "min_sample": 20,
+   "dependencies": [],
+   "dependents": [
+    "SM06",
+    "SM10",
+    "SM11",
+    "SM12",
+    "SM17"
+   ],
+   "compatible_strategies": [
+    "S11",
+    "S17"
+   ],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "STAT-003"
+  },
+  {
+   "model_id": "SM06",
+   "name": "Regression Slope & R²",
+   "category": [
+    "Trend & Regression"
+   ],
+   "function": "statlib.core.slope_r2",
+   "formula": "x_t = a + b·t; R² = 1 - SSE/SST",
+   "interpretation": "trend eğimi ve trendin ne kadar düzgün olduğu",
+   "inputs": [
+    "close"
+   ],
+   "params": {
+    "window": {
+     "default": 96,
+     "min": 4,
+     "max": 5000
+    }
+   },
+   "min_sample": 4,
+   "dependencies": [
+    "SM05"
+   ],
+   "dependents": [
+    "SM18"
+   ],
+   "compatible_strategies": [
+    "S01",
+    "S02",
+    "S04",
+    "S18",
+    "S20",
+    "S21"
+   ],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [
+    {
+     "module": "strategy_agent/suite/optfilters.py",
+     "kind": "STRATEJI"
+    }
+   ],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "REG-002"
+  },
+  {
+   "model_id": "SM07",
+   "name": "Pearson Correlation",
+   "category": [
+    "Correlation & Dependence"
+   ],
+   "function": "statlib.core.pearson",
+   "formula": "r = cov(x,y)/(s_x s_y); Fisher-z CI",
+   "interpretation": "doğrusal birlikte hareket",
+   "inputs": [
+    "x",
+    "y"
+   ],
+   "params": {
+    "window": {
+     "default": 240,
+     "min": 10,
+     "max": 10000
+    }
+   },
+   "min_sample": 10,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [
+    "S11",
+    "S17"
+   ],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "RISK-002"
+  },
+  {
+   "model_id": "SM08",
+   "name": "Spearman Correlation",
+   "category": [
+    "Correlation & Dependence"
+   ],
+   "function": "statlib.core.spearman",
+   "formula": "ρ = Pearson(rank x, rank y)",
+   "interpretation": "sıra (monoton) ilişkisi",
+   "inputs": [
+    "x",
+    "y"
+   ],
+   "params": {
+    "window": {
+     "default": 240,
+     "min": 10,
+     "max": 10000
+    }
+   },
+   "min_sample": 10,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "ALPHA-005"
+  },
+  {
+   "model_id": "SM09",
+   "name": "Cross-Correlation & Lead-Lag",
+   "category": [
+    "Correlation & Dependence"
+   ],
+   "function": "statlib.core.cross_correlation",
+   "formula": "r_k = corr(x_t, y_{t+k})",
+   "interpretation": "hangi varlık kaç bar önde",
+   "inputs": [
+    "x",
+    "y"
+   ],
+   "params": {
+    "max_lag": {
+     "default": 10,
+     "min": 1,
+     "max": 120
+    }
+   },
+   "min_sample": 30,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [
+    "S11"
+   ],
+   "cost": "MEDIUM",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "STAT-002"
+  },
+  {
+   "model_id": "SM10",
+   "name": "Engle-Granger Cointegration",
+   "category": [
+    "Mean Reversion & Stationarity",
+    "Correlation & Dependence"
+   ],
+   "function": "statlib.core.engle_granger",
+   "formula": "y = a + βx + u; ADF(u) vs MacKinnon(2010) N=2",
+   "interpretation": "iki fiyat uzun vadede birlikte mi",
+   "inputs": [
+    "y",
+    "x"
+   ],
+   "params": {
+    "lags": {
+     "default": 1,
+     "min": 0,
+     "max": 12
+    }
+   },
+   "min_sample": 60,
+   "dependencies": [
+    "SM05",
+    "SM11"
+   ],
+   "dependents": [],
+   "compatible_strategies": [
+    "S17"
+   ],
+   "cost": "MEDIUM",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Engle & Granger (1987); MacKinnon (2010)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [
+    {
+     "module": "strategy_agent/suite/pairs_s17.py",
+     "kind": "STRATEJI"
+    },
+    {
+     "module": "strategy_agent/suite/s17_19.py",
+     "kind": "STRATEJI"
+    }
+   ],
+   "tests": [
+    "tests/test_opt0031_group_engine.py",
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "STAT-001"
+  },
+  {
+   "model_id": "SM11",
+   "name": "ADF Stationarity Test",
+   "category": [
+    "Mean Reversion & Stationarity"
+   ],
+   "function": "statlib.core.adf",
+   "formula": "Δx_t = a + γx_{t-1} + Σc_iΔx_{t-i}",
+   "interpretation": "seri durağan mı (ortalamaya dönüyor mu)",
+   "inputs": [
+    "close"
+   ],
+   "params": {
+    "lags": {
+     "default": 1,
+     "min": 0,
+     "max": 12
+    }
+   },
+   "min_sample": 30,
+   "dependencies": [
+    "SM05"
+   ],
+   "dependents": [
+    "SM10"
+   ],
+   "compatible_strategies": [
+    "S17"
+   ],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Dickey & Fuller (1979); MacKinnon (2010)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "STAT-002"
+  },
+  {
+   "model_id": "SM12",
+   "name": "AR(1) & Half-life",
+   "category": [
+    "Mean Reversion & Stationarity"
+   ],
+   "function": "statlib.core.ar1_half_life",
+   "formula": "φ = 1+γ; HL = -ln2/ln φ",
+   "interpretation": "sapmanın yarısının kapanma süresi (bar)",
+   "inputs": [
+    "close"
+   ],
+   "params": {},
+   "min_sample": 20,
+   "dependencies": [
+    "SM05"
+   ],
+   "dependents": [],
+   "compatible_strategies": [
+    "S05",
+    "S17"
+   ],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [
+    {
+     "module": "strategy_agent/suite/pairs_s17.py",
+     "kind": "STRATEJI"
+    }
+   ],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "STAT-002"
+  },
+  {
+   "model_id": "SM13",
+   "name": "Historical Volatility",
+   "category": [
+    "Volatility Forecasting"
+   ],
+   "function": "statlib.core.historical_vol",
+   "formula": "σ = std(ln P_t/P_{t-1})",
+   "interpretation": "gerçekleşmiş oynaklık",
+   "inputs": [
+    "close"
+   ],
+   "params": {
+    "window": {
+     "default": 96,
+     "min": 5,
+     "max": 10000
+    }
+   },
+   "min_sample": 6,
+   "dependencies": [],
+   "dependents": [
+    "SM18"
+   ],
+   "compatible_strategies": [],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt0031_registry.py",
+    "tests/test_opt0031_snapshot_fields.py",
+    "tests/test_opt003_statlib.py",
+    "tests/test_opt004_t27.py"
+   ],
+   "plan_task": "VOL-002"
+  },
+  {
+   "model_id": "SM14",
+   "name": "EWMA Volatility",
+   "category": [
+    "Volatility Forecasting"
+   ],
+   "function": "statlib.core.ewma_vol",
+   "formula": "σ²_t = λσ²_{t-1} + (1-λ)r²_{t-1}",
+   "interpretation": "yakın geçmişe ağırlık veren oynaklık",
+   "inputs": [
+    "returns"
+   ],
+   "params": {
+    "lambda": {
+     "default": 0.94,
+     "min": 0.5,
+     "max": 0.999
+    }
+   },
+   "min_sample": 21,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "J.P. Morgan RiskMetrics (1996)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "VOL-002"
+  },
+  {
+   "model_id": "SM15",
+   "name": "Covariance Matrix",
+   "category": [
+    "Portfolio & Risk"
+   ],
+   "function": "statlib.core.covariance",
+   "formula": "S = XcᵀXc/(n-1)",
+   "interpretation": "getiri kovaryansı",
+   "inputs": [
+    "returns_matrix"
+   ],
+   "params": {
+    "window": {
+     "default": 240,
+     "min": 10,
+     "max": 10000
+    }
+   },
+   "min_sample": 10,
+   "dependencies": [],
+   "dependents": [
+    "SM16",
+    "SM35"
+   ],
+   "compatible_strategies": [],
+   "cost": "MEDIUM",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt0031_registry.py"
+   ],
+   "plan_task": "RISK-001"
+  },
+  {
+   "model_id": "SM16",
+   "name": "Ledoit-Wolf Covariance",
+   "category": [
+    "Portfolio & Risk"
+   ],
+   "function": "statlib.core.ledoit_wolf",
+   "formula": "Σ̂ = δμI + (1-δ)S",
+   "interpretation": "az veride daha kararlı kovaryans",
+   "inputs": [
+    "returns_matrix"
+   ],
+   "params": {
+    "window": {
+     "default": 240,
+     "min": 10,
+     "max": 10000
+    }
+   },
+   "min_sample": 10,
+   "dependencies": [
+    "SM15"
+   ],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "MEDIUM",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Ledoit & Wolf (2004)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [
+    {
+     "module": "orchestrator/stat_shadow.py",
+     "kind": "ORKESTRATOR"
+    }
+   ],
+   "tests": [
+    "tests/test_opt0031_registry.py",
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "RISK-001"
+  },
+  {
+   "model_id": "SM17",
+   "name": "BTC Beta",
+   "category": [
+    "Portfolio & Risk",
+    "Correlation & Dependence"
+   ],
+   "function": "statlib.core.beta",
+   "formula": "r_i = α + β r_BTC + e",
+   "interpretation": "coin'in BTC'ye duyarlılığı",
+   "inputs": [
+    "returns",
+    "btc_returns"
+   ],
+   "params": {
+    "window": {
+     "default": 240,
+     "min": 20,
+     "max": 10000
+    }
+   },
+   "min_sample": 20,
+   "dependencies": [
+    "SM05"
+   ],
+   "dependents": [],
+   "compatible_strategies": [
+    "S11",
+    "S19"
+   ],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "RISK-006"
+  },
+  {
+   "model_id": "SM18",
+   "name": "Market Regime Detection",
+   "category": [
+    "Market Regime"
+   ],
+   "function": "statlib.core.market_regime",
+   "formula": "trend: R²(log P ~ t) ≥ eşik; oynaklık: yüzdelik",
+   "interpretation": "TREND/RANGE + oynaklık rejimi (kural tabanlı)",
+   "inputs": [
+    "close"
+   ],
+   "params": {
+    "window": {
+     "default": 96,
+     "min": 20,
+     "max": 2000
+    },
+    "trend_r2": {
+     "default": 0.3,
+     "min": 0.05,
+     "max": 0.95
+    }
+   },
+   "min_sample": 577,
+   "dependencies": [
+    "SM06",
+    "SM13"
+   ],
+   "dependents": [],
+   "compatible_strategies": [
+    "S18",
+    "S19",
+    "S20"
+   ],
+   "cost": "MEDIUM",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [
+    {
+     "module": "backtest/proof.py",
+     "kind": "ARASTIRMA"
+    }
+   ],
+   "tests": [
+    "tests/test_opt003_statlib.py",
+    "tests/test_opt004_t15.py"
+   ],
+   "plan_task": "REG-001"
+  },
+  {
+   "model_id": "SM19",
+   "name": "Conditional Probability",
+   "category": [
+    "Probability & Calibration"
+   ],
+   "function": "statlib.core.conditional_probability",
+   "formula": "P(win | koşul)",
+   "interpretation": "koşul varken başarı oranı (ham)",
+   "inputs": [
+    "outcomes",
+    "condition"
+   ],
+   "params": {},
+   "min_sample": 1,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt0031_registry.py"
+   ],
+   "plan_task": "PROB-001"
+  },
+  {
+   "model_id": "SM20",
+   "name": "Bayesian Shrinkage",
+   "category": [
+    "Probability & Calibration"
+   ],
+   "function": "statlib.core.beta_binomial_shrink",
+   "formula": "p̂ = (w + m·k)/(n + k)",
+   "interpretation": "az örneklemli başarı oranını ortalamaya çeker",
+   "inputs": [
+    "wins",
+    "n",
+    "prior_mean"
+   ],
+   "params": {
+    "prior_strength": {
+     "default": 20,
+     "min": 0,
+     "max": 1000
+    }
+   },
+   "min_sample": 0,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [
+    "ALL"
+   ],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Efron & Morris (1975)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [
+    {
+     "module": "coordinator/scoring.py",
+     "kind": "KOORDINATOR"
+    },
+    {
+     "module": "orchestrator/stat_shadow.py",
+     "kind": "ORKESTRATOR"
+    }
+   ],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "PROB-005"
+  },
+  {
+   "model_id": "SM21",
+   "name": "Confidence Interval Estimation",
+   "category": [
+    "Probability & Calibration",
+    "Model Validation & Research"
+   ],
+   "function": "statlib.core.wilson_interval",
+   "formula": "Wilson skor aralığı; bootstrap ortalama aralığı",
+   "interpretation": "tahminin belirsizliği",
+   "inputs": [
+    "wins",
+    "n"
+   ],
+   "params": {},
+   "min_sample": 1,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Wilson (1927)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [
+    {
+     "module": "coordinator/scoring.py",
+     "kind": "KOORDINATOR"
+    },
+    {
+     "module": "orchestrator/stat_shadow.py",
+     "kind": "ORKESTRATOR"
+    }
+   ],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "PROB-005"
+  },
+  {
+   "model_id": "SM22",
+   "name": "Logistic Probability Calibration",
+   "category": [
+    "Probability & Calibration"
+   ],
+   "function": "statlib.core2.logistic_calibration",
+   "formula": "P(Y=1|s) = 1/(1+exp(-(a+b·s)))",
+   "interpretation": "puanın gerçekleşen net kâr olasılığına kalibrasyonu (kronolojik ayrım)",
+   "inputs": [
+    "scores",
+    "outcomes"
+   ],
+   "params": {
+    "train_frac": {
+     "default": 0.7,
+     "min": 0.5,
+     "max": 0.9
+    },
+    "min_samples": {
+     "default": 60,
+     "min": 20,
+     "max": 100000
+    },
+    "min_class_samples": {
+     "default": 15,
+     "min": 5,
+     "max": 10000
+    },
+    "l2": {
+     "default": 1.0,
+     "min": 0.0,
+     "max": 1000.0
+    }
+   },
+   "min_sample": 60,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Platt (1999)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt0031_models.py"
+   ],
+   "plan_task": "PROB-002"
+  },
+  {
+   "model_id": "SM23",
+   "name": "Isotonic Probability Calibration",
+   "category": [
+    "Probability & Calibration"
+   ],
+   "function": "statlib.core2.isotonic_calibration",
+   "formula": "PAV monoton uyum",
+   "interpretation": "puan → olasılık, monoton; lojistik ile karşılaştırılır",
+   "inputs": [
+    "scores",
+    "outcomes"
+   ],
+   "params": {
+    "train_frac": {
+     "default": 0.7,
+     "min": 0.5,
+     "max": 0.9
+    },
+    "min_samples": {
+     "default": 100,
+     "min": 20,
+     "max": 100000
+    },
+    "min_class_samples": {
+     "default": 20,
+     "min": 5,
+     "max": 10000
+    }
+   },
+   "min_sample": 100,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Zadrozny & Elkan (2002)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt0031_models.py"
+   ],
+   "plan_task": "PROB-002"
+  },
+  {
+   "model_id": "SM24",
+   "name": "Cross-Sectional Ranking",
+   "category": [
+    "Cross-Asset Ranking"
+   ],
+   "function": "statlib.core.cross_sectional_rank",
+   "formula": "robust z = (x - median)/(1.4826·MAD) kesitte",
+   "interpretation": "coin'lerin birbirine göre sırası",
+   "inputs": [
+    "values_by_symbol"
+   ],
+   "params": {},
+   "min_sample": 3,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [
+    "S19"
+   ],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [
+    {
+     "module": "strategy_agent/suite/s17_19.py",
+     "kind": "STRATEJI"
+    }
+   ],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "ALPHA-007"
+  },
+  {
+   "model_id": "SM25",
+   "name": "Monte Carlo Risk Simulation",
+   "category": [
+    "Portfolio & Risk"
+   ],
+   "function": "statlib.core2.monte_carlo",
+   "formula": "IID / hareketli blok / durağan bootstrap; satır bazlı (korelasyon koruyan)",
+   "interpretation": "son sermaye, düşüş, kayıp serisi dağılımı",
+   "inputs": [
+    "pnls"
+   ],
+   "params": {
+    "simulation_count": {
+     "default": 1000,
+     "min": 100,
+     "max": 100000
+    },
+    "block_length": {
+     "default": 5,
+     "min": 1,
+     "max": 500
+    },
+    "starting_equity": {
+     "default": 1000.0,
+     "min": 1.0,
+     "max": 1000000000.0
+    },
+    "random_seed": {
+     "default": 11,
+     "min": 0,
+     "max": 2147483647
+    },
+    "ruin_threshold": {
+     "default": 0.5,
+     "min": 0.01,
+     "max": 1.0
+    },
+    "confidence_level": {
+     "default": 0.95,
+     "min": 0.5,
+     "max": 0.999
+    }
+   },
+   "min_sample": 10,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "HIGH",
+   "schedule": "OFFLINE_ON_DEMAND",
+   "capabilities": [
+    "OBSERVE_ONLY",
+    "RISK_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt0031_models.py"
+   ],
+   "plan_task": "RISK-004"
+  },
+  {
+   "model_id": "SM26",
+   "name": "Block Bootstrap",
+   "category": [
+    "Model Validation & Research"
+   ],
+   "function": "statlib.core.mean_ci_bootstrap",
+   "formula": "blok yeniden örnekleme",
+   "interpretation": "getiri ortalamasının güven aralığı",
+   "inputs": [
+    "returns"
+   ],
+   "params": {
+    "n_boot": {
+     "default": 2000,
+     "min": 100,
+     "max": 20000
+    },
+    "block": {
+     "default": 5,
+     "min": 1,
+     "max": 200
+    }
+   },
+   "min_sample": 10,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "HIGH",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Künsch (1989)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "VAL-005"
+  },
+  {
+   "model_id": "SM27",
+   "name": "GARCH Volatility",
+   "category": [
+    "Volatility Forecasting"
+   ],
+   "function": "statlib.core2.garch11",
+   "formula": "σ²_t = ω + α·ε²_(t-1) + β·σ²_(t-1); ω>0, α,β≥0, α+β<1 (Gauss MLE)",
+   "interpretation": "kümelenen volatilite tahmini",
+   "inputs": [
+    "returns"
+   ],
+   "params": {
+    "min_samples": {
+     "default": 250,
+     "min": 100,
+     "max": 100000
+    },
+    "forecast_horizon": {
+     "default": 1,
+     "min": 1,
+     "max": 100
+    },
+    "max_iter": {
+     "default": 3000,
+     "min": 100,
+     "max": 20000
+    }
+   },
+   "min_sample": 250,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "HIGH",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "RISK_ASSIST",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Bollerslev (1986)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt0031_models.py",
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "VOL-002"
+  },
+  {
+   "model_id": "SM28",
+   "name": "Hidden Markov Model",
+   "category": [
+    "Market Regime"
+   ],
+   "function": "statlib.core2.hmm_gaussian",
+   "formula": "Gauss HMM (diyagonal), Baum-Welch; karar için yalnızca filtrelenmiş olasılık",
+   "interpretation": "gizli rejim olasılığı",
+   "inputs": [
+    "feature_matrix"
+   ],
+   "params": {
+    "n_states": {
+     "default": 2,
+     "min": 2,
+     "max": 4
+    },
+    "max_iter": {
+     "default": 200,
+     "min": 10,
+     "max": 2000
+    },
+    "random_seed": {
+     "default": 7,
+     "min": 0,
+     "max": 2147483647
+    },
+    "min_samples": {
+     "default": 200,
+     "min": 50,
+     "max": 100000
+    }
+   },
+   "min_sample": 200,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "HIGH",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Rabiner (1989); Hamilton (1989)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt0031_models.py"
+   ],
+   "plan_task": "REG-001"
+  },
+  {
+   "model_id": "SM29",
+   "name": "VAR",
+   "category": [
+    "Correlation & Dependence"
+   ],
+   "function": "statlib.core2.var_fit",
+   "formula": "Y_t = c + Σ A_i Y_(t-i) + e_t; AIC/BIC gecikme; arkadaş matrisi kararlılığı",
+   "interpretation": "çok değişkenli öncü-gecikmeli ilişki (S11 araştırma)",
+   "inputs": [
+    "return_matrix"
+   ],
+   "params": {
+    "max_lag": {
+     "default": 4,
+     "min": 1,
+     "max": 24
+    },
+    "test_frac": {
+     "default": 0.2,
+     "min": 0.0,
+     "max": 0.5
+    }
+   },
+   "min_sample": 100,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [
+    "S11"
+   ],
+   "cost": "HIGH",
+   "schedule": "OFFLINE_ON_DEMAND",
+   "capabilities": [
+    "OBSERVE_ONLY"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Sims (1980)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt0031_models.py"
+   ],
+   "plan_task": "STAT-002"
+  },
+  {
+   "model_id": "SM30",
+   "name": "Granger Causality",
+   "category": [
+    "Correlation & Dependence"
+   ],
+   "function": "statlib.core2.granger",
+   "formula": "F = ((RSS_r−RSS_u)/p)/(RSS_u/(n−k)); BH FDR",
+   "interpretation": "x geçmişi y tahminini iyileştiriyor mu (nedensellik değil)",
+   "inputs": [
+    "y",
+    "x"
+   ],
+   "params": {
+    "max_lag": {
+     "default": 4,
+     "min": 1,
+     "max": 24
+    },
+    "fdr_threshold": {
+     "default": 0.05,
+     "min": 0.001,
+     "max": 0.2
+    }
+   },
+   "min_sample": 60,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [
+    "S11"
+   ],
+   "cost": "MEDIUM",
+   "schedule": "OFFLINE_ON_DEMAND",
+   "capabilities": [
+    "OBSERVE_ONLY"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Granger (1969); Benjamini & Hochberg (1995)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt0031_models.py"
+   ],
+   "plan_task": "STAT-002"
+  },
+  {
+   "model_id": "SM31",
+   "name": "Deflated Sharpe Ratio",
+   "category": [
+    "Model Validation & Research"
+   ],
+   "function": "statlib.core.deflated_sharpe",
+   "formula": "DSR = Φ((SR-SR₀)√(T-1)/√(1-γ₃SR+(γ₄-1)SR²/4))",
+   "interpretation": "çok deneme sonrası Sharpe'ın şans olma ihtimali",
+   "inputs": [
+    "returns"
+   ],
+   "params": {
+    "n_trials": {
+     "default": 10,
+     "min": 1,
+     "max": 100000
+    }
+   },
+   "min_sample": 10,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Bailey & López de Prado (2014)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [
+    {
+     "module": "optimizer/validate.py",
+     "kind": "ARASTIRMA"
+    }
+   ],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "VAL-004"
+  },
+  {
+   "model_id": "SM32",
+   "name": "Probability of Backtest Overfitting",
+   "category": [
+    "Model Validation & Research"
+   ],
+   "function": "statlib.core2.pbo_cscv",
+   "formula": "CSCV: λ = logit(OOS göreli sıra); PBO = P(λ ≤ 0)",
+   "interpretation": "parametre seçiminin aşırı uyum olasılığı (çoklu konfigürasyon gerekir)",
+   "inputs": [
+    "perf_matrix"
+   ],
+   "params": {
+    "n_partitions": {
+     "default": 8,
+     "min": 4,
+     "max": 16
+    },
+    "min_configurations": {
+     "default": 4,
+     "min": 2,
+     "max": 1000
+    }
+   },
+   "min_sample": 40,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "HIGH",
+   "schedule": "OFFLINE_ON_DEMAND",
+   "capabilities": [
+    "OBSERVE_ONLY"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Bailey, Borwein, López de Prado & Zhu (2016)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [
+    {
+     "module": "optimizer/validate.py",
+     "kind": "ARASTIRMA"
+    }
+   ],
+   "tests": [
+    "tests/test_opt0031_models.py",
+    "tests/test_opt0031_registry.py"
+   ],
+   "plan_task": "VAL-004"
+  },
+  {
+   "model_id": "SM33",
+   "name": "CUSUM / Change Point Detection",
+   "category": [
+    "Anomaly & Structural Change"
+   ],
+   "function": "statlib.core.cusum",
+   "formula": "S⁺ = max(0, S⁺ + z - k)",
+   "interpretation": "ortalamada kalıcı kayma alarmı",
+   "inputs": [
+    "close"
+   ],
+   "params": {
+    "k": {
+     "default": 0.5,
+     "min": 0.0,
+     "max": 5.0
+    },
+    "h": {
+     "default": 5.0,
+     "min": 0.5,
+     "max": 50.0
+    }
+   },
+   "min_sample": 35,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [
+    "S21"
+   ],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "Page (1954)",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "RISK-007"
+  },
+  {
+   "model_id": "SM34",
+   "name": "Mahalanobis Distance / Anomaly Detection",
+   "category": [
+    "Anomaly & Structural Change"
+   ],
+   "function": "statlib.core.mahalanobis",
+   "formula": "d = √((x-μ)ᵀS⁺(x-μ))",
+   "interpretation": "çok boyutlu aykırılık",
+   "inputs": [
+    "vector",
+    "history_matrix"
+   ],
+   "params": {},
+   "min_sample": 10,
+   "dependencies": [],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "MEDIUM",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "DATA-007"
+  },
+  {
+   "model_id": "SM35",
+   "name": "Portfolio Risk Contribution",
+   "category": [
+    "Portfolio & Risk"
+   ],
+   "function": "statlib.core.risk_contribution",
+   "formula": "RC_i = w_i(Σw)_i/σ_p",
+   "interpretation": "her pozisyonun portföy riskine katkısı",
+   "inputs": [
+    "weights",
+    "cov"
+   ],
+   "params": {},
+   "min_sample": null,
+   "dependencies": [
+    "SM15"
+   ],
+   "dependents": [],
+   "compatible_strategies": [],
+   "cost": "LOW",
+   "schedule": "PER_BAR_CACHED",
+   "capabilities": [
+    "REQUIRED",
+    "OBSERVE_ONLY",
+    "SHADOW_SCORE",
+    "SCORE_MODIFIER",
+    "ENTRY_FILTER",
+    "EXIT_ASSIST"
+   ],
+   "implementation_status": "MATHEMATICALLY_VALIDATED",
+   "economic_validation": "NOT_EVALUATED",
+   "academic_basis": "",
+   "engine_default": {
+    "enabled": false,
+    "mode": "OFF"
+   },
+   "direct_callers": [
+    {
+     "module": "orchestrator/stat_shadow.py",
+     "kind": "ORKESTRATOR"
+    }
+   ],
+   "tests": [
+    "tests/test_opt003_statlib.py"
+   ],
+   "plan_task": "RISK-002"
+  }
+ ]
+}

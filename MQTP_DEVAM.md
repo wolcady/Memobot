@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki görev: **AUD-002**
+Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki görev: **AUD-003**
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -36,14 +36,17 @@ Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki 
 - INFRA-004 (CI) kuruldu: Linux 1131 test yeşil. Açık: Windows'ta `test_startup_page` soket testi (xfail).
 - AUD-001 tamam (YENİ): `tools/system_map.py` -> `MQTP_SYSTEM_MAP.json` + `MQTP_SYSTEM_MAP.md`. Teknik borç (AUD-005'e):
   `data_agent.minute -> strategy_agent.leadlag`, `memobot.tuner <-> optimizer` modül başı çevrimleri.
+- AUD-002 tamam (TUT): `tools/model_inventory.py` -> `MQTP_MODEL_INVENTORY.json/.md`. S17/S19/optfilters modelleri
+  motoru atlayıp doğrudan çağırıyor (kapılarla kapalı). AUD-005'e: `backtest/proof.py` SM25/SM31 mükerrer kopyası.
 
 ## Bilinenler (AUD için girdi)
 - 35 istatistik modeli (`statlib/registry.py`, SM01–SM35) var; hepsi OBSERVE/SHADOW, canlıya geçiş kilitli.
-  HMM SM18, GARCH SM16, kalibrasyon SM22/SM23, Ledoit-Wolf SM30, risk katkısı SM31, Monte Carlo SM25.
+  Rejim SM18, HMM SM28, GARCH SM27, kalibrasyon SM22/SM23, Ledoit-Wolf SM16, DSR SM31, PBO SM32, risk katkısı SM35,
+  Monte Carlo SM25. Envanter: `MQTP_MODEL_INVENTORY.md`.
 - Kararı kural tabanlı stratejiler (S01–S21) veriyor; S17 koentegrasyon çiftleri, S19 kesitsel momentum.
 - Yok: sermaye dağıtımı, CVaR limiti, Expected Value, meta-labeling, faktör getiri tahmini,
   model terfi/geri alma akışı.
 
 ## Sıradaki
-AUD-002: 35 model envanteri — `statlib/registry.py`'den otomatik JSON (formül, girdi, çıktı, mod, test).
-Harita için önce `MQTP_SYSTEM_MAP.md`'ye bak (kod okumayı azaltır).
+AUD-003: aktif strateji (S01–S21) parametreleri + orkestratör/koordinatör kuralları envanteri; mümkünse
+`strategy_agent/suite/settings.py` ve `optfilters.describe()`'dan otomatik JSON.

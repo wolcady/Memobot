@@ -64,12 +64,14 @@
    "code": "AUD-002",
    "phase": "AUD",
    "title": "35 istatistiksel modelin formül, girdi, çıktı, test ve gölge mod envanteri.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "Tamamlandı",
+   "decision": "TUT",
+   "existing": "statlib/registry.py'de 35 model (SM01–SM35) zengin üst veriyle kayıtlı; statlib/engine.py OFF/OBSERVE/SHADOW, ACTIVE reddedilir, karar modları bağlı değil. Toplu envanter dosyası yoktu.",
+   "result": "Modeller korunur (TUT); envanter aracı eklendi: tools/model_inventory.py -> MQTP_MODEL_INVENTORY.json + .md. 35/35 matematiksel doğrulanmış, 35/35 ekonomik değerlendirilmemiş, 31 bar başı / 4 çevrimdışı, hepsinin testi var. Bulgular: 12 model motoru atlayıp doğrudan çağrılıyor; karar yolunda olanlar S17 (SM02/10/12), S19 (SM24) — multileg kapısıyla kapalı — ve optfilters (SM02/06, varsayılan OFF). 23 modelin çalışma zamanı kullanıcısı yok (GARCH SM27, HMM SM28, kalibrasyon SM22/23 dahil). backtest/proof.py'de SM25/SM31 mükerrer kopyaları -> AUD-005. Her model plan görevine eşlendi (plan_task).",
    "commits": [],
-   "tests": []
+   "tests": [
+    "tests/test_mqtp_aud002_model_inventory.py (3, yerelde geçti)"
+   ]
   },
   {
    "code": "AUD-003",
