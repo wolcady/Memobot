@@ -52,9 +52,12 @@
    "decision": "YENİ",
    "existing": "Sistem haritası yoktu; yalnız CLAUDE_NOTLAR.md'de elle yazılmış kısa mimari listesi vardı (güncel değil: S20/S21, statlib kullanım yerleri, bulut/tuner hattı eksik).",
    "result": "tools/system_map.py (AST, salt okunur) -> MQTP_SYSTEM_MAP.json (17 paket, 191 modül, ~54,4k satır; modül başına iç/dış/geç import, giriş noktaları) + MQTP_SYSTEM_MAP.md (ajan akışı, depolar, faz eşlemesi). Bulgular: data_agent kompozisyon kökü (ajanları geç import ile kurar); modül başı 2 paket çevrimi (data_agent.minute->strategy_agent.leadlag, memobot.tuner<->optimizer) -> AUD-005 teknik borç; statlib iç bağımlılıksız, 16 modülde kullanılıyor; pandas/scipy/sklearn/statsmodels yok. Laptop config/data görülmedi.",
-   "commits": [],
+   "commits": [
+    "74f4ca0"
+   ],
    "tests": [
-    "tests/test_mqtp_aud001_system_map.py (3, yerelde geçti)"
+    "tests/test_mqtp_aud001_system_map.py (3, yerelde geçti)",
+    "CI run 48036658310: Linux + Windows/Py3.15 yeşil"
    ]
   },
   {
