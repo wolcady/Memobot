@@ -1,0 +1,41 @@
+# MQTP-2026 / INFRA-004: her push ve PR'da TÜM testler GitHub'da koşar (yerelde yalnız hedefli test).
+# Linux = zorunlu kapı.  Windows + Python 3.15 = laptopun eşi: paket/uyumluluk sorunlarını erken yakalar
+# (şimdilik bilgi amaçlı; kararlı hale gelince zorunlu yapılacak).
+name: Testler (CI)
+on:
+  push:
+    branches: [main, mqtp]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: python -m pip install -q -r requirements.txt
+      - name: Tüm testler (çıktının yalnız sonu; pipefail ile başarısızsa kırmızı)
+        run: python -m pytest -q -p no:cacheprovider --maxfail=50 -rf 2>&1 | tail -n 80
+        shell: bash
+  windows-py315:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+          allow-prereleases: true
+      - run: python -m pip install -q -r requirements.txt
+      - name: Tüm testler (Windows / 3.15)
+        run: python -m pytest -q -p no:cacheprovider --maxfail=50 -rf

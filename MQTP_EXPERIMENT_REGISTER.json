@@ -1,0 +1,663 @@
+{
+ "project": "MQTP-2026",
+ "experiments": [
+  {
+   "code": "DATA-E01",
+   "phase": "DATA",
+   "method": "Native WebSocket",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "DATA-E02",
+   "phase": "DATA",
+   "method": "CCXT Pro",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "DATA-E03",
+   "phase": "DATA",
+   "method": "CryptoFeed",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "DATA-E04",
+   "phase": "DATA",
+   "method": "Binance SDK",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "VOL-E01",
+   "phase": "VOL",
+   "method": "Mevcut sistem (Control)",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "VOL-E02",
+   "phase": "VOL",
+   "method": "ATR Position Sizing",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "VOL-E03",
+   "phase": "VOL",
+   "method": "EWMA Volatility Targeting",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "VOL-E04",
+   "phase": "VOL",
+   "method": "GARCH(1,1)",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "VOL-E05",
+   "phase": "VOL",
+   "method": "EGARCH",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "VOL-E06",
+   "phase": "VOL",
+   "method": "GJR-GARCH",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "VOL-E07",
+   "phase": "VOL",
+   "method": "Yalnız yüksek volatilitede pozisyon azaltma",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "VOL-E08",
+   "phase": "VOL",
+   "method": "Volatilite ve stop mesafesi hibrit modeli",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "REG-E01",
+   "phase": "REG",
+   "method": "Rejim filtresiz kontrol",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "REG-E02",
+   "phase": "REG",
+   "method": "HMM",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "REG-E03",
+   "phase": "REG",
+   "method": "Gaussian Mixture Model",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "REG-E04",
+   "phase": "REG",
+   "method": "Markov Switching",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "REG-E05",
+   "phase": "REG",
+   "method": "ADX ve volatilite rejimi",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "REG-E06",
+   "phase": "REG",
+   "method": "HMM Soft Filter",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "REG-E07",
+   "phase": "REG",
+   "method": "HMM Hard Filter",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "REG-E08",
+   "phase": "REG",
+   "method": "Rejim olasılığına göre ağırlıklandırma",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PROB-E01",
+   "phase": "PROB",
+   "method": "Ham sinyal skoru",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PROB-E02",
+   "phase": "PROB",
+   "method": "Logistic Calibration",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PROB-E03",
+   "phase": "PROB",
+   "method": "Isotonic Regression",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PROB-E04",
+   "phase": "PROB",
+   "method": "Bayesian Calibration",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PROB-E05",
+   "phase": "PROB",
+   "method": "Rejim bazlı kalibrasyon",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PROB-E06",
+   "phase": "PROB",
+   "method": "Strateji bazlı kalibrasyon",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "RISK-E01",
+   "phase": "RISK",
+   "method": "Ledoit-Wolf",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "RISK-E02",
+   "phase": "RISK",
+   "method": "EWMA",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "RISK-E03",
+   "phase": "RISK",
+   "method": "Dynamic Conditional Correlation",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "RISK-E04",
+   "phase": "RISK",
+   "method": "Historical VaR",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "RISK-E05",
+   "phase": "RISK",
+   "method": "Monte Carlo VaR",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "RISK-E06",
+   "phase": "RISK",
+   "method": "CVaR",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "RISK-E07",
+   "phase": "RISK",
+   "method": "Fractional Kelly",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "RISK-E08",
+   "phase": "RISK",
+   "method": "CUSUM risk kontrolü",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ALPHA-E01",
+   "phase": "ALPHA",
+   "method": "Tekil faktörler",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ALPHA-E02",
+   "phase": "ALPHA",
+   "method": "Equal-Weight Factor Model",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ALPHA-E03",
+   "phase": "ALPHA",
+   "method": "IC Weighted",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ALPHA-E04",
+   "phase": "ALPHA",
+   "method": "Ridge Regression",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ALPHA-E05",
+   "phase": "ALPHA",
+   "method": "ElasticNet",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ALPHA-E06",
+   "phase": "ALPHA",
+   "method": "LightGBM",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ALPHA-E07",
+   "phase": "ALPHA",
+   "method": "Qlib Alpha158/360 uyarlaması",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ALPHA-E08",
+   "phase": "ALPHA",
+   "method": "Rejime göre dinamik faktör ağırlıkları",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "STAT-E01",
+   "phase": "STAT",
+   "method": "Mevcut S17",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "STAT-E02",
+   "phase": "STAT",
+   "method": "Rolling Cointegration",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "STAT-E03",
+   "phase": "STAT",
+   "method": "Kalman Filter Pairs Trading",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "STAT-E04",
+   "phase": "STAT",
+   "method": "Ornstein-Uhlenbeck Mean Reversion",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "STAT-E05",
+   "phase": "STAT",
+   "method": "PCA Residual Arbitrage",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "STAT-E06",
+   "phase": "STAT",
+   "method": "Mevcut S19",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "STAT-E07",
+   "phase": "STAT",
+   "method": "Volatility-Adjusted Momentum",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "STAT-E08",
+   "phase": "STAT",
+   "method": "Beta-Neutral Cross-Sectional Momentum",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "STAT-E09",
+   "phase": "STAT",
+   "method": "Funding / Carry",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "STAT-E10",
+   "phase": "STAT",
+   "method": "Intraday Seasonality",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PORT-E01",
+   "phase": "PORT",
+   "method": "Equal Weight",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PORT-E02",
+   "phase": "PORT",
+   "method": "Inverse Volatility",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PORT-E03",
+   "phase": "PORT",
+   "method": "Minimum Variance",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PORT-E04",
+   "phase": "PORT",
+   "method": "Mean-Variance",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PORT-E05",
+   "phase": "PORT",
+   "method": "Risk Parity",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PORT-E06",
+   "phase": "PORT",
+   "method": "Hierarchical Risk Parity",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PORT-E07",
+   "phase": "PORT",
+   "method": "CVaR Optimization",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PORT-E08",
+   "phase": "PORT",
+   "method": "Black-Litterman",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PORT-E09",
+   "phase": "PORT",
+   "method": "Nested Cluster Optimization",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "PORT-E10",
+   "phase": "PORT",
+   "method": "Dinamik strateji sermaye dağıtımı",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ML-E01",
+   "phase": "ML",
+   "method": "Logistic Regression",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ML-E02",
+   "phase": "ML",
+   "method": "Random Forest",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ML-E03",
+   "phase": "ML",
+   "method": "XGBoost",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ML-E04",
+   "phase": "ML",
+   "method": "LightGBM",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ML-E05",
+   "phase": "ML",
+   "method": "CatBoost",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ML-E06",
+   "phase": "ML",
+   "method": "Model Ensemble",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ML-E07",
+   "phase": "ML",
+   "method": "Strategy-Specific Meta-Labeling",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ML-E08",
+   "phase": "ML",
+   "method": "Rejim bazlı Meta-Labeling",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "NEWS-E01",
+   "phase": "NEWS",
+   "method": "Haber analizi olmayan kontrol",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "NEWS-E02",
+   "phase": "NEWS",
+   "method": "FinBERT Sentiment",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "NEWS-E03",
+   "phase": "NEWS",
+   "method": "VADER referansı",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "NEWS-E04",
+   "phase": "NEWS",
+   "method": "Önem ve yenilik ağırlıklı model",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "NEWS-E05",
+   "phase": "NEWS",
+   "method": "Olay türü ve rejime göre haber etkisi",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "NEWS-E06",
+   "phase": "NEWS",
+   "method": "Haber risk vetosu",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "EXEC-E01",
+   "phase": "EXEC",
+   "method": "Mevcut yürütme",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "EXEC-E02",
+   "phase": "EXEC",
+   "method": "Spread filtreli giriş",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "EXEC-E03",
+   "phase": "EXEC",
+   "method": "Limit / Post-Only",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "EXEC-E04",
+   "phase": "EXEC",
+   "method": "Dinamik slippage filtresi",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "EXEC-E05",
+   "phase": "EXEC",
+   "method": "TWAP/VWAP (yeterli emir büyüklüğünde)",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "EXEC-E06",
+   "phase": "EXEC",
+   "method": "Mevcut trailing",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "EXEC-E07",
+   "phase": "EXEC",
+   "method": "Adaptif volatilite trailing",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "EXEC-E08",
+   "phase": "EXEC",
+   "method": "Market Structure Trailing",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "EXEC-E09",
+   "phase": "EXEC",
+   "method": "MFE/MAE stop ve TP",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ORCH-E01",
+   "phase": "ORCH",
+   "method": "Mevcut kural tabanlı orkestratör",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ORCH-E02",
+   "phase": "ORCH",
+   "method": "Eşit ağırlıklı Ensemble",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ORCH-E03",
+   "phase": "ORCH",
+   "method": "Tarihsel performans ağırlığı",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ORCH-E04",
+   "phase": "ORCH",
+   "method": "Rejim bazlı ağırlık",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ORCH-E05",
+   "phase": "ORCH",
+   "method": "Korelasyondan arındırılmış Ensemble",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ORCH-E06",
+   "phase": "ORCH",
+   "method": "EV tabanlı karar",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ORCH-E07",
+   "phase": "ORCH",
+   "method": "Meta-Labeling destekli karar",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ORCH-E08",
+   "phase": "ORCH",
+   "method": "Bayesian Model Averaging",
+   "status": "Planlandı",
+   "result": null
+  },
+  {
+   "code": "ORCH-E09",
+   "phase": "ORCH",
+   "method": "Sınırlı gölge Contextual Bandit",
+   "status": "Planlandı",
+   "result": null
+  }
+ ]
+}

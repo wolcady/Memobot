@@ -1,0 +1,714 @@
+{
+ "project": "MQTP-2026",
+ "scale": "İşlevsel katkı %20; matematiksel doğruluk %20; güvenilirlik/test %15; CPU/RAM %15; mimari uyum %10; bakım %10; lisans/güvenlik %10",
+ "recommendation_meaning": {
+  "AL": "kullan / bağla",
+  "DEĞERLENDİR": "görevi gelince benchmark ile karar",
+  "ALMA": "önerilmez (not alanı)"
+ },
+ "repos": {
+  "REPO-001": {
+   "name": "CCXT Pro",
+   "github": "ccxt/ccxt",
+   "phases": [
+    "DATA"
+   ],
+   "priority": "P0",
+   "recommendation": "ALMA",
+   "note": "mevcut native WebSocket yeterli",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-002": {
+   "name": "Binance Public Data",
+   "github": "binance/binance-public-data",
+   "phases": [
+    "DATA"
+   ],
+   "priority": "P0",
+   "recommendation": "AL",
+   "note": "zaten kullanılıyor (bulut optimizasyonu)",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-003": {
+   "name": "CryptoFeed",
+   "github": "bmoscon/cryptofeed",
+   "phases": [
+    "DATA"
+   ],
+   "priority": "P0",
+   "recommendation": "ALMA",
+   "note": "mevcut native WebSocket yeterli",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-004": {
+   "name": "Binance SDK",
+   "github": "binance/binance-connector-python",
+   "phases": [
+    "DATA"
+   ],
+   "priority": "P0",
+   "recommendation": "ALMA",
+   "note": "mevcut imzalı istemci yeterli",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-005": {
+   "name": "NautilusTrader",
+   "github": "nautechsystems/nautilus_trader",
+   "phases": [
+    "DATA",
+    "EXEC"
+   ],
+   "priority": "P0",
+   "recommendation": "ALMA",
+   "note": "tüm mimariyi değiştirir",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-006": {
+   "name": "Polars",
+   "github": "pola-rs/polars",
+   "phases": [
+    "DATA",
+    "INFRA"
+   ],
+   "priority": "P0",
+   "recommendation": "DEĞERLENDİR",
+   "note": "Polars veya DuckDB'den yalnız biri",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-007": {
+   "name": "DuckDB",
+   "github": "duckdb/duckdb",
+   "phases": [
+    "DATA"
+   ],
+   "priority": "P0",
+   "recommendation": "DEĞERLENDİR",
+   "note": "Polars veya DuckDB'den yalnız biri",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-008": {
+   "name": "Apache Arrow",
+   "github": "apache/arrow",
+   "phases": [
+    "DATA"
+   ],
+   "priority": "P0",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-009": {
+   "name": "orjson",
+   "github": "ijl/orjson",
+   "phases": [
+    "DATA"
+   ],
+   "priority": "P0",
+   "recommendation": "DEĞERLENDİR",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-010": {
+   "name": "Qlib",
+   "github": "microsoft/qlib",
+   "phases": [
+    "RES",
+    "ALPHA"
+   ],
+   "priority": "P1",
+   "recommendation": "ALMA",
+   "note": "ağır, hisse/günlük veri odaklı",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-011": {
+   "name": "VectorBT",
+   "github": "polakowo/vectorbt",
+   "phases": [
+    "RES",
+    "VAL"
+   ],
+   "priority": "P1",
+   "recommendation": "DEĞERLENDİR",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-012": {
+   "name": "MLflow",
+   "github": "mlflow/mlflow",
+   "phases": [
+    "RES"
+   ],
+   "priority": "P1",
+   "recommendation": "ALMA",
+   "note": "kendi JSON kayıtlarımız yeterli",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-013": {
+   "name": "Optuna",
+   "github": "optuna/optuna",
+   "phases": [
+    "VAL",
+    "AUTO"
+   ],
+   "priority": "P1",
+   "recommendation": "AL",
+   "note": "zaten kullanılıyor",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-014": {
+   "name": "Purged Cross Validation",
+   "github": "eslazarev/purged-cross-validation",
+   "phases": [
+    "VAL"
+   ],
+   "priority": "P1",
+   "recommendation": "DEĞERLENDİR",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-015": {
+   "name": "Quantowl",
+   "github": "landtml/quantowl",
+   "phases": [
+    "VAL",
+    "ML"
+   ],
+   "priority": "P1",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-016": {
+   "name": "CPZ-Quant",
+   "github": "CPZ-Lab/cpz-quant",
+   "phases": [
+    "VAL"
+   ],
+   "priority": "P1",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-017": {
+   "name": "Holdout",
+   "github": "DaniyalMlk/holdout",
+   "phases": [
+    "VAL"
+   ],
+   "priority": "P1",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-018": {
+   "name": "ARCH",
+   "github": "bashtage/arch",
+   "phases": [
+    "VOL"
+   ],
+   "priority": "P1",
+   "recommendation": "AL",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-019": {
+   "name": "Statsmodels",
+   "github": "statsmodels/statsmodels",
+   "phases": [
+    "VOL",
+    "STAT"
+   ],
+   "priority": "P1",
+   "recommendation": "AL",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-020": {
+   "name": "HMMlearn",
+   "github": "hmmlearn/hmmlearn",
+   "phases": [
+    "REG"
+   ],
+   "priority": "P1",
+   "recommendation": "AL",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-021": {
+   "name": "Scikit-learn",
+   "github": "scikit-learn/scikit-learn",
+   "phases": [
+    "REG",
+    "PROB",
+    "ML"
+   ],
+   "priority": "P1",
+   "recommendation": "AL",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-022": {
+   "name": "SciPy",
+   "github": "scipy/scipy",
+   "phases": [
+    "VAL"
+   ],
+   "priority": "P1",
+   "recommendation": "AL",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-023": {
+   "name": "PyMC",
+   "github": "pymc-devs/pymc",
+   "phases": [
+    "PROB"
+   ],
+   "priority": "P2",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-024": {
+   "name": "MAPIE",
+   "github": "scikit-learn-contrib/MAPIE",
+   "phases": [
+    "PROB"
+   ],
+   "priority": "P2",
+   "recommendation": "DEĞERLENDİR",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-025": {
+   "name": "Skfolio",
+   "github": "skfolio/skfolio",
+   "phases": [
+    "PORT",
+    "RISK"
+   ],
+   "priority": "P2",
+   "recommendation": "AL",
+   "note": "Riskfolio/PyPortfolioOpt/CVXPY yerine tek kütüphane",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-026": {
+   "name": "Riskfolio-Lib",
+   "github": "dcajasn/Riskfolio-Lib",
+   "phases": [
+    "PORT",
+    "RISK"
+   ],
+   "priority": "P2",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-027": {
+   "name": "PyPortfolioOpt",
+   "github": "robertmartin8/PyPortfolioOpt",
+   "phases": [
+    "PORT"
+   ],
+   "priority": "P2",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-028": {
+   "name": "CVXPY",
+   "github": "cvxpy/cvxpy",
+   "phases": [
+    "PORT"
+   ],
+   "priority": "P2",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-029": {
+   "name": "Ruptures",
+   "github": "deepcharles/ruptures",
+   "phases": [
+    "RISK"
+   ],
+   "priority": "P2",
+   "recommendation": "DEĞERLENDİR",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-030": {
+   "name": "River",
+   "github": "online-ml/river",
+   "phases": [
+    "RISK",
+    "ML"
+   ],
+   "priority": "P2",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-031": {
+   "name": "Alphalens",
+   "github": "stefan-jansen/alphalens-reloaded",
+   "phases": [
+    "ALPHA"
+   ],
+   "priority": "P2",
+   "recommendation": "DEĞERLENDİR",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-032": {
+   "name": "LightGBM",
+   "github": "microsoft/LightGBM",
+   "phases": [
+    "ALPHA",
+    "ML"
+   ],
+   "priority": "P2",
+   "recommendation": "AL",
+   "note": "XGBoost/CatBoost yerine tek GBM",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-033": {
+   "name": "TSFresh",
+   "github": "tsfresh/tsfresh",
+   "phases": [
+    "ALPHA"
+   ],
+   "priority": "P2",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-034": {
+   "name": "FilterPy",
+   "github": "rlabbe/filterpy",
+   "phases": [
+    "STAT"
+   ],
+   "priority": "P2",
+   "recommendation": "DEĞERLENDİR",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-035": {
+   "name": "XGBoost",
+   "github": "dmlc/xgboost",
+   "phases": [
+    "ML"
+   ],
+   "priority": "P2",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-036": {
+   "name": "CatBoost",
+   "github": "catboost/catboost",
+   "phases": [
+    "ML"
+   ],
+   "priority": "P2",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-037": {
+   "name": "SHAP",
+   "github": "shap/shap",
+   "phases": [
+    "ML"
+   ],
+   "priority": "P2",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-038": {
+   "name": "Freqtrade / FreqAI",
+   "github": "freqtrade/freqtrade",
+   "phases": [
+    "ML",
+    "RES"
+   ],
+   "priority": "P2",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-039": {
+   "name": "FinBERT",
+   "github": "ProsusAI/finBERT",
+   "phases": [
+    "NEWS"
+   ],
+   "priority": "P2",
+   "recommendation": "AL",
+   "note": "zaten kuruldu (gölge mod)",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-040": {
+   "name": "Transformers",
+   "github": "huggingface/transformers",
+   "phases": [
+    "NEWS"
+   ],
+   "priority": "P2",
+   "recommendation": "AL",
+   "note": "zaten kuruldu (FinBERT)",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-041": {
+   "name": "VADER",
+   "github": "cjhutto/vaderSentiment",
+   "phases": [
+    "NEWS"
+   ],
+   "priority": "P2",
+   "recommendation": "DEĞERLENDİR",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-042": {
+   "name": "Sentence Transformers",
+   "github": "UKPLab/sentence-transformers",
+   "phases": [
+    "NEWS"
+   ],
+   "priority": "P2",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-043": {
+   "name": "Feedparser",
+   "github": "kurtmckee/feedparser",
+   "phases": [
+    "NEWS"
+   ],
+   "priority": "P2",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-044": {
+   "name": "Hummingbot",
+   "github": "hummingbot/hummingbot",
+   "phases": [
+    "EXEC"
+   ],
+   "priority": "P3",
+   "recommendation": "ALMA",
+   "note": "ayrı bot çatısı",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-045": {
+   "name": "Vowpal Wabbit",
+   "github": "VowpalWabbit/vowpal_wabbit",
+   "phases": [
+    "ORCH"
+   ],
+   "priority": "P3",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-046": {
+   "name": "RD-Agent",
+   "github": "microsoft/RD-Agent",
+   "phases": [
+    "AUTO"
+   ],
+   "priority": "P3",
+   "recommendation": "ALMA",
+   "note": "LLM API maliyeti; otonom aktivasyon zaten yasak",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-047": {
+   "name": "DEAP",
+   "github": "DEAP/deap",
+   "phases": [
+    "AUTO"
+   ],
+   "priority": "P3",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-048": {
+   "name": "PySR",
+   "github": "MilesCranmer/PySR",
+   "phases": [
+    "AUTO"
+   ],
+   "priority": "P3",
+   "recommendation": "ALMA",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-049": {
+   "name": "Numba",
+   "github": "numba/numba",
+   "phases": [
+    "INFRA"
+   ],
+   "priority": "P1",
+   "recommendation": "DEĞERLENDİR",
+   "note": "yalnız ölçümle bulunan sıcak döngü varsa",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-050": {
+   "name": "NumPy",
+   "github": "numpy/numpy",
+   "phases": [
+    "INFRA"
+   ],
+   "priority": "P1",
+   "recommendation": "AL",
+   "note": null,
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-051": {
+   "name": "Pytest",
+   "github": "pytest-dev/pytest",
+   "phases": [
+    "INFRA"
+   ],
+   "priority": "P1",
+   "recommendation": "AL",
+   "note": "zaten kullanılıyor",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-052": {
+   "name": "Prometheus",
+   "github": "prometheus/prometheus",
+   "phases": [
+    "INFRA"
+   ],
+   "priority": "P2",
+   "recommendation": "ALMA",
+   "note": "tek laptop için ağır",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  },
+  "REPO-053": {
+   "name": "Grafana",
+   "github": "grafana/grafana",
+   "phases": [
+    "INFRA"
+   ],
+   "priority": "P2",
+   "recommendation": "ALMA",
+   "note": "tek laptop için ağır",
+   "decision": null,
+   "license": null,
+   "benchmark": null
+  }
+ }
+}
