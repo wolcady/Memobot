@@ -443,8 +443,11 @@ class DemoMixin:
         from .agent import _fmt
         from .liquidity import dq
         zero = Decimal(0)
-        ent = sum((dq(_fmt(self.fills[i]["qty"])) for i in pos["entry_fill_ids"] if i in self.fills), zero)
-        ext = sum((dq(_fmt(self.fills[i]["qty"])) for i in pos["exit_fill_ids"] if i in self.fills), zero)
+        eids, xids = pos.get("entry_fill_ids") or [], pos.get("exit_fill_ids") or []
+        if not eids:                         # dolum kaydı tutulmayan (eski/dış) pozisyon: tamamlanacak defter yok
+            return []
+        ent = sum((dq(_fmt(self.fills[i]["qty"])) for i in eids if i in self.fills), zero)
+        ext = sum((dq(_fmt(self.fills[i]["qty"])) for i in xids if i in self.fills), zero)
         gap = float((ent - ext) - dq(_fmt(pos["qty"])))
         if gap <= 1e-12:
             return []
