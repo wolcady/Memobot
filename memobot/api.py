@@ -690,6 +690,10 @@ def _local_request(ctx):
     return host_ok and peer_ok and hh in LOOPBACK and origin_ok
 
 
+REMOTE_BINANCE_READONLY = ("/api/binance/test", "/api/binance/testnet/orphans/scan", "/api/binance/sync/start",
+                           "/api/binance/sync/stop")
+
+
 async def binance(ctx, method, path, body):
     import asyncio
     from binance_link.signed import LinkError
@@ -700,10 +704,20 @@ async def binance(ctx, method, path, body):
         return 200, sv.status()
     if method != "POST":
         return None
-    if not _local_request(ctx):
-        return 403, {"error": "Binance bağlantı işlemleri yalnızca bu bilgisayardan (127.0.0.1) yapılabilir; "
-                              "sunucu ağdan erişilebilir adrese bağlıysa kapalıdır."}
     b = body if isinstance(body, dict) else {}
+    if not _local_request(ctx):
+        # Uzaktan (izinli Tailscale hesabı) yalnız SALT-OKUMA işlemler: bağlantı testi (kayıtlı anahtarla; gövdeden
+        # anahtar ASLA alınmaz), yetim emir taraması, hesap akışı başlat/durdur.  Anahtar kaydet/sil, ortam değiştir,
+        # emir/kapatma/hizalama/LIVE açma yalnız bu bilgisayardan.
+        if path not in REMOTE_BINANCE_READONLY:
+            return 403, {"error": "Bu Binance işlemi (anahtar, ortam, emir, kapatma, hizalama) yalnızca bu bilgisayardan "
+                                  "(127.0.0.1) yapılabilir. Uzaktan yalnız bağlantı testi, yetim tarama ve hesap akışı "
+                                  "başlat/durdur açıktır."}
+        deny = _local_or_tailnet(ctx, "Binance bağlantı testi")
+        if deny:
+            return deny
+        b = {"env": b.get("env")} if path == "/api/binance/test" else \
+            {k: v for k, v in b.items() if k not in ("api_key", "api_secret", "key", "secret")}
     try:
         if path == "/api/binance/environment":
             return sv.set_environment(b.get("env"))

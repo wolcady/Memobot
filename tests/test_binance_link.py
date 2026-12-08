@@ -307,3 +307,35 @@ def test_api_credential_endpoints_are_local_only_and_never_echo_the_secret(tmp_p
     assert code == 500 and _no_secret(out)
     code, st = run(A.handle(A.Ctx(Srv()), "GET", "/api/binance/status", {}, None, 1))
     assert code == 200 and _no_secret(st) and st["environment"] == "TESTNET"
+
+
+def test_remote_tailscale_user_can_only_run_readonly_test_with_stored_key(tmp_path):
+    from types import SimpleNamespace
+    from memobot import api as A
+    sv, _ = _svc(tmp_path)
+    seen = []
+    sv.run_test = lambda b: (seen.append(dict(b)), (200, {"ok": True}))[1]
+    cfg = load_config(None)
+    cfg = SimpleNamespace(**{**vars(cfg), "remote_control": SimpleNamespace(tailscale_logins=["memo@gmail.com"])}) \
+        if not hasattr(cfg, "remote_control") else cfg
+    if hasattr(cfg.remote_control, "tailscale_logins"):
+        try:
+            cfg.remote_control.tailscale_logins = ["memo@gmail.com"]
+        except Exception:                                    # noqa: BLE001 - dondurulmuş dataclass
+            cfg = SimpleNamespace(**{k: getattr(cfg, k) for k in dir(cfg) if not k.startswith("_")},
+                                  remote_control=SimpleNamespace(tailscale_logins=["memo@gmail.com"]))
+
+    class Srv:
+        link = sv
+    Srv.cfg = cfg
+    ts = {"host": "lap.tail1.ts.net", "origin": "https://lap.tail1.ts.net", "tailscale-user-login": "memo@gmail.com"}
+
+    def call(path, body, login="memo@gmail.com"):
+        ctx = A.Ctx(Srv())
+        ctx.req = {"peer": "127.0.0.1", "headers": {**ts, "tailscale-user-login": login}}
+        return run(A.handle(ctx, "POST", path, {}, body, 1))
+    code, _ = call("/api/binance/test", {"env": "TESTNET", "api_key": KEY, "api_secret": SECRET})
+    assert code == 200 and seen == [{"env": "TESTNET"}]                       # gövdedeki anahtar atıldı
+    assert call("/api/binance/save", {"env": "TESTNET", "api_key": KEY, "api_secret": SECRET})[0] == 403
+    assert call("/api/binance/environment", {"env": "LIVE"})[0] == 403
+    assert call("/api/binance/test", {"env": "TESTNET"}, login="baska@gmail.com")[0] == 403
