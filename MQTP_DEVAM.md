@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Sıradaki: **DATA-001**
+Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Şu an: **DATA-001 (laptop raporu bekleniyor)**
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -57,6 +57,7 @@ Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51
   model terfi/geri alma akışı.
 
 ## Sıradaki
-DATA-001: REST/WS ve BTC/ETH hataları. Girdi: `MQTP_AUD005_REFERANS.md` (T8 uçtan uca gecikme, T13 risk reddi),
-`MQTP_AUD004_OLCUM.md` (gecikme referansı). Laptop ölçümünü tekrar almak için `tools/aud004_probe.py`.
-Yeni sohbette başlanabilir.
+DATA-001 (GELİŞTİR, devam): ölçüm eklendi — `e2e.bar_close_to_decision` (/api/metrics `latency`), `actions.overdue_wait`,
+risk reddinde `missing_price_age_ms`; araç `tools/data001_report.py`. Bekleyen: kullanıcı laptopta raporu çalıştırıp JSON
+gönderecek (bot `main`'de olmadığı için latency alanı ilk raporda boş olabilir; incidents/risk kısmı yine dolu gelir).
+Sonra: BTC/ETH olay kararı + kabul (P95 < 1 sn) -> DATA-002.

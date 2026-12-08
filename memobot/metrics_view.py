@@ -125,6 +125,12 @@ def system_metrics(ctx, t) -> dict:
         "chart": {k: v for k, v in m["timings"].items() if k.startswith("chart.")},
         "db_lock_wait": {k[len("db.lock_wait."):]: v for k, v in m["timings"].items() if k.startswith("db.lock_wait.")},
         "load": _load(runner),
+        # DATA-001 (T8): uçtan uca mum kapanışı -> karar (kabul ölçütü P95 < 1 sn) ve onarım kuyruğu
+        "latency": {"bar_close_to_decision": m["timings"].get("e2e.bar_close_to_decision"),
+                    "bar_close_to_packet": m["timings"].get("e2e.bar_close_to_packet"),
+                    "decisions_over_1s": m["counters"].get("e2e.bar_close_to_decision_over_1s", 0),
+                    "actions_queue_wait": m["timings"].get("actions.queue_wait"),
+                    "actions_overdue_wait": m["timings"].get("actions.overdue_wait")},
     }
 
 

@@ -777,6 +777,8 @@ class LiveRunner:
                     continue
                 self.inflight.add(key)
                 METRICS.timing("actions.queue_wait", max(0, t - a.get("_queued_ms", t)))
+                # DATA-001: planlı erteleme (not_before, doğrulama yayması) hariç, vadeden sonraki gerçek bekleme
+                METRICS.timing("actions.overdue_wait", max(0, t - max(a.get("_queued_ms", t), nb or 0)))
                 self.tasks.append(asyncio.create_task(self._run_action(a, key)))
             self.tasks = [x for x in self.tasks if not x.done()]
             METRICS.gauge("actions.deferred", len(self.deferred))

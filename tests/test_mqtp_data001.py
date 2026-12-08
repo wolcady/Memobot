@@ -1,0 +1,66 @@
+"""MQTP DATA-001: uçtan uca mum kapanışı -> karar ölçüsü, onarım kuyruğu vadesi, eksik fiyat yaşı tanısı,
+salt okunur rapor aracı.  Hepsi gözlem; karar / risk kuralı değişmez."""
+import json
+import sqlite3
+from types import SimpleNamespace
+
+from data_agent.metrics import METRICS
+from risk_agent.manager import RiskManager
+from tools import data001_report as R
+
+from .test_orchestrator import bar, runs, stack
+
+
+def test_e2e_bar_close_to_decision_measured_only_in_live_modes():
+    S = stack()
+    bar(S)
+    assert "e2e_close_to_decision_ms" not in runs(S)[0]              # test/replay: duvar saati anlamsız
+    before = METRICS.view("e2e.")["timings"].get("e2e.bar_close_to_decision", {}).get("count", 0)
+    S2 = stack()
+    S2.o.mode = "PAPER_REALTIME"
+    bar(S2)
+    r = runs(S2)[0]
+    assert isinstance(r["e2e_close_to_decision_ms"], int)
+    assert METRICS.view("e2e.")["timings"]["e2e.bar_close_to_decision"]["count"] == before + 1
+    assert r["outcome"] == runs(S)[0]["outcome"]                     # karar aynı
+
+
+def test_missing_price_age_diagnostic():
+    data = SimpleNamespace(syms={"AUSDT": SimpleNamespace(mark={"recv_ms": 1_000, "mark": 1.0}, last_trade=None),
+                                 "BUSDT": SimpleNamespace(mark=None, last_trade=None)})
+    fake = SimpleNamespace(data=data, r=SimpleNamespace(valuation_price="MARK_PRICE"))
+    ages = RiskManager._price_ages(fake, ["AUSDT", "BUSDT", "CUSDT"], 9_000)
+    assert ages == {"AUSDT": 8_000, "BUSDT": None, "CUSDT": None}
+
+
+def test_data001_report_readonly(tmp_path):
+    now = 10 * R.DAY_MS
+    db = sqlite3.connect(tmp_path / "reports.db")
+    db.execute("CREATE TABLE incidents(symbol TEXT, start_ms INTEGER, end_ms INTEGER, status TEXT, updated_ms INTEGER,"
+               " process_started_ms INTEGER, body TEXT)")
+    db.execute("CREATE TABLE rate_events(at_ms INTEGER, client TEXT, path TEXT, status INTEGER, body TEXT)")
+    for sym, st, dur in (("BTCUSDT", now - 1000, 5000), ("BTCUSDT", now - 900, 1000), ("XUSDT", now - 500, 10)):
+        body = {"symbol": sym, "start_ms": st, "duration_ms": dur, "status": "RECOVERED", "worst_state": "STALE",
+                "reasons": ["WS_STALE"], "first_reasons": ["WS_STALE"], "source": "ws", "rest_retries": 1,
+                "ws_reconnects": 2}
+        db.execute("INSERT INTO incidents VALUES(?,?,?,?,?,?,?)", (sym, st, st + dur, "RECOVERED", st, 0, json.dumps(body)))
+    db.execute("INSERT INTO rate_events VALUES(?,?,?,?,?)", (now - 10, "c", "/fapi/v1/klines", 429, "{}"))
+    db.commit()
+    db.close()
+    rk = sqlite3.connect(tmp_path / "risk.db")
+    rk.execute("CREATE TABLE records(kind TEXT, at_ms INTEGER, body TEXT)")
+    rk.execute("INSERT INTO records VALUES('decision', ?, ?)", (now - 5, json.dumps(
+        {"reason_codes": ["ACCOUNT_STATE_UNKNOWN"],
+         "equity_components": {"missing_price_age_ms": {"WLFIUSDT": 7000, "HYPEUSDT": None}}})))
+    rk.commit()
+    rk.close()
+    inc = R.incidents_report(tmp_path / "reports.db", 7, now)
+    assert inc["core"]["BTCUSDT"]["count"] == 2 and inc["core"]["BTCUSDT"]["max_s"] == 5.0
+    assert inc["core"]["ETHUSDT"] == {"count": 0} and inc["others_total"] == 1
+    assert inc["rate_events"] == {"/fapi/v1/klines 429": 1}
+    rs = R.risk_ages(tmp_path / "risk.db", 7, now)
+    assert rs == {"account_state_unknown": 1, "never_priced": {"HYPEUSDT": 1},
+                  "age_ms": {"WLFIUSDT": {"n": 1, "max": 7000, "min": 7000}}}
+    out = tmp_path / "o.json"
+    assert R.main(["--data", str(tmp_path), "--no-api", "--out", str(out)]) == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["metrics"] == {"skipped": True}

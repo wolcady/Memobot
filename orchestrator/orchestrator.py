@@ -832,6 +832,15 @@ class Orchestrator:
         def finish(outcome, reasons):
             run["outcome"], run["outcome_reasons"] = outcome, sorted(set(reasons))
             run["finished_at_ms"] = self.now if self.now >= now else now
+            if self.mode in ("PAPER_REALTIME", "BINANCE_DEMO"):
+                # DATA-001 (T8): uçtan uca mum kapanışı -> karar (duvar saati); yalnız gözlem, karar etkilemez
+                e2e = int(time.time() * 1000) - (bo + IV)
+                run["e2e_close_to_decision_ms"] = e2e
+                METRICS.timing("e2e.bar_close_to_decision", max(0, e2e))
+                if e2e > 1000:
+                    METRICS.inc("e2e.bar_close_to_decision_over_1s")
+                if p.get("available_at_ms") is not None:
+                    METRICS.timing("e2e.bar_close_to_packet", max(0, p["available_at_ms"] - (bo + IV)))
             self.done.add(rid)
             S["last_run"] = {k: run[k] for k in ("run_id", "candle_id", "bar_open_ms", "outcome", "outcome_reasons",
                                                  "counts", "decision_cutoff_at_ms")} | \

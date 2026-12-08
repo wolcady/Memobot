@@ -130,12 +130,15 @@
    "code": "DATA-001",
    "phase": "DATA",
    "title": "REST/WebSocket altyapısı ve BTC/ETH hatalarının incelenmesi.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "Devam ediyor",
+   "decision": "GELİŞTİR",
+   "existing": "REST/WS altyapısı olgun (TUT): kendi WS istemcisi (ping/pong, parça, boyut sınırı), REST ağırlık kapısı (X-MBX-USED-WEIGHT, 429/418 + Retry-After, grup pencereleri), sembol başına REST hata bayrağı (28.11 kök neden düzeltmesi), sembol başına veri olayı kaydı (reports.db incidents), onarım eylemi birleştirme. Eksik: uçtan uca mum kapanışı->karar ölçüsü (T8), eylem kuyruğu beklemesi planlı ertelemeyle karışık, ACCOUNT_STATE_UNKNOWN reddinde eksik fiyatın yaşı yok (T13 neden ayrılamıyor), BTC/ETH olaylarının sahadan özeti yok.",
+   "result": "Eklendi (yalnız gözlem, karar/risk kuralı değişmedi): e2e.bar_close_to_decision + _to_packet + >1 sn sayacı (yalnız PAPER_REALTIME/BINANCE_DEMO; run kaydında e2e_close_to_decision_ms), /api/metrics 'latency' bloğu; actions.overdue_wait (not_before hariç gerçek bekleme); risk equity_components.missing_price_age_ms. Araç: tools/data001_report.py (salt okunur: BTC/ETH ve diğer sembol veri olayları, 429/418/5xx, red fiyat yaşı, canlı latency). AÇIK: laptop raporu -> kabul (P95<1 sn) ve BTC/ETH kararı; T13 kural değişikliği RISK-005'te (kanıtla). Yeniden bağlanma/backoff ayrıntısı DATA-008, abonelik havuzu DATA-003.",
    "commits": [],
-   "tests": []
+   "tests": [
+    "tests/test_mqtp_data001.py (3, yerelde geçti)",
+    "hedefli: test_orchestrator, test_risk, test_perf_stage, test_scaling yeşil"
+   ]
   },
   {
    "code": "DATA-002",

@@ -192,6 +192,17 @@ class RiskManager:
             return None
         return float(lt["price"])
 
+    def _price_ages(self, syms, t) -> dict:
+        """DATA-001 (T13) tanı: eksik değerleme fiyatının yaşı (ms; None = hiç gelmedi / sembol yok). Kural değişmez."""
+        out = {}
+        for sym in syms:
+            st = self.data.syms.get(sym) if self.data is not None else None
+            src = None
+            if st is not None:
+                src = st.mark if self.r.valuation_price == "MARK_PRICE" else st.last_trade
+            out[sym] = None if not src else t - src["recv_ms"]
+        return out
+
     def tradable(self, sym) -> bool:
         """Core symbols, or a coin the Data Agent is actually scanning (real public data)."""
         if sym in SYMBOLS:
@@ -243,7 +254,7 @@ class RiskManager:
         comp = {"capital": self.capital, "net_flows": self.flows, "realized_net": self.realized, "unrealized": upnl,
                 "fees_paid": self.fees, "funding_net": self.funding, "valuation_price": self.r.valuation_price}
         if missing:
-            return None, {**comp, "missing_prices": missing}
+            return None, {**comp, "missing_prices": missing, "missing_price_age_ms": self._price_ages(missing, t)}
         return self.capital + self.flows + self.realized + upnl, comp
 
     # --------------------------------------------------------------- update
