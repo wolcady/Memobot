@@ -23,8 +23,8 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: python -m pip install -q -r requirements.txt
-      - name: Tüm testler (çıktının yalnız sonu; pipefail ile başarısızsa kırmızı)
-        run: python -m pytest -q -p no:cacheprovider --maxfail=50 -rf 2>&1 | tail -n 80
+      - name: Tüm testler (dosya başına ilerleme; takılan test 5 dk sonra yığın dökümü verir)
+        run: python -X faulthandler -m pytest -p no:cacheprovider -o faulthandler_timeout=300 --maxfail=50 -rf
         shell: bash
   windows-py315:
     runs-on: windows-latest

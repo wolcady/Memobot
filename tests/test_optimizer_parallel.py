@@ -4,7 +4,9 @@ bir sahte optuna (fcntl kilitli) enjekte edilir.  Gerçek Optuna API'si: Journal
 create_study / load_study, TPESampler(constant_liar=True)."""
 from __future__ import annotations
 
-import fcntl
+import pytest
+
+fcntl = pytest.importorskip("fcntl")       # Windows: paralel çalışma zaten fork yok -> run_study (tek süreç)
 import multiprocessing as mp
 import os
 import pickle
