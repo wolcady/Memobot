@@ -80,11 +80,12 @@ anahtar/token/e-posta alanlarını siler, süreçlerin komut satırını almaz. 
 
 **Canlı ayarlar (laptoptan):** etkin stratejiler S01–S16, S18, S20, S21 (19); **S17 ve S19 kapalı**. Taranan 19 coin.
 
-## AUD-004 sonucu: darboğaz RAM, sonra ana çekirdek
+## AUD-004 sonucu (laptop): darboğaz RAM, sonra ana çekirdek
 1. **RAM (en kritik):** 8 GB'nin %90'ı dolu; ana süreç 2 GB, bilinmeyen 2 python süreci 1,3 GB. Bellek sayfa dosyasına
    taşıyor → tam GC 610 ms'ye çıkmış, döngü gecikmesi ve veri gecikmesi (p95 0,7 sn) bundan besleniyor.
-   **Sonuç:** GARCH/HMM/ML/Optuna yerelde çalışmaz → MQTP'de ağır hesap **bulutta (GitHub Actions)**, yerelde yalnız hafif
-   çıkarım. RAM azaltma `INFRA-002/INFRA-005`'te birinci iş.
+   **Sonuç (yalnız laptop için):** GARCH/HMM/ML/Optuna laptopta çalışmaz. **Güncelleme 08.12:** bot hedef masaüstü PC'ye
+   (32 GB) taşınacak → yerel/bulut ayrımı `MQTP_DONANIM.md` kural 2'ye göre; RAM azaltma artık birinci iş değil
+   (bkz. `MQTP_DONANIM.md` "AUD bulgularının hedef PC'ye göre durumu").
 2. **Ana çekirdek:** döngü tepe %100; en büyük kalem BTC/ETH bookTicker (her mesajda yürütme/risk kancaları) ve
    `strategy.on_news` (93 ms/çağrı). → `INFRA-002`, `DATA-011`.
 3. **DATA kabul kriteri** "kapalı mum gecikmesi P95 < 1 sn": bugünkü WS p95 0,71 sn, en uzun 16,8 sn → sınırda; GC ve

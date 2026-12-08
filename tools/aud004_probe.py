@@ -25,7 +25,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 SECRET_RE = re.compile(r"(key|secret|token|passw|email|e_mail|login|cookie|auth)", re.I)
 ENDPOINTS = ("/api/metrics", "/api/data/pipeline", "/api/app")
 
@@ -68,12 +68,14 @@ def machine(data_dir: str) -> dict:
 
 
 def processes() -> list:
-    """python süreçleri: pid, RAM (MB), toplam CPU sn. Komut satırı alınmaz (anahtar sızmasın)."""
+    """python süreçleri: pid, RAM (MB), toplam CPU sn, python.exe yolu. Komut satırı alınmaz (anahtar sızmasın).
+    Yol, iki bot aynı makinedeyken (MQTP_DONANIM.md) hangisinin süreci olduğunu ayırır: her botun kendi venv'i olmalı."""
     if os.name == "nt":
         ps = ("Get-Process python*,pythonw* -ErrorAction SilentlyContinue | "
               "Select-Object Id,ProcessName,@{n='ws_mb';e={[math]::Round($_.WorkingSet64/1MB,1)}},"
               "@{n='private_mb';e={[math]::Round($_.PrivateMemorySize64/1MB,1)}},"
-              "@{n='cpu_s';e={[math]::Round($_.CPU,1)}},@{n='threads';e={$_.Threads.Count}},StartTime | "
+              "@{n='cpu_s';e={[math]::Round($_.CPU,1)}},@{n='threads';e={$_.Threads.Count}},StartTime,"
+              "@{n='path';e={$_.Path}} | "
               "ConvertTo-Json -Compress")
         try:
             r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
@@ -94,7 +96,8 @@ def processes() -> list:
             tck = os.sysconf("SC_CLK_TCK")
             out.append({"Id": int(p.name), "ProcessName": st["Name"].strip(),
                         "ws_mb": round(int(st["VmRSS"].split()[0]) / 1024, 1),
-                        "cpu_s": round((int(f[11]) + int(f[12])) / tck, 1), "threads": int(st["Threads"])})
+                        "cpu_s": round((int(f[11]) + int(f[12])) / tck, 1), "threads": int(st["Threads"]),
+                        "path": os.path.realpath(p / "exe")})
         except (OSError, KeyError, ValueError, IndexError):
             continue
     return out

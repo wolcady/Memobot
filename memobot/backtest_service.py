@@ -57,6 +57,9 @@ NOT_INCLUDED = [
 DISCLAIMER = "Geçmiş sonuçlar geleceği garanti etmez. Bu bir simülasyondur; kâr veya optimal strateji iddiası değildir."
 
 
+AUTO_WORKER_CAP = 4                                 # MQTP_DONANIM.md: ağır yerel iş en çok 4 işçi (iki bot + günlük kullanım)
+
+
 def now_ms() -> int:
     return int(time.time() * 1000)
 
@@ -817,10 +820,12 @@ class BacktestService:
                           "filter_ablation": "Kanıt Masası FABL (yalnız açık filtre varsa)"}}
 
     def workers(self) -> int:
-        """performance.backtest_workers: a number, or "auto" = CPU cores - 1 (1..16)."""
+        """performance.backtest_workers: a number (1..16), or "auto" = CPU cores - 1 but at most AUTO_WORKER_CAP:
+        the target PC is shared with the stock bot and daily use, heavy local work gets <= 4 workers
+        (MQTP_DONANIM.md rule 1).  An explicit number is the user's choice and is kept."""
         w = getattr(getattr(self.cfg, "performance", None), "backtest_workers", 1)
         if w == "auto":
-            w = (os.cpu_count() or 2) - 1
+            w = min(AUTO_WORKER_CAP, (os.cpu_count() or 2) - 1)
         try:
             return max(1, min(16, int(w)))
         except (TypeError, ValueError):

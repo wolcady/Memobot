@@ -42,14 +42,12 @@
 büyüyor. Hangi tablonun büyüdüğü `aud005_db_report.py` ile ölçülecek; budama + VACUUM (bot kapalıyken) `DATA-006`'da,
 kullanıcı onayıyla (veri silme geri alınamaz; önce Google Drive arşivi).
 
-## 4. RAM planı (kullanıcı isteği: "RAM durumunu uygun ayarla") → `INFRA-005`, `INFRA-002`
-- Bütçe: laptop 8 GB; bot (ana + ağ süreci + S11) hedef **≤ 1,5 GB** ayrılmış (bugün ~2,1 GB + 418 MB). Diğer uygulamalar
-  ve hisse botu için pay bırakılır.
-- Önce ölç (`tracemalloc` + nesne sayımı, 10 dk, gölge): hangi yapı ne kadar — mum belleği (21 sembol × 90 gün), S11'in
-  100 coin × 1m penceresi (2.880 dk eğitim), defter/bookTicker durumları, rapor/telemetri önbellekleri.
-- Sonra en büyük 2–3 kalemi küçült (ör. eski mumları diske bırakma, S11 penceresini sıkıştırma), GC `freeze` kapsamını
-  genişlet. Her adım ölçümle, CI'da test edilerek.
-- MQTP kuralı olarak plana yazıldı: yeni yerel bileşen RAM ölçülmeden açılmaz; ağır hesap bulutta.
+## 4. RAM planı → `INFRA-005`, `INFRA-002` (güncellendi 08.12: hedef masaüstü PC)
+- Laptop dönemi hedefi "bot ≤ 1,5 GB" **geçersiz**. Hedef PC bütçesi (`MQTP_DONANIM.md`): Memobot ≤ 12 GB
+  (canlı ≤ 4 GB, yerel backtest/ML ≤ 8 GB), hisse botu ≤ 12 GB.
+- Kalan iş: iki botun süreçlerini ayrı ölçmek (probe 1.1 python.exe yolu), canlının 4 GB'ı aşmadığını izlemek,
+  GC duraklamasını (`gc.freeze` kapsamı) INFRA-002'de düşürmek. Önce taşınma sonrası referans ölçümü.
+- Kural: yeni yerel bileşen RAM/CPU/GPU ölçülmeden açılmaz (`MQTP_DONANIM.md` kural 3).
 
 ## 5. Teknik borç listesi (AUD-001…004'ten)
 | # | Borç | Kaynak | Hedef görev |
@@ -62,7 +60,7 @@ kullanıcı onayıyla (veri silme geri alınamaz; önce Google Drive arşivi).
 | T6 | İki ayrı puan sistemi (sinyal puanı + koordinatör puanı) | AUD-003 | ORCH-001 |
 | T7 | LEGACY motor kalıntısı (`strategy_agent/strategies.py`, config s1/s2/s4) SUITE10 temel sınıfıyla bağlı | AUD-003 | ORCH-001 öncesi temizlik |
 | T8 | Uçtan uca mum kapanışı → karar gecikmesi ölçülmüyor | AUD-004 | DATA-001/012 |
-| T9 | RAM %90, GC 610 ms, döngü tepe %100 | AUD-004 | INFRA-005/002 |
+| T9 | RAM %90, GC 610 ms, döngü tepe %100 (laptop; hedef PC'de yeniden ölçülecek) | AUD-004 | INFRA-005/002 |
 | T10 | `strategy.on_news` 93 ms/çağrı; BTC/ETH bookTicker duvar saatinin %17,6'sı | AUD-004 | INFRA-002 |
 | T11 | `/api/strategies` 1,1 sn | AUD-004 | INFRA-002 |
 | T12 | `news.retention_days` uygulanmıyor | AUD-005 | DATA-006 |
@@ -71,6 +69,9 @@ kullanıcı onayıyla (veri silme geri alınamaz; önce Google Drive arşivi).
 | T15 | Giriş korumaları kapalı (kullanıcı bilerek kapattı) | AUD-005 | — |
 | T16 | Azaltılmış risk bütçesi asgari miktarın altında: 7 günde 186 sinyal emre dönüşemedi | AUD-005 DB | RISK-005 |
 | T17 | `news.db contexts` satır başı ~103 KB, günde ~150 MB | AUD-005 DB | DATA-006 / NEWS |
+| T18 | Ham veri tek klasörde (52 GB, büyüyor); hedef PC'de sıcak veri ≤ 200 GB SSD → soğuk katman HDD/Drive | DONANIM | DATA-006 |
+| T19 | FinBERT yalnız CPU torch; hedef PC'de RTX 3060 Ti kullanılmıyor | DONANIM | NEWS |
+| T20 | İki bot aynı makinede: port ve zamanlanmış iş çakışma tablosu yok | DONANIM | INFRA-005 |
 
 ## 6. DB raporu sonucu (laptop, 08.12 20:39, son 7 gün, 1.517 risk kararı)
 - **`ACCOUNT_STATE_UNKNOWN` nadir:** 7 günde yalnız 2 red, ikisi aynı an (08.12 17:00:06, BTC+ETH, S04). Eksik fiyat

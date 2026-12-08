@@ -92,3 +92,16 @@ def test_db_report_reads_risk_reasons_and_news_sizes(tmp_path):
     assert r["data_not_ready_no_quote_by_symbol"] == {"BTCUSDT": 1}
     c = d["news"]["tables"]["contexts"]
     assert c["rows"] == 1 and c["older_than_21d"] == 1
+
+
+def test_backtest_auto_workers_capped_for_shared_target_pc(monkeypatch):
+    """MQTP_DONANIM.md kural 1: 'auto' en çok 4 işçi; elle verilen sayı korunur."""
+    import os
+    from types import SimpleNamespace
+    from memobot import backtest_service as BS
+    svc = BS.BacktestService.__new__(BS.BacktestService)
+    monkeypatch.setattr(os, "cpu_count", lambda: 12)
+    svc.cfg = SimpleNamespace(performance=SimpleNamespace(backtest_workers="auto"))
+    assert svc.workers() == BS.AUTO_WORKER_CAP == 4
+    svc.cfg.performance.backtest_workers = 6
+    assert svc.workers() == 6

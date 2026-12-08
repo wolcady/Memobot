@@ -40,3 +40,24 @@ laptopta (Ryzen 5 4600H, 8 GB, %90 RAM) `main`'den çalışır; taşınana kadar
 5. **İki bot aynı makinede:** Portlar, veri klasörleri, zamanlanmış işler (ör. gece optimizasyonu, rapor saatleri)
    çakışmayacak şekilde planlanır; ağır işler iki bot arasında aynı saate konmaz.
 6. **7/24:** Uyku kapalı, elektrik gelince otomatik açılma, bekçi/otomatik başlatma; kapanma ve yeniden başlatma güvenli.
+
+## AUD bulgularının hedef PC'ye göre durumu (gözden geçirme 08.12.2026)
+AUD ölçümleri **laptopta** alındı (`MQTP_AUD004_OLCUM.md`). Hedef PC'de değişenler:
+
+| AUD bulgusu (laptop) | Hedef PC'de | Ne yapılır / hangi görev |
+|---|---|---|
+| RAM %90, sayfa dosyasına taşma, tam GC 610 ms (T9) | 32 GB, canlı bütçe ≤ 4 GB → taşma beklenmez; GC ~200 ms'ye inmeli (30.11 değeri). GC süresi nesne sayısıyla da büyür → hâlâ izlenir | RAM azaltma artık "birinci iş" **değil**; INFRA-005 bütçe ölçümü (iki bot) + INFRA-002'de GC `freeze` kalır |
+| "Ağır hesap bulutta, yerelde yalnız hafif çıkarım" (AUD-004 sonucu) | **Geçersiz.** Kural 2: ≲ 30 dk + bütçeye sığan iş yerelde (GARCH/HMM fit, LightGBM, küçük Optuna, FinBERT). Çok saatlik taramalar bulutta | VOL/REG/PROB/ML fazları yerel-öncelikli tasarlanır; bulut gecikirse yerel yedek de olur |
+| Ana döngü tepe %100, ort. %55–65; bookTicker BTC/ETH %17,6; `on_news` 93 ms (T10) | i5-12400F tek çekirdek laptoptan belirgin hızlı (Zen 2 → Golden Cove) → yük düşer, ama kod maliyeti aynı | INFRA-002 kalır (öncelik orta); **taşınınca yeniden ölç** |
+| WS olay→işlenme p95 713 ms, en uzun 16,8 sn | Büyük kısmı GC/sayfa dosyası kaynaklı → düşmeli | DATA-001 referansı taşınmadan sonra yeniden alınır |
+| `backtest_workers: "auto"` = çekirdek−1 (hedef PC'de 11) | Kural 1 ile çelişir (iki bot + günlük kullanım) | **Düzeltildi:** `auto` en çok 4 (`AUTO_WORKER_CAP`); elle sayı korunur. Arka plan işçileri zaten `BELOW_NORMAL` |
+| FinBERT torch **CPU** sürümü, `set_num_threads(1)`, GPU kullanılmıyor | RTX 3060 Ti (8 GB) var; kural 4: GPU isteğe bağlı | NEWS fazı: CUDA torch kurulumu + `device` seçimi (CUDA yoksa CPU), VRAM ≤ 3 GB |
+| `data\` 56,7 GB (raw 51,9 GB, `news.db` ~150 MB/gün) tek klasörde (T12, T17) | Sıcak veri ≤ 200 GB (464 GB SSD, hisse botuyla paylaşımlı); 1,81 TB HDD arşiv | DATA-006: ham veri katmanı (sıcak SSD → soğuk HDD / Drive) için ayrı yol ayarı + `news.db contexts` küçültme. Bugünkü büyümeyle SSD bütçesi aylar içinde dolar |
+| `aud004_probe` python süreçlerini ayıramıyordu (PID 20096/22988 belirsiz) | İki bot aynı makinede → ayrım şart | **Düzeltildi:** probe 1.1 python.exe yolunu yazar; her bot kendi venv'inde çalışmalı (INFRA-005) |
+| Port 8787, bulut senk. 01:17 UTC, günlük rapor/e-posta saatleri | Hisse botuyla çakışmamalı (kural 5) | INFRA-005: iki botun port + zamanlanmış iş tablosu |
+| Python 3.12 (laptop, CI, bulut) | Hedef PC de 3.12 | Değişiklik yok |
+| Risk bulguları (T13–T16), `openInterestHist`, tarayıcı filtresi | Donanımdan bağımsız | Değişiklik yok |
+
+**Taşınma sonrası ilk iş (referans yenileme):** bot hedef PC'de 24 saat çalıştıktan sonra `aud004_probe.py` +
+`tools/data001_report.py` yeniden koşulur; `MQTP_AUD004_OLCUM.md`'ye "Hedef PC referansı" bölümü eklenir ve bundan sonraki
+karşılaştırmalar o referansa göre yapılır.
