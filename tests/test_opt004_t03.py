@@ -96,6 +96,7 @@ def test_poll_loop_survives_an_error_in_its_body():
 
     async def once():
         calls.append(1)
+        await asyncio.sleep(0)               # gerçek _poll_once hep bekler; beklemeyen sahte döngüyü kilitliyordu (CI)
         if len(calls) == 1:
             raise RuntimeError("dict changed size (fake)")
 
