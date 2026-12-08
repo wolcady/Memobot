@@ -96,10 +96,10 @@
    "code": "AUD-004",
    "phase": "AUD",
    "title": "CPU, RAM, disk, ağ, veri gecikmesi ve hesaplama sürelerinin ölçülmesi.",
-   "status": "İnceleniyor",
+   "status": "Tamamlandı",
    "decision": "GELİŞTİR",
    "existing": "Ölçüm altyapısı geniş: loadmeter (akış başına CPU, döngü/tüketici meşguliyeti, ağ süreci CPU), METRICS (WS olay->işlenme, işleme gecikmesi, loop lag, REST, GC duraklaması, API süresi), ajan çağrı süreleri, koruma emri gecikmesi, sentetik yük testi; /api/metrics, /api/data/pipeline, Tanılama raporu. Eksik: süreç/makine RAM, data disk kırılımı, uçtan uca mum kapanışı->karar P95, strateji/model başına hesap süresi, backtest tepe RAM, ağ bayt sayacı.",
-   "result": "tools/aud004_probe.py eklendi (salt okunur, bot dışından: makine RAM/CPU/disk, python süreçleri RAM/CPU, data klasör/.db boyutları, /api/metrics + /api/data/pipeline + /api/app; sır alanları silinir). Rapor: MQTP_AUD004_OLCUM.md (mevcut ölçümler, eksikler hedef görev kodlarıyla: INFRA-005, DATA-006, DATA-012/DATA-001, INFRA-002, INFRA-001, DATA-003). AÇIK: laptop ölçümü (kullanıcı script'i çalıştırıp JSON gönderecek) -> referans değerler doldurulunca Tamamlandı.",
+   "result": "tools/aud004_probe.py eklendi (salt okunur, bot dışından: makine RAM/CPU/disk, python süreçleri RAM/CPU, data klasör/.db boyutları, /api/metrics + /api/data/pipeline + /api/app; sır alanları silinir). Rapor: MQTP_AUD004_OLCUM.md (mevcut ölçümler, eksikler hedef görev kodlarıyla: INFRA-005, DATA-006, DATA-012/DATA-001, INFRA-002, INFRA-001, DATA-003). AÇIK: laptop ölçümü (kullanıcı script'i çalıştırıp JSON gönderecek) -> referans değerler doldurulunca Tamamlandı. | Laptop referansı (08.12 20:08, 17 sa açık): RAM 7,9 GB %90 dolu, ana süreç 2,06 GB ayrılmış (yarısı sayfa dosyasında), tam GC ort. 610 ms (önce 180–245), döngü tepe %100, WS olay->işlenme p95 713 ms (en uzun 16,8 sn), loop lag >500 ms 981 kez, on_news 93 ms/çağrı, bookTicker BTC/ETH duvar saatinin %17,6'sı; data 56,7 GB (raw 51,9, agent.db 2,3, news.db 1,5). Karar: darboğaz RAM -> ağır hesap bulutta (GitHub Actions), RAM azaltma INFRA-002/005 öncelikli. AUD-005'e: BTC/ETH RISK_REJECTED ACCOUNT_STATE_UNKNOWN+DATA_NOT_READY, openInterestHist HTTP 400 (-1130), tarayıcı demo'da işlemsiz coin seçiyor, news.db 1,5 GB, CI'da Python 3.12 yok, bilinmeyen 2 python süreci.",
    "commits": [
     "f320672"
    ],

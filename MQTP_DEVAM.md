@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki görev: **AUD-005** (AUD-004 laptop ölçümü bekliyor)
+Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki görev: **AUD-005**
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -42,8 +42,8 @@ Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki 
   motoru atlayıp doğrudan çağırıyor (kapılarla kapalı). AUD-005'e: `backtest/proof.py` SM25/SM31 mükerrer kopyası.
 - AUD-003 tamam (TUT): `tools/strategy_inventory.py` -> `MQTP_STRATEGY_INVENTORY.json/.md`. 7 strateji puan rejim
   ailesinde yok (ORCH-002); LEGACY motor kalıntısı (AUD-005). Laptop ayar dosyaları AUD-005 için istenecek.
-- AUD-004 (GELİŞTİR, açık): `tools/aud004_probe.py` + `MQTP_AUD004_OLCUM.md`. Kullanıcı laptopta script'i koşup JSON
-  gönderecek -> rapordaki "Referans" doldurulur, görev Tamamlandı.
+- AUD-004 tamam (GELİŞTİR): `MQTP_AUD004_OLCUM.md`. Darboğaz RAM (8 GB %90, GC 610 ms) -> ağır hesap bulutta.
+  Laptop Python 3.12.10. Canlı: S01–S16, S18, S20, S21 açık; S17/S19 kapalı.
 
 ## Bilinenler (AUD için girdi)
 - 35 istatistik modeli (`statlib/registry.py`, SM01–SM35) var; hepsi OBSERVE/SHADOW, canlıya geçiş kilitli.
