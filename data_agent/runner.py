@@ -26,6 +26,7 @@ from .storage import Storage
 from .ws import WSClient, WSClosed, WSError, WSHandshakeError
 
 DAY_MS = 86_400_000
+OI_HIST_DAYS = 29                                 # openInterestHist backfill depth (API keeps 30 days)
 
 
 def now_ms() -> int:
@@ -641,7 +642,9 @@ class LiveRunner:
                                group=self.group("funding"))
         await self.call("rest.premiumIndex", "/fapi/v1/premiumIndex", {"symbol": sym}, sym, WEIGHTS["premiumIndex_symbol"])
         await self.poll_oi(sym)
-        s = now_ms() - 30 * DAY_MS                    # the docs say only the latest month exists
+        # Binance keeps only the latest month; exactly now-30d is rejected (-1130 "startTime is invalid", seen
+        # on every symbol at start-up, MQTP AUD-005) -> start one day inside the window.
+        s = now_ms() - OI_HIST_DAYS * DAY_MS
         while True:
             try:
                 data, text, s_ms, r_ms = await self.rest.get(

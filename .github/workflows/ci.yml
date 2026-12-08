@@ -1,6 +1,6 @@
 # MQTP-2026 / INFRA-004: her push ve PR'da TÜM testler GitHub'da koşar (yerelde yalnız hedefli test).
-# Linux = zorunlu kapı.  Windows + Python 3.15 = laptopun eşi: paket/uyumluluk sorunlarını erken yakalar
-# (şimdilik bilgi amaçlı; kararlı hale gelince zorunlu yapılacak).
+# Python 3.12 = laptoptaki botun sürümü (MQTP AUD-005 ölçümü: 3.12.10); her yerde aynı sürüm.
+# Linux + Windows ikisi de zorunlu kapı (Windows = laptopun eşi: yol, soket, kodlama farklarını yakalar).
 name: Testler (CI)
 on:
   push:
@@ -20,23 +20,22 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: "3.12"
           cache: pip
       - run: python -m pip install -q -r requirements.txt
       - name: Tüm testler (dosya başına ilerleme; takılan test 5 dk sonra yığın dökümü verir)
         run: python -X faulthandler -m pytest -p no:cacheprovider -o faulthandler_timeout=300 --maxfail=50 -rf
         shell: bash
-  windows-py315:
+  windows-py312:
     runs-on: windows-latest
     timeout-minutes: 60
-    continue-on-error: true
     steps:
       - run: git config --global core.autocrlf false     # kaynak özetleri (hash) testleri LF ister
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.15"
-          allow-prereleases: true
+          python-version: "3.12"
+          cache: pip
       - run: python -m pip install -q -r requirements.txt
-      - name: Tüm testler (Windows / 3.15)
+      - name: Tüm testler (Windows / 3.12)
         run: python -m pytest -q -p no:cacheprovider --maxfail=50 -rf

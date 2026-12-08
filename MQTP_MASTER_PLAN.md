@@ -14,8 +14,9 @@ Her görevde önce botta ne olduğu kaynak koddan tespit edilir, sonra karar ver
 Karar, mevcut durum, sonuç, commit ve testler görev kaydına yazılır.
 
 ## Test ve token düzeni
-- Yerelde yalnız hedefli test; tüm testler GitHub Actions'ta (`.github/workflows/ci.yml`): Linux zorunlu,
-  Windows + Python 3.15 (laptop eşi) bilgi amaçlı.
+- Yerelde yalnız hedefli test; tüm testler GitHub Actions'ta (`.github/workflows/ci.yml`): Python 3.12
+  (laptop botunun sürümü) her yerde; Linux + Windows zorunlu.
+- Bellek bütçesi: laptop 8 GB (%90 dolu, AUD-004). Yeni yerel bileşen RAM ölçülmeden açılmaz; ağır hesap bulutta.
 - Ağır deneyler (Optuna, ML, Monte Carlo, walk-forward) GitHub'da; çıktı şifreli kısa JSON özet.
 - Hazır kütüphane varsa bağlanır, yeniden yazılmaz (repo kaydındaki öneri: AL / DEĞERLENDİR / ALMA).
 

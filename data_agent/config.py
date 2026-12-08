@@ -126,6 +126,7 @@ DEFAULTS = {
     "scanner": {
         "enabled": True,
         "max_symbols": 100,                  # çekirdek dışı en fazla taranan coin
+        "skip_order_env_unsupported": True,  # Demo'da işlem görmeyen (listede yok / TRADING değil) coin taranmaz
         "symbols_per_connection": 20,        # WS bağlantısı başına coin (market: 3, public: 2 akış/coin)
         "depth_speed": "500ms",              # diff depth hızı (çekirdek: 100ms)
         "snapshot_limit": 100,               # REST /fapi/v1/depth seviye sayısı (ağırlık 5)

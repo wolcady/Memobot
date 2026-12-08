@@ -5,7 +5,7 @@ Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
 - **Tüm test setini yerelde koşma.** Yerelde yalnız hedefli test; tüm testler GitHub Actions CI'da
-  (`.github/workflows/ci.yml`, Linux zorunlu, Windows/Py3.15 bilgi amaçlı). CI sonucunu yalnız özetinden oku:
+  (`.github/workflows/ci.yml`, Python 3.12; Linux + Windows ikisi de zorunlu). CI sonucunu yalnız özetinden oku:
   `gh api repos/wolcady/Memobot/actions/jobs/<id>/logs | grep -E "^FAILED|passed|failed"`.
 - Commit sonu: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` + `Claude-Session: <oturum linki>`.
 - Her görevde önce mevcut kod incelenir, karar yazılır: TUT / GELİŞTİR / DEĞİŞTİR / SİL / YENİ / ERTELE.
@@ -19,7 +19,7 @@ Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki 
 
 ## Ortam
 - Repo `wolcady/Memobot` (public). Çalışma dalı **`mqtp`**. Bot laptopta `main`'den otomatik güncellenir
-  (bekçi/supervisor, `D:\memobot_tam_2026-11-28_portfoy\tradebot`, Windows, Python 3.15).
+  (bekçi/supervisor, `D:\memobot_tam_2026-11-28_portfoy\tradebot`, Windows, Python 3.12.10).
 - Laptop köprüsü çoğu zaman bağlı değil; gerçek kayıtlar gerekirse kullanıcıdan iste.
 - Ayrıntılı proje notları: `CLAUDE_NOTLAR.md`.
 

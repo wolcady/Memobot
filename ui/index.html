@@ -1301,7 +1301,7 @@ function initAyar(){every(loadRisk,4000)}
 /* ---- top-100 scanner panel */
 var SCQ={F:'',d:null};
 const Q_TR={READY:['hazır','g'],DEGRADED:['kısıtlı','y'],WARMING_UP:['ısınıyor','c'],STALE:['bayat','r'],INVALID:['geçersiz','r'],NOT_YET_OBSERVED:['bekleniyor','n']};
-const EX_TR={TOP100_LIST_NOT_VERIFIED:'ilk 100 listesi doğrulanmadı',NOT_IN_CURRENT_TOP100:'güncel ilk 100 dışında',SCANNER_DISABLED:'tarayıcı kapalı (config)'};
+const EX_TR={TOP100_LIST_NOT_VERIFIED:'ilk 100 listesi doğrulanmadı',NOT_IN_CURRENT_TOP100:'güncel ilk 100 dışında',SCANNER_DISABLED:'tarayıcı kapalı (config)',ORDER_ENV_NOT_LISTED:'Binance Demo listesinde yok (işlem açılamaz)',ORDER_ENV_NOT_TRADING:'Binance Demo\'da işlemde değil',ORDER_ENV_MARKET_TYPE_MISMATCH:'Demo\'da USDT vadeli sürekli değil'};
 function qb(q){var x=Q_TR[q]||[q||'—','n'];return '<span class="b '+x[1]+'">'+esc(x[0])+'</span>'}
 function exTxt(r){return EX_TR[r]||(/^OVER_MAX_SYMBOLS_/.test(r)?'en fazla '+r.split('_').pop()+' coin sınırı aşıldı':r)}
 var CNF=new Intl.NumberFormat('tr-TR',{notation:'compact',maximumFractionDigits:2});

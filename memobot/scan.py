@@ -67,6 +67,16 @@ class ScanManager:
     def max_symbols(self) -> int:
         return int(getattr(self.sc, "max_symbols", 0) or 0)
 
+    def order_env_state(self, sym: str) -> str:
+        """Order-environment (Binance Demo) coverage of a selected coin: SUPPORTED / NOT_LISTED / NOT_TRADING /
+        MARKET_TYPE_MISMATCH, or UNKNOWN (not read yet, or `scanner.skip_order_env_unsupported` off) - UNKNOWN is
+        never excluded.  MQTP AUD-005: coins the Demo account cannot trade were streamed and evaluated for nothing."""
+        if not getattr(self.sc, "skip_order_env_unsupported", True):
+            return "UNKNOWN"
+        from data_agent.quality import order_env_coverage
+        eng = getattr(self.r, "engine", None)
+        return order_env_coverage(getattr(eng, "order_env", None), sym)["state"]
+
     def per_conn(self) -> int:
         return max(1, int(getattr(self.sc, "symbols_per_connection", 20) or 20))
 
@@ -95,12 +105,15 @@ class ScanManager:
             return sorted(held), {s: "SCANNER_DISABLED" for s in sel - held}
         uni = self.r.market.universe_set()
         ranks = self.r.market.ranks()
+        cov = self.order_env_state
         ok = []
         for s in sel:
             if uni is None:
                 excluded[s] = "TOP100_LIST_NOT_VERIFIED"
             elif s not in uni:
                 excluded[s] = "NOT_IN_CURRENT_TOP100"
+            elif (st := cov(s)) not in ("SUPPORTED", "UNKNOWN"):
+                excluded[s] = f"ORDER_ENV_{st}"          # Demo cannot trade it: no stream, CPU or REST spent on it
             else:
                 ok.append(s)
         ok.sort(key=lambda s: ((ranks.get(s) or {}).get("rank", 10**6), s))

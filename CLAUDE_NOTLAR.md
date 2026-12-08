@@ -8,7 +8,7 @@ Dosya iki bölüm: **SABİT** (nadiren değişir, kendin güncelleme) ve **DİNA
 ---
 
 ## Ortam
-- Kurulum: `D:\memobot_tam_2026-11-28_portfoy\tradebot` (Windows laptop, Python 3.15).
+- Kurulum: `D:\memobot_tam_2026-11-28_portfoy\tradebot` (Windows laptop, Python 3.12.10 — 08.12.2026 ölçümü; CI ve bulut da 3.12).
 - Botu başlat: `MEMOBOT_BASLAT.bat` (testsiz: `MEMOBOT_BASLAT.bat hizli`). Durdur: `MEMOBOT_DURDUR.bat`.
 - Arayüz: http://127.0.0.1:8787/. Uzaktan erişim Tailscale serve ile; manuel kapatma için izinli hesap `remote_control.tailscale_logins`.
 - Mod: BINANCE_DEMO. LIVE kilitli. Checkpoint klasörleri: `D:\memobot_tam_2026-11-28_portfoy\CHECKPOINT_*`.
