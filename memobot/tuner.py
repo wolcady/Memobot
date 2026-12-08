@@ -19,12 +19,53 @@ def _now_ms() -> int:
     return int(time.time() * 1000)
 
 
+def research_of(res, baseline_params=None) -> dict:
+    """Kapı sonucundan BAĞIMSIZ araştırma özeti (rapor / ChatGPT yorumu için): ilk 5 aday, parametre önemi,
+    ilk 5'te her parametrenin aralığı + mevcut değer, görülmemiş dönem, deneme hataları."""
+    if not isinstance(res, dict):
+        return {}
+    best = res.get("best") or []
+    base = (res.get("baseline") or {})
+    bp = base.get("params") or baseline_params or {}
+    hold = {c.get("rank"): c for c in ((res.get("holdout") or {}).get("candidates") or [])}
+    top = []
+    for r in best[:5]:
+        m = r.get("metrics") or {}
+        h = (hold.get(r.get("rank")) or {}).get("metrics") or {}
+        top.append({"rank": r.get("rank"), "params": r.get("params"), "net_return_pct": m.get("net_return_pct"),
+                    "trades": m.get("trades"), "max_drawdown_pct": m.get("max_drawdown_pct"),
+                    "win_rate": m.get("win_rate"), "sharpe": (r.get("quantstats") or {}).get("sharpe"),
+                    "dsr": (r.get("dsr") or {}).get("dsr"),
+                    "consistency": (r.get("fold_consistency") or {}).get("consistency"), "verdict": r.get("verdict"),
+                    "holdout_net_pct": h.get("net_return_pct"), "holdout_trades": h.get("trades")})
+    ranges = {}
+    for k in sorted({k for t in top for k in (t.get("params") or {})}):
+        vals = [t["params"][k] for t in top if k in (t.get("params") or {})]
+        num = [v for v in vals if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        ranges[k] = {"min": min(num) if num else None, "max": max(num) if num else None,
+                     "values": None if num else sorted({str(v) for v in vals}), "current": bp.get(k),
+                     "space": ((res.get("search_space") or {}).get(k) or {}).get("range")}
+    imp = res.get("param_importances") or {}
+    imp = dict(sorted(((k, v) for k, v in imp.items() if isinstance(v, (int, float))), key=lambda x: -x[1])[:5])
+    bis, bho = base.get("in_sample") or {}, base.get("holdout") or {}
+    return {"top": top, "param_ranges": ranges, "importances": imp, "pbo": (res.get("pbo") or {}).get("pbo"),
+            "trials": [res.get("n_trials_completed"), res.get("n_trials_total")],
+            "diagnostics": res.get("diagnostics"), "baseline_params": bp or None,
+            "baseline_in_sample": {"sharpe": bis.get("sharpe"), **{k: (bis.get("metrics") or {}).get(k)
+                                   for k in ("net_return_pct", "trades", "max_drawdown_pct")}} if bis else None,
+            "baseline_holdout": {"sharpe": bho.get("sharpe"), **{k: (bho.get("metrics") or {}).get(k)
+                                 for k in ("net_return_pct", "trades")}} if bho else None,
+            "holdout_window": {k: (res.get("holdout") or {}).get(k) for k in ("start", "end", "days")}
+            if res.get("holdout") else None, "optimization_window": res.get("optimization_window")}
+
+
 class Tuner:
     KEEP_DECISIONS = 300
 
     def __init__(self, data_dir, backtest=None, settings=None, cloud=None, clock=_now_ms):
         self.dir = os.path.join(data_dir, "tuning")
         self.backtest, self.settings, self.cloud, self.clock = backtest, settings, cloud, clock
+        self.doc_fn = None                 # callable(run_id) -> sonuç belgesi (eski kararların araştırma özeti için)
         self._lock = threading.RLock()
         self.outbox: list[tuple[str, list[str], str]] = []          # Telegram: ana döngüde gönderilir
         self.gates = self._load("gates.json", {}) or {}
@@ -93,7 +134,7 @@ class Tuner:
                                "trigger": cfg.get("trigger"), "finished_ms": doc.get("finished_ms"),
                                "trials_done": (res or {}).get("n_trials_completed"),
                                "trials_total": (res or {}).get("n_trials_total")},
-                       "gates": gates, "applied": None}
+                       "gates": gates, "applied": None, "research": research_of(res)}
                 if dec["status"] == "PASSED":
                     rec["applied"] = self._apply_backtest(sid, dec["candidate"], run_id, rec)
                     applied = applied or bool((rec["applied"] or {}).get("ok"))
@@ -224,14 +265,51 @@ class Tuner:
                 "best": best, "live_version": live, "strategies": sorted({d.get("strategy_id") for d in self.decisions}
                                                                         | set(self.versions))}
 
+    def _with_research(self, d):
+        if d.get("research") or self.doc_fn is None:
+            return d
+        try:
+            doc = self.doc_fn(d["run_id"])
+            res = ((doc or {}).get("results") or {}).get(d["strategy_id"])
+            return {**d, "research": research_of(res)} if res else d
+        except Exception:                                  # noqa: BLE001
+            return d
+
+    def _cloud_state(self):
+        c = self.cloud
+        if c is None:
+            return None
+        st = dict(getattr(c, "state", None) or {})
+        st["imported_count"] = len(st.get("imported") or [])
+        try:
+            plan = c.read_plan()
+        except Exception:                                  # noqa: BLE001
+            plan = None
+        keep = ("enabled", "last_check_ms", "last_error", "last_import", "imported_count", "plan_pushed")
+        return {**{k: st.get(k) for k in keep}, "plan": plan, "schedule": "her gün 01:17 UTC (04:17 TSİ)"}
+
     def report_view(self, from_ms, to_ms) -> dict:
-        """Günlük rapor bölümü: o gün işlenen koşular + onay bekleyenler."""
+        """Günlük rapor bölümü: o gün işlenen koşular; o gün koşu yoksa SON işlenen koşu (tarihiyle) — kapıdan
+        geçen olmasa da araştırma özeti ChatGPT yorumu için hep yazılır.  + bulut durumu, sürümler, onay bekleyenler."""
         ds = [d for d in self.decisions if from_ms <= (d.get("at_ms") or 0) < to_ms]
+        latest = False
+        if not ds and self.decisions:
+            last = self.decisions[-1]["run_id"]
+            ds, latest = [d for d in self.decisions if d["run_id"] == last], True
         runs = {}
         for d in ds:
-            runs.setdefault(d["run_id"], []).append(d)
+            runs.setdefault(d["run_id"], []).append(self._with_research(d))
+        hist = {}
+        for d in self.decisions:
+            h = hist.setdefault(d["strategy_id"], {"runs": 0, "passed": 0, "last_status": None})
+            h["runs"] += 1
+            h["passed"] += d["status"] == "PASSED"
+            h["last_status"] = d["status"]
+        live = {k: max([v["version"] for v in vs if v.get("live") == "APPROVED"] or [0]) for k, vs in self.versions.items()}
         return {"runs": [{"run_id": rid, "run": items[0]["run"], "strategies": items} for rid, items in runs.items()],
-                "pending": self.pending(), "gates": self.effective_gates()}
+                "latest_fallback": latest, "pending": self.pending(), "gates": self.effective_gates(),
+                "cloud": self._cloud_state(), "history": hist, "live_version": live,
+                "total_runs": len({d["run_id"] for d in self.decisions})}
 
     async def loop(self, stop, notify=None):
         import asyncio

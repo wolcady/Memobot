@@ -114,6 +114,8 @@ async def run_live(cfg, serve: bool) -> None:
         ui.updater = UpdateService(cfg.storage.dir, request_exit=_req_exit, busy_fn=_upd_busy, notify=_upd_notify)
         runner.tasks.append(asyncio.create_task(ui.updater.loop(runner.stop)))
         ui.tuner = getattr(runner, "tuner", None)            # adım 2: otomatik ayar döngüsü (ctx.tuner)
+        if ui.tuner is not None and ui.optimizer is not None:
+            ui.tuner.doc_fn = ui.optimizer.result
         if ui.tuner is not None:
             def _tune_notify(title, lines, eid, _n=ui.notify):
                 from notify import messages as _MSG

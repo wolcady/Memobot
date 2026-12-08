@@ -123,7 +123,11 @@ def test_rejected_run_changes_nothing_and_report_section_renders(tmp_path):
     assert bt.ov == {} and not tu.pending()
     txt = "\n".join(_tuning_lines(tu.report_view(0, 10_000)))
     assert "BULUT OPTİMİZASYONU" in txt and "kapıda kaldı" in txt and "DSR" in txt and "Onay bekleyenler" in txt
-    assert "length" not in txt                         # kapıdan geçmeyen adayın parametre değerleri rapora yazılmaz
+    # kapıdan kalsa da ChatGPT yorumu için araştırma özeti: aday parametreleri, eğilim, görülmemiş dönem, kontroller
+    assert "length=64" in txt and "Parametre eğilimi" in txt and "Görülmemiş dönem" in txt and "✗ " in txt
+    assert "Durum:" in txt and "Strateji geçmişi" in txt
+    later = "\n".join(_tuning_lines(tu.report_view(20_000, 30_000)))          # o gün koşu yok -> son koşu
+    assert "Son işlenen koşu" in later and "r9" in later
     tu.process(_doc("r10", _res(base=dict(st.get(SID)["params"]),
                                 params={**st.get(SID)["params"], "length": 99})))
     txt = "\n".join(_tuning_lines(tu.report_view(0, 10_000)))
