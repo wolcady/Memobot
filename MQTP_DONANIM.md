@@ -20,7 +20,7 @@ Taşıma tamamlanana kadar bot eski laptopta (Ryzen 5 4600H, 8 GB, %90 RAM) çal
 ## Kaynak bütçesi (iki bot + günlük kullanım)
 | Kaynak | Windows + günlük kullanım | Memobot (kripto) | Hisse botu | Pay |
 |---|---|---|---|---|
-| RAM (32 GB) | 8 GB | **≤ 10 GB** (canlı ≤ 4 GB, yerel backtest/ML ≤ 6 GB) | ≤ 10 GB | 4 GB boş |
+| RAM (32 GB) | 5 GB (kullanıcı: günlük kullanım bunu bile doldurmuyor) | **≤ 12 GB** (canlı ≤ 4 GB, yerel backtest/ML ≤ 8 GB) | ≤ 12 GB | 3 GB boş |
 | İşlemci (12 iş parçacığı) | 2 | canlı: ana döngü 1 + ağ süreci 1 · ağır iş: en çok 4 işçi | aynı (en çok 4) | — |
 | GPU (8 GB VRAM) | oyun/ekran | ≤ 3 GB (FinBERT vb. çıkarım, küçük model eğitimi) | ≤ 3 GB | 2 GB |
 | Disk (464 GB SSD) | — | ≤ 200 GB sıcak veri | ≤ 150 GB | geri kalanı; eski ham veri HDD'ye / Google Drive'a |
