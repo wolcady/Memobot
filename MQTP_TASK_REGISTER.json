@@ -84,9 +84,12 @@
    "decision": "TUT",
    "existing": "SUITE10 motoru: 21 strateji (10 çekirdek varsayılan açık, 11 araştırma varsayılan kapalı), 177 parametre (sınırlı, UI'dan ayarlanır), 16 strateji filtresi (hepsi OFF). Kurallar: orkestratör adım zinciri, sabit ağırlıklı sinyal puanı, backtest kaynaklı koordinatör puanı + HOLD_EXISTING politikası, risk/takip stop/yürütme config'i. Toplu envanter yoktu.",
    "result": "Kurallar ve stratejiler korunur (TUT); envanter aracı eklendi: tools/strategy_inventory.py -> MQTP_STRATEGY_INVENTORY.json + .md. Bulgular: (1) S06, S11, S17–S21 signal_score rejim ailesinde yok -> rejim uyumu hep 50 (GELİŞTİR, ORCH-002); (2) iki ayrı puan sistemi (sinyal puanı + koordinatör strateji puanı) -> ORCH-001; (3) LEGACY motor kalıntısı (config s1/s2/s4, strategy_agent/strategies.py) SUITE10 temel sınıfı üzerinden hâlâ yükleniyor -> AUD-005; (4) strateji bazında ekonomik doğrulama kapısı yok -> VAL/RES. Laptop ayar dosyaları (strategy_settings, risk_limits, coordinator_policy, entry_guards) görülmedi; AUD-005 için gerekli.",
-   "commits": [],
+   "commits": [
+    "16f1af3"
+   ],
    "tests": [
-    "tests/test_mqtp_aud003_strategy_inventory.py (2, yerelde geçti)"
+    "tests/test_mqtp_aud003_strategy_inventory.py (2, yerelde geçti)",
+    "CI run 48039740697: Linux + Windows/Py3.15 yeşil"
    ]
   },
   {
