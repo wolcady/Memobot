@@ -57,7 +57,8 @@ Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51
   model terfi/geri alma akışı.
 
 ## Sıradaki
-DATA-001 (GELİŞTİR, devam): ölçüm eklendi — `e2e.bar_close_to_decision` (/api/metrics `latency`), `actions.overdue_wait`,
-risk reddinde `missing_price_age_ms`; araç `tools/data001_report.py`. Bekleyen: kullanıcı laptopta raporu çalıştırıp JSON
-gönderecek (bot `main`'de olmadığı için latency alanı ilk raporda boş olabilir; incidents/risk kısmı yine dolu gelir).
-Sonra: BTC/ETH olay kararı + kabul (P95 < 1 sn) -> DATA-002.
+DATA-001 (GELİŞTİR, devam). İlk laptop raporu (08.12 21:09): BTC/ETH olayları ortak nedenli (yerel işlem gecikmesi ~%70,
+RAM/GC), REST temiz, public WS 18 sa'te 10 kopma, 18 UTC tepe. Eklendi: uçtan uca mum->karar, `actions.overdue_wait`,
+`missing_price_age_ms`, WS kopma geçmişi (/api/metrics `ws_disconnects`), `tools/data001_report.py` 1.1.
+Bekleyen: kullanıcı onayıyla bu gözlem kodunu `main`'e alıp bir gün sonra raporu tekrar almak -> kopma nedeni,
+18 UTC tepe, e2e P95. Sonra kapanış; düzeltme INFRA-005/002 (RAM) ve DATA-008 (kopma) görevlerinde.

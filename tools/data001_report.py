@@ -19,7 +19,7 @@ import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 DAY_MS = 86_400_000
 CORE = ("BTCUSDT", "ETHUSDT")
 
@@ -40,8 +40,8 @@ def incidents_report(db: Path, days: int, now: int) -> dict:
     con.close()
     agg = defaultdict(lambda: {"count": 0, "total_s": 0.0, "max_s": 0.0, "open": 0, "rest_retries": 0,
                                "ws_reconnects": 0, "reasons": Counter(), "sources": Counter(), "worst": Counter(),
-                               "by_hour_utc": Counter()})
-    samples = defaultdict(list)
+                               "by_hour_utc": Counter(), "by_day": Counter(), "dur": []})
+    samples, hot = defaultdict(list), Counter()
     for sym, body in inc:
         try:
             d = json.loads(body)
@@ -58,7 +58,12 @@ def incidents_report(db: Path, days: int, now: int) -> dict:
         a["reasons"].update(d.get("reasons") or [])
         a["sources"][str(d.get("source"))] += 1
         a["worst"][str(d.get("worst_state"))] += 1
-        a["by_hour_utc"][time.gmtime((d.get("start_ms") or 0) / 1000).tm_hour] += 1
+        g = time.gmtime((d.get("start_ms") or 0) / 1000)
+        a["by_hour_utc"][g.tm_hour] += 1
+        a["by_day"][time.strftime("%m-%d", g)] += 1
+        if sym in CORE:
+            a["dur"].append(dur)
+            hot[(time.strftime("%m-%d %H", g))] += 1
         if sym in CORE and len(samples[sym]) < 10:
             samples[sym].append({k: d.get(k) for k in ("start_ms", "duration_ms", "status", "worst_state",
                                                         "first_reasons", "source", "rest_retries", "ws_reconnects")})
@@ -67,10 +72,16 @@ def incidents_report(db: Path, days: int, now: int) -> dict:
         out[sym] = {**{k: a[k] for k in ("count", "open", "rest_retries", "ws_reconnects")},
                     "total_s": round(a["total_s"], 1), "max_s": round(a["max_s"], 1),
                     **{k: dict(a[k].most_common(10)) for k in ("reasons", "sources", "worst")},
-                    "by_hour_utc": dict(sorted(a["by_hour_utc"].items()))}
+                    "by_hour_utc": dict(sorted(a["by_hour_utc"].items())),
+                    "by_day_utc": dict(sorted(a["by_day"].items()))}
+        if a["dur"]:
+            v = sorted(a["dur"])
+            q = lambda f: round(v[min(len(v) - 1, int(len(v) * f))], 1)
+            out[sym]["duration_s"] = {"p50": q(.5), "p90": q(.9), "p99": q(.99), "under_5s": sum(x < 5 for x in v),
+                                      "over_60s": sum(x > 60 for x in v), "over_1h": [round(x) for x in v if x > 3600]}
     core = {s: out.get(s, {"count": 0}) for s in CORE}
     others = sorted(((s, v["count"]) for s, v in out.items() if s not in CORE), key=lambda x: -x[1])
-    return {"days": days, "core": core, "core_samples": dict(samples), "others_top": others[:15],
+    return {"days": days, "core": core, "core_hot_hours_utc": dict(hot.most_common(12)), "core_samples": dict(samples), "others_top": others[:15],
             "others_total": sum(c for _, c in others),
             "rate_events": {f"{p} {s}": n for (p, s), n in Counter(rate).most_common(20)}}
 
@@ -106,7 +117,8 @@ def live_metrics(url: str) -> dict:
             m = json.loads(r.read().decode("utf-8"))
     except Exception as e:                      # bot kapalı olabilir
         return {"error": str(e)[:200]}
-    return {k: m.get(k) for k in ("since_s", "latency", "summary", "rest", "websocket", "agent_timeouts")}
+    return {k: m.get(k) for k in ("since_s", "latency", "ws_disconnects", "summary", "rest", "websocket",
+                                  "agent_timeouts")}
 
 
 def main(argv=None) -> int:

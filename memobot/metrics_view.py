@@ -131,6 +131,7 @@ def system_metrics(ctx, t) -> dict:
                     "decisions_over_1s": m["counters"].get("e2e.bar_close_to_decision_over_1s", 0),
                     "actions_queue_wait": m["timings"].get("actions.queue_wait"),
                     "actions_overdue_wait": m["timings"].get("actions.overdue_wait")},
+        "ws_disconnects": list(getattr(eng, "ws_downs", None) or [])[-50:],
     }
 
 

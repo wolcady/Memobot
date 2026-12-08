@@ -50,6 +50,8 @@ class Engine:
         self.source_error = None                          # symbol-less REST failure (engine level, shown only)
         self.incidents: list[dict] = []                   # data incidents per symbol (see _incident)
         self.conn_reconnects: dict[str, int] = {}
+        # DATA-001: kopma geçmişi (neden, kapanış kodu, bağlı kalınan süre) - yalnız gözlem
+        self.ws_downs: list[dict] = []
         self.last_rate_limit = None
         self.storage_failed = False
         self.global_malformed_ms = None
@@ -523,6 +525,15 @@ class Engine:
         prev = (self.conn_state.get(conn) or {}).get("state")
         if state == "up" and prev == "down":
             self.conn_reconnects[conn] = self.conn_reconnects.get(conn, 0) + 1
+        if state == "down" and prev != "down":
+            up = self.conn_state.get(conn) or {}
+            self.ws_downs.append({"conn": conn, "at_ms": rec.recv_ms, "detail": p.get("detail"),
+                                  "close_code": p.get("close_code"), "stage": (p.get("diag") or {}).get("stage"),
+                                  "was_connected": p.get("was_connected"),
+                                  "up_for_ms": rec.recv_ms - up["since_ms"] if up.get("state") == "up"
+                                  and up.get("since_ms") is not None else None,
+                                  "silent_ms": rec.recv_ms - p["last_msg_ms"] if p.get("last_msg_ms") else None})
+            del self.ws_downs[:-200]
         self.conn_state[conn] = {"state": state, "since_ms": rec.recv_ms, "detail": p.get("detail"),
                                  "diag": p.get("diag"), "reconnects": self.conn_reconnects.get(conn, 0),
                                  "close_code": p.get("close_code"), "last_msg_ms": p.get("last_msg_ms"),

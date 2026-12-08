@@ -57,6 +57,7 @@ def test_data001_report_readonly(tmp_path):
     inc = R.incidents_report(tmp_path / "reports.db", 7, now)
     assert inc["core"]["BTCUSDT"]["count"] == 2 and inc["core"]["BTCUSDT"]["max_s"] == 5.0
     assert inc["core"]["ETHUSDT"] == {"count": 0} and inc["others_total"] == 1
+    assert inc["core"]["BTCUSDT"]["duration_s"]["under_5s"] == 1 and sum(inc["core_hot_hours_utc"].values()) == 2
     assert inc["rate_events"] == {"/fapi/v1/klines 429": 1}
     rs = R.risk_ages(tmp_path / "risk.db", 7, now)
     assert rs == {"account_state_unknown": 1, "never_priced": {"HYPEUSDT": 1},
@@ -64,3 +65,16 @@ def test_data001_report_readonly(tmp_path):
     out = tmp_path / "o.json"
     assert R.main(["--data", str(tmp_path), "--no-api", "--out", str(out)]) == 0
     assert json.loads(out.read_text(encoding="utf-8"))["metrics"] == {"skipped": True}
+
+
+def test_ws_disconnect_history():
+    from .test_data_incidents import _ready
+    f, eng, t = _ready()
+    eng.process(f.rec("sys.ws_state", {"conn": "public", "state": "up"}, t, symbol=None))
+    eng.process(f.rec("sys.ws_state", {"conn": "public", "state": "down", "detail": "no data for 30.0s (stalled)",
+                                       "diag": {"stage": "timeout"}, "was_connected": True,
+                                       "last_msg_ms": t + 70_000}, t + 100_000, symbol=None))
+    eng.process(f.rec("sys.ws_state", {"conn": "public", "state": "down"}, t + 100_500, symbol=None))  # tekrar: sayılmaz
+    d = eng.ws_downs
+    assert len(d) == 1 and d[0]["conn"] == "public" and d[0]["stage"] == "timeout"
+    assert d[0]["up_for_ms"] == 100_000 and d[0]["silent_ms"] == 30_000
