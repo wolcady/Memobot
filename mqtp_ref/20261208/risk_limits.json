@@ -1,0 +1,68 @@
+{
+ "schema": 2,
+ "profiles": {
+  "BINANCE_DEMO": {
+   "limits": {
+    "daily_loss_limit_pct": 10,
+    "total_reserved_risk_pct": 1,
+    "max_positions": 20,
+    "max_margin_per_trade_usdt": 200
+   },
+   "updated_at_ms": 1795901637168,
+   "by": "Memo",
+   "version": 2,
+   "history": [
+    {
+     "at_ms": 1795865105192,
+     "at_utc": "2026-11-28T11:25:05.192Z",
+     "by": "Mehmet",
+     "env": "BINANCE_DEMO",
+     "mode": "BINANCE_DEMO",
+     "active_env": "BINANCE_DEMO",
+     "changes": [
+      {
+       "field": "daily_loss_limit_pct",
+       "label": "Günlük zarar limiti (% gün başı özsermaye)",
+       "old": 1.5,
+       "new": 10,
+       "direction": "INCREASE"
+      },
+      {
+       "field": "total_reserved_risk_pct",
+       "label": "Toplam ayrılmış risk limiti (% özsermaye)",
+       "old": 0.5,
+       "new": 1,
+       "direction": "INCREASE"
+      },
+      {
+       "field": "max_positions",
+       "label": "Maksimum eşzamanlı açık pozisyon",
+       "old": 2,
+       "new": 20,
+       "direction": "INCREASE"
+      }
+     ],
+     "note": "Test aşaması v1"
+    },
+    {
+     "at_ms": 1795901637168,
+     "at_utc": "2026-11-28T21:33:57.168Z",
+     "by": "Memo",
+     "env": "BINANCE_DEMO",
+     "mode": "BINANCE_DEMO",
+     "active_env": "BINANCE_DEMO",
+     "changes": [
+      {
+       "field": "max_margin_per_trade_usdt",
+       "label": "İşlem başı azami teminat (USDT, 0 = kapalı)",
+       "old": 0.0,
+       "new": 200,
+       "direction": "DECREASE"
+      }
+     ],
+     "note": "200 dolar teminat sınırlama"
+    }
+   ]
+  }
+ }
+}

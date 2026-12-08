@@ -141,7 +141,12 @@ class RiskAgentBook:
             self.last_error = "RISK_AGENT_LOOP_CLOSED"
             return False, None
 
+        gate, st = threading.Lock(), {"abandoned": False}
+
         async def _co():
+            with gate:                                      # the caller gave up before we started: do nothing.
+                if st["abandoned"]:                         # Python 3.12 runs a cancelled-before-start coroutine's
+                    return None                             # first step anyway (MQTP AUD-005, CI on 3.12)
             return fn()
         try:
             fut = asyncio.run_coroutine_threadsafe(_co(), loop)
@@ -152,7 +157,9 @@ class RiskAgentBook:
             return True, fut.result(timeout=self.timeout_s)
         except concurrent.futures.TimeoutError:
             if cancel:
-                fut.cancel()                                # not started yet -> never runs; running -> finishes late
+                with gate:
+                    st["abandoned"] = True                  # not started yet -> never runs fn; running -> finishes late
+                fut.cancel()
             self.last_error = "RISK_AGENT_TIMEOUT"
             return False, None
 

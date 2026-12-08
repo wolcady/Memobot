@@ -481,7 +481,7 @@ def test_ui_script_syntax_check(tmp_path):
     for i, b in enumerate(blocks):
         f = tmp_path / f"b{i}.js"
         f.write_text(b, encoding="utf-8")
-        r = subprocess.run(["node", "--check", str(f)], capture_output=True, text=True)
+        r = subprocess.run(["node", "--check", str(f)], capture_output=True, text=True, encoding="utf-8")
         assert r.returncode == 0, r.stderr[:500]
 
 
@@ -555,7 +555,7 @@ def test_generic_form_roundtrip_is_not_dirty_for_every_strategy_and_counts(tmp_p
     jf, df = tmp_path / "h.js", tmp_path / "d.json"
     jf.write_text(region + "\n" + HARNESS, encoding="utf-8")
     df.write_text(json.dumps(data), encoding="utf-8")
-    r = subprocess.run(["node", str(jf), str(df)], capture_output=True, text=True, timeout=60)
+    r = subprocess.run(["node", str(jf), str(df)], capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, r.stderr[:800]
     res = json.loads(r.stdout)
     for sid in ORDER:

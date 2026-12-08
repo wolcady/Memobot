@@ -1,0 +1,1150 @@
+{
+ "version": 53,
+ "updated_at_ms": 1796617624504,
+ "strategies": {
+  "S01_ALPHATREND": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "ZECUSDT",
+    "XRPUSDT",
+    "HYPEUSDT",
+    "BNBUSDT",
+    "DOGEUSDT",
+    "EVAAUSDT",
+    "NEARUSDT",
+    "BTWUSDT",
+    "RIVERUSDT"
+   ],
+   "timeframe": "15m",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "ap": 14,
+    "coeff": 1,
+    "use_mfi": true
+   },
+   "opt_filters": {
+    "adx_min": {
+     "enabled": true,
+     "min": 20,
+     "period": 14
+    },
+    "regression": {
+     "enabled": true,
+     "r2_min": 0.3,
+     "window": 50
+    },
+    "roc_atr": {
+     "enabled": true,
+     "atr_len": 14,
+     "min_atr": 0.5,
+     "roc_len": 10
+    },
+    "aroon": {
+     "enabled": true,
+     "length": 25,
+     "min_diff": 0
+    },
+    "cooldown": {
+     "enabled": true,
+     "bars": 3
+    },
+    "ema_trend": {
+     "enabled": true,
+     "length": 200
+    },
+    "htf_trend": {
+     "enabled": false,
+     "htf_minutes": 240,
+     "length": 50
+    },
+    "liquidity": {
+     "enabled": false
+    },
+    "price_z": {
+     "enabled": false,
+     "max_abs": 2.5,
+     "window": 50
+    },
+    "retest": {
+     "enabled": true,
+     "bars": 5,
+     "length": 20
+    },
+    "rsi_band": {
+     "enabled": true,
+     "long_min": 50,
+     "period": 14,
+     "short_max": 50
+    },
+    "volume_z": {
+     "enabled": true,
+     "window": 50,
+     "z_min": 1
+    },
+    "vwap_residual_z": {
+     "enabled": false,
+     "max_abs": 2,
+     "window": 48,
+     "z_window": 96
+    },
+    "vwap_slope": {
+     "enabled": false,
+     "slope_bars": 4,
+     "window": 48
+    }
+   }
+  },
+  "S02_EMA_TREND": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "ZECUSDT",
+    "XRPUSDT",
+    "HYPEUSDT",
+    "EVAAUSDT",
+    "NEARUSDT",
+    "MEMEUSDT",
+    "FIGHTUSDT",
+    "WLFIUSDT",
+    "PORTALUSDT"
+   ],
+   "timeframe": "15m",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "ema_fast": 20,
+    "ema_mid": 50,
+    "ema_slow": 200,
+    "stop_atr": 1.25,
+    "target_r": 1
+   },
+   "opt_filters": {
+    "adx_min": {
+     "enabled": true,
+     "min": 20,
+     "period": 14
+    },
+    "aroon": {
+     "enabled": false,
+     "length": 25,
+     "min_diff": 0
+    },
+    "cooldown": {
+     "enabled": false,
+     "bars": 4
+    },
+    "ema_trend": {
+     "enabled": false,
+     "length": 200
+    },
+    "htf_trend": {
+     "enabled": true,
+     "htf_minutes": 240,
+     "length": 50
+    },
+    "liquidity": {
+     "enabled": false
+    },
+    "price_z": {
+     "enabled": false,
+     "max_abs": 2.5,
+     "window": 50
+    },
+    "regression": {
+     "enabled": true,
+     "r2_min": 0.3,
+     "window": 50
+    },
+    "retest": {
+     "enabled": true,
+     "bars": 5,
+     "length": 20
+    },
+    "roc_atr": {
+     "enabled": false,
+     "atr_len": 14,
+     "min_atr": 0.5,
+     "roc_len": 10
+    },
+    "rsi_band": {
+     "enabled": true,
+     "long_min": 50,
+     "period": 14,
+     "short_max": 50
+    },
+    "volume_z": {
+     "enabled": false,
+     "window": 50,
+     "z_min": 1
+    },
+    "vwap_residual_z": {
+     "enabled": false,
+     "max_abs": 2,
+     "window": 48,
+     "z_window": 96
+    },
+    "vwap_slope": {
+     "enabled": false,
+     "slope_bars": 4,
+     "window": 48
+    }
+   }
+  },
+  "S03_FVG": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ZECUSDT",
+    "SOLUSDT",
+    "PORTALUSDT",
+    "XRPUSDT",
+    "HYPEUSDT",
+    "EVAAUSDT",
+    "WLFIUSDT",
+    "NEARUSDT"
+   ],
+   "timeframe": "4h",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "body_atr_min": 0.5,
+    "gap_atr_min": 0.1,
+    "ema_len": 200,
+    "slope_bars": 5,
+    "valid_bars": 20,
+    "stop_atr_buffer": 0.25,
+    "target_r": 2
+   }
+  },
+  "S04_DONCHIAN": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ZECUSDT",
+    "SOLUSDT",
+    "PORTALUSDT",
+    "XRPUSDT",
+    "HYPEUSDT",
+    "EVAAUSDT",
+    "WLFIUSDT",
+    "NEARUSDT"
+   ],
+   "timeframe": "1h",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "length": 20,
+    "stop_atr": 2,
+    "target_r": 2
+   }
+  },
+  "S05_RANGE_MEANREV": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ZECUSDT",
+    "SOLUSDT",
+    "PORTALUSDT",
+    "XRPUSDT",
+    "HYPEUSDT",
+    "EVAAUSDT",
+    "WLFIUSDT",
+    "NEARUSDT"
+   ],
+   "timeframe": "15m",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "bb_len": 20,
+    "bb_k": 2,
+    "rsi_len": 7,
+    "rsi_low": 30,
+    "rsi_high": 70,
+    "adx_len": 14,
+    "adx_max": 20,
+    "stop_atr": 1.5
+   }
+  },
+  "S06_VWAP_RECLAIM": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "ZECUSDT",
+    "XRPUSDT",
+    "HYPEUSDT",
+    "STRKUSDT",
+    "BNBUSDT",
+    "DOGEUSDT",
+    "EVAAUSDT",
+    "NEARUSDT",
+    "CKBUSDT",
+    "1000PEPEUSDT",
+    "MEMEUSDT",
+    "FIGHTUSDT",
+    "WLFIUSDT"
+   ],
+   "timeframe": "30m",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "min_bars": 4,
+    "stop_atr_buffer": 0.25,
+    "target_r": 2
+   },
+   "opt_filters": {
+    "adx_min": {
+     "enabled": false,
+     "min": 20,
+     "period": 14
+    },
+    "aroon": {
+     "enabled": false,
+     "length": 25,
+     "min_diff": 0
+    },
+    "cooldown": {
+     "enabled": false,
+     "bars": 4
+    },
+    "ema_trend": {
+     "enabled": false,
+     "length": 200
+    },
+    "htf_trend": {
+     "enabled": false,
+     "htf_minutes": 240,
+     "length": 50
+    },
+    "liquidity": {
+     "enabled": false
+    },
+    "price_z": {
+     "enabled": true,
+     "max_abs": 2.5,
+     "window": 50
+    },
+    "regression": {
+     "enabled": false,
+     "r2_min": 0.3,
+     "window": 50
+    },
+    "retest": {
+     "enabled": true,
+     "bars": 5,
+     "length": 20
+    },
+    "roc_atr": {
+     "enabled": false,
+     "atr_len": 14,
+     "min_atr": 0.5,
+     "roc_len": 10
+    },
+    "rsi_band": {
+     "enabled": false,
+     "long_min": 50,
+     "period": 14,
+     "short_max": 50
+    },
+    "volume_z": {
+     "enabled": true,
+     "window": 50,
+     "z_min": 1
+    },
+    "vwap_residual_z": {
+     "enabled": true,
+     "max_abs": 2,
+     "window": 48,
+     "z_window": 96
+    },
+    "vwap_slope": {
+     "enabled": true,
+     "slope_bars": 4,
+     "window": 48
+    }
+   }
+  },
+  "S07_SQUEEZE": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ZECUSDT",
+    "SOLUSDT",
+    "PORTALUSDT",
+    "XRPUSDT",
+    "HYPEUSDT",
+    "EVAAUSDT",
+    "WLFIUSDT",
+    "NEARUSDT"
+   ],
+   "timeframe": "15m",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "bb_len": 20,
+    "bb_k": 2,
+    "kc_len": 20,
+    "kc_mult": 1.5,
+    "lookback": 3,
+    "vol_len": 20,
+    "stop_atr": 1.5,
+    "target_r": 2
+   }
+  },
+  "S08_FUNDING_OI": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ZECUSDT",
+    "SOLUSDT",
+    "PORTALUSDT",
+    "XRPUSDT",
+    "HYPEUSDT",
+    "EVAAUSDT",
+    "WLFIUSDT",
+    "NEARUSDT"
+   ],
+   "timeframe": "1h",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "funding_lookback": 90,
+    "funding_pct_hi": 95,
+    "funding_pct_lo": 5,
+    "oi_change_h": 24,
+    "oi_pct": 80,
+    "oi_min_days": 7,
+    "swing_bars": 12,
+    "max_funding_age_h": 9,
+    "max_oi_age_min": 60,
+    "stop_atr_buffer": 0.25,
+    "target_r": 2
+   }
+  },
+  "S09_PREV_DAY_FAIL": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ZECUSDT",
+    "SOLUSDT",
+    "PORTALUSDT",
+    "XRPUSDT",
+    "HYPEUSDT",
+    "EVAAUSDT",
+    "WLFIUSDT",
+    "NEARUSDT"
+   ],
+   "timeframe": "15m",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "stop_atr_buffer": 0.25,
+    "target_mode": "VWAP",
+    "target_r": 2
+   }
+  },
+  "S10_CVD_DIVERGENCE": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ZECUSDT",
+    "SOLUSDT",
+    "PORTALUSDT",
+    "XRPUSDT",
+    "HYPEUSDT",
+    "EVAAUSDT",
+    "WLFIUSDT",
+    "NEARUSDT"
+   ],
+   "timeframe": "15m",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "left": 3,
+    "right": 3,
+    "valid_bars": 12,
+    "stop_atr_buffer": 0.25,
+    "target_r": 2
+   }
+  },
+  "S11_CROSS_CRYPTO_LEAD_LAG": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ZECUSDT",
+    "SOLUSDT",
+    "PORTALUSDT",
+    "XRPUSDT",
+    "HYPEUSDT",
+    "EVAAUSDT",
+    "WLFIUSDT",
+    "NEARUSDT"
+   ],
+   "timeframe": "1m",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "train_minutes": 2880,
+    "refit_minutes": 60,
+    "val_frac": 0.2,
+    "n_lambda": 12,
+    "lambda_min_ratio": 0.01,
+    "gamma": 1,
+    "ridge_alpha": 1,
+    "min_symbols": 20,
+    "universe_size": 100,
+    "stop_sigma10": 2
+   }
+  },
+  "S12_FIBONACCI_TREND_PULLBACK": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ZECUSDT",
+    "SOLUSDT",
+    "WLFIUSDT",
+    "EVAAUSDT",
+    "PORTALUSDT",
+    "BTWUSDT",
+    "HYPEUSDT",
+    "XRPUSDT"
+   ],
+   "timeframe": "4h",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "stop_buf_atr": 0.1
+   }
+  },
+  "S13_ORDER_BLOCK_BOS_RETEST": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ZECUSDT",
+    "SOLUSDT",
+    "WLFIUSDT",
+    "EVAAUSDT",
+    "PORTALUSDT",
+    "BTWUSDT",
+    "HYPEUSDT",
+    "XRPUSDT"
+   ],
+   "timeframe": "1h",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "stop_buf_atr": 0.1
+   }
+  },
+  "S14_SUPPLY_DEMAND_RETEST": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ZECUSDT",
+    "SOLUSDT",
+    "WLFIUSDT",
+    "EVAAUSDT",
+    "PORTALUSDT",
+    "BTWUSDT",
+    "HYPEUSDT",
+    "XRPUSDT"
+   ],
+   "timeframe": "15m",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {}
+  },
+  "S15_PIVOT_SR_BREAKOUT_RETEST": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ZECUSDT",
+    "SOLUSDT",
+    "WLFIUSDT",
+    "EVAAUSDT",
+    "PORTALUSDT",
+    "BTWUSDT",
+    "HYPEUSDT",
+    "XRPUSDT"
+   ],
+   "timeframe": "15m",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {}
+  },
+  "S16_SMC_SWEEP_MSS_RETEST": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ZECUSDT",
+    "SOLUSDT",
+    "WLFIUSDT",
+    "EVAAUSDT",
+    "PORTALUSDT",
+    "BTWUSDT",
+    "HYPEUSDT",
+    "XRPUSDT"
+   ],
+   "timeframe": "15m",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "htf_left": 3,
+    "htf_right": 3,
+    "liq_left": 3,
+    "liq_right": 3,
+    "int_left": 2,
+    "int_right": 2,
+    "mss_max_bars": 8,
+    "disp_atr": 1,
+    "ob_lookback": 3,
+    "retest_max_bars": 12,
+    "stop_buf_atr": 0.1
+   }
+  },
+  "S17_COINTEGRATION_PAIRS": {
+   "active": false,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT"
+   ],
+   "timeframe": "1h",
+   "hours": {
+    "mode": "24_7",
+    "timezone": "Europe/Istanbul",
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "start": "00:00",
+    "end": "23:59"
+   },
+   "params": {
+    "universe_size": 30,
+    "training_days": 30,
+    "discovery_interval_h": 24,
+    "refit_interval_h": 24,
+    "min_correlation": 0.7,
+    "cointegration_pvalue": 0.05,
+    "fdr_enabled": true,
+    "fdr_threshold": 0.05,
+    "min_beta": 0.2,
+    "max_beta": 5.0,
+    "z_lookback": 120,
+    "entry_mode": "THRESHOLD_CROSS",
+    "entry_z": 2.0,
+    "max_entry_z": 3.25,
+    "exit_z": 0.5,
+    "stop_z": 3.5,
+    "min_half_life": 2.0,
+    "max_half_life": 72.0,
+    "max_holding_bars": 48,
+    "holding_mode": "FIXED",
+    "half_life_holding_mult": 3.0,
+    "max_hedge_error_pct": 5.0,
+    "max_active_pairs": 2,
+    "beta_instability_pct": 25.0
+   }
+  },
+  "S18_INTRADAY_MOMENTUM": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT"
+   ],
+   "timeframe": "15m",
+   "hours": {
+    "mode": "24_7",
+    "timezone": "Europe/Istanbul",
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "start": "00:00",
+    "end": "23:59"
+   },
+   "params": {
+    "algorithm": "ADAPTIVE_Z",
+    "momentum_enabled": true,
+    "reversal_enabled": true,
+    "return_horizon_h": 4,
+    "z_lookback": 96,
+    "adx_period": 14,
+    "momentum_adx": 25.0,
+    "reversal_adx": 20.0,
+    "regime_hysteresis": 3.0,
+    "regime_persistence": 2,
+    "ema_fast": 20,
+    "ema_medium": 50,
+    "ema_slow": 200,
+    "max_trend_gap_atr": 1.0,
+    "max_atr_pct_ratio": 2.5,
+    "momentum_entry_z": 1.0,
+    "momentum_max_z": 2.5,
+    "reversal_entry_z": 2.0,
+    "reversal_exit_z": 0.5,
+    "rsi_period": 14,
+    "rsi_oversold": 30.0,
+    "rsi_overbought": 70.0,
+    "confirmation": "COMBINED",
+    "confirmation_window": 3,
+    "bb_period": 20,
+    "bb_k": 2.0,
+    "atr_period": 14,
+    "momentum_stop_atr": 1.5,
+    "reversal_stop_atr": 1.25,
+    "momentum_target_r": 2.0,
+    "reversal_target": "FIXED_R",
+    "reversal_target_r": 1.5,
+    "momentum_holding_min": 240,
+    "reversal_holding_min": 120,
+    "volume_filter": true,
+    "min_volume_ratio": 0.5,
+    "retest_filter": false,
+    "retest_bars": 4,
+    "htf_filter": false,
+    "cost_bps": 12.0,
+    "legacy_mode": "MOMENTUM",
+    "formation_bars": 6,
+    "min_move_atr": 1.5,
+    "stop_atr": 1.5,
+    "target_r": 0.0
+   }
+  },
+  "S19_CROSS_SECTIONAL_MOMENTUM": {
+   "active": false,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT"
+   ],
+   "timeframe": "1h",
+   "hours": {
+    "mode": "24_7",
+    "timezone": "Europe/Istanbul",
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "start": "00:00",
+    "end": "23:59"
+   },
+   "params": {
+    "universe_size": 100,
+    "min_universe": 20,
+    "mode": "MARKET_NEUTRAL_BASKET",
+    "short_lookback": 4,
+    "medium_lookback": 12,
+    "long_lookback": 24,
+    "short_weight": 0.5,
+    "medium_weight": 0.3,
+    "long_weight": 0.2,
+    "vol_lookback": 48,
+    "vol_method": "SQRT_SCALING",
+    "entry_percentile": 10.0,
+    "exit_percentile": 25.0,
+    "rebalance_minutes": 240,
+    "max_long": 3,
+    "max_short": 3,
+    "rank_persistence": 2,
+    "stop_atr": 2.0,
+    "target_r": 2.0,
+    "inverse_volatility": true,
+    "beta_tolerance": 0.05,
+    "max_turnover_per_rebalance": 2,
+    "rebalance_cost_filter_enabled": true,
+    "min_holding_minutes": 240,
+    "max_holding_minutes": 5760
+   }
+  },
+  "S20_SUPERTREND": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "ZECUSDT",
+    "SOLUSDT",
+    "STRKUSDT",
+    "POWERUSDT",
+    "XRPUSDT",
+    "HYPEUSDT",
+    "BNBUSDT",
+    "DOGEUSDT"
+   ],
+   "timeframe": "15m",
+   "hours": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "end": "23:59",
+    "mode": "24_7",
+    "start": "00:00",
+    "timezone": "Europe/Istanbul"
+   },
+   "params": {
+    "period": 10,
+    "mult": 3
+   },
+   "opt_filters": {
+    "adx_min": {
+     "enabled": false,
+     "min": 20,
+     "period": 14,
+     "tf_minutes": 0
+    },
+    "aroon": {
+     "enabled": false,
+     "length": 25,
+     "min_diff": 0
+    },
+    "confirm": {
+     "enabled": true,
+     "bars": 1,
+     "expiry_bars": 3,
+     "type": "CLOSE_BEYOND_SIGNAL_EXTREME"
+    },
+    "cooldown": {
+     "enabled": false,
+     "bars": 4
+    },
+    "ema_trend": {
+     "enabled": false,
+     "length": 200
+    },
+    "htf_trend": {
+     "enabled": false,
+     "htf_minutes": 240,
+     "length": 50,
+     "method": "EMA",
+     "persist_bars": 1
+    },
+    "liquidity": {
+     "enabled": false
+    },
+    "price_z": {
+     "enabled": false,
+     "max_abs": 2.5,
+     "window": 50
+    },
+    "regression": {
+     "enabled": false,
+     "min_norm_slope": 0,
+     "r2_min": 0.3,
+     "window": 50
+    },
+    "retest": {
+     "enabled": false,
+     "bars": 5,
+     "length": 20
+    },
+    "roc_atr": {
+     "enabled": false,
+     "atr_len": 14,
+     "min_atr": 0.5,
+     "roc_len": 10
+    },
+    "rsi_band": {
+     "enabled": false,
+     "long_min": 50,
+     "period": 14,
+     "short_max": 50
+    },
+    "stop_mult": {
+     "enabled": false,
+     "k": 1
+    },
+    "volume_z": {
+     "enabled": false,
+     "window": 50,
+     "z_min": 1
+    },
+    "vwap_residual_z": {
+     "enabled": false,
+     "max_abs": 2,
+     "window": 48,
+     "z_window": 96
+    },
+    "vwap_slope": {
+     "enabled": false,
+     "slope_bars": 4,
+     "window": 48
+    }
+   }
+  },
+  "S21_ELLIOTT_WAVE": {
+   "active": true,
+   "symbols": [
+    "BTCUSDT",
+    "ETHUSDT"
+   ],
+   "timeframe": "4h",
+   "hours": {
+    "mode": "24_7",
+    "timezone": "Europe/Istanbul",
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "start": "00:00",
+    "end": "23:59"
+   },
+   "params": {
+    "stop_buf_atr": 0.1,
+    "target_fib": 0.5
+   }
+  }
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "settings": {
+  "enabled": false,
+  "stops_in_row": 3,
+  "stops_in_row_cooldown_min": 120,
+  "daily_stop_limit": 120,
+  "low_profit_lookback": 6,
+  "low_profit_block_h": 12,
+  "scope": "GLOBAL",
+  "reset_timezone": "Europe/Istanbul",
+  "reset_hour": 0,
+  "count_initial_stop": true,
+  "count_negative_trailing_stop": true,
+  "count_positive_trailing_stop": false,
+  "count_manual_loss": false,
+  "count_protection_failure": false,
+  "minimum_loss_threshold_usdt": 0,
+  "minimum_loss_threshold_r": 0,
+  "consecutive_scope": "SYMBOL",
+  "reset_on_profitable_trade": true,
+  "count_only_stop_exits": true,
+  "low_profit_min_sample": 0,
+  "low_profit_net_threshold": 0,
+  "low_profit_pf_threshold": 0,
+  "symbol_daily_loss_enabled": false,
+  "max_daily_symbol_loss_usdt": 0,
+  "max_daily_symbol_loss_r": 0,
+  "symbol_cooldown_minutes": 0
+ },
+ "updated_at_ms": 1796502444226,
+ "by": "arayüz (yerel kullanıcı)"
+}
