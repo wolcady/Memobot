@@ -1,0 +1,2860 @@
+{
+ "generator": "tools/strategy_inventory.py 1.0.0",
+ "config_source": "/home/claude/memobot/config.yaml",
+ "not_included": [
+  "data/strategy_settings.json (kullanıcının açtığı stratejiler / parametreleri)",
+  "data/coordinator_policy.json",
+  "data/risk_limits.json",
+  "data/entry_guards.json"
+ ],
+ "totals": {
+  "strategies": 21,
+  "core": 10,
+  "research": 11,
+  "default_active": [
+   "S01_ALPHATREND",
+   "S02_EMA_TREND",
+   "S03_FVG",
+   "S04_DONCHIAN",
+   "S05_RANGE_MEANREV",
+   "S06_VWAP_RECLAIM",
+   "S07_SQUEEZE",
+   "S08_FUNDING_OI",
+   "S09_PREV_DAY_FAIL",
+   "S10_CVD_DIVERGENCE"
+  ],
+  "not_bar_driven": [
+   "S11_CROSS_CRYPTO_LEAD_LAG",
+   "S17_COINTEGRATION_PAIRS",
+   "S19_CROSS_SECTIONAL_MOMENTUM"
+  ],
+  "params_total": 177,
+  "score_family_neutral": [
+   "S06_VWAP_RECLAIM",
+   "S11_CROSS_CRYPTO_LEAD_LAG",
+   "S17_COINTEGRATION_PAIRS",
+   "S18_INTRADAY_MOMENTUM",
+   "S19_CROSS_SECTIONAL_MOMENTUM",
+   "S20_SUPERTREND",
+   "S21_ELLIOTT_WAVE"
+  ]
+ },
+ "strategies": [
+  {
+   "strategy_id": "S01_ALPHATREND",
+   "number": 1,
+   "name": "AlphaTrend",
+   "version": "1.0.0",
+   "group": "CORE",
+   "default_active": true,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "15m",
+   "timeframes": [
+    "15m",
+    "30m",
+    "1h",
+    "2h",
+    "4h"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "ap": {
+     "default": 14,
+     "label": "Periyot (AP)",
+     "min": 2,
+     "max": 100,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "coeff": {
+     "default": 1.0,
+     "label": "Çarpan (coeff)",
+     "min": 0.1,
+     "max": 5,
+     "step": 0.1,
+     "type": "float",
+     "choices": null
+    },
+    "use_mfi": {
+     "default": true,
+     "label": "Hacim varsa MFI kullan",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "bool",
+     "choices": null
+    }
+   },
+   "rules": [
+    "ATR = SMA(TR, AP); upT = low − ATR×coeff; downT = high + ATR×coeff.",
+    "MFI(hlc3, AP) ≥ 50 ise (hacim yoksa RSI(close, AP) ≥ 50) AT = max(upT, AT[1]) mantığı; değilse AT = min(downT, AT[1]).",
+    "AL: AT, AT[2]'yi yukarı keser; SAT: aşağı keser. Ardışık aynı yönlü sinyaller tekrarlanmaz.",
+    "AL: flat ise long; short varsa kapat ve Risk/Haber izin verirse long'a dön. SAT bunun tersi.",
+    "Takip stopu AlphaTrend çizgisidir; yalnızca pozisyon lehine ilerler. Stop pozisyonu kapatır, ters işlem açmaz.",
+    "Aynı yönde pozisyona ekleme yapılmaz. Hedef yoktur (çıkış: stop veya ters sinyal)."
+   ],
+   "score_family": "TREND",
+   "trigger_checks_not_rescored": [],
+   "suggested_filters": [
+    "adx_min",
+    "regression",
+    "roc_atr",
+    "confirm",
+    "htf_trend",
+    "stop_mult"
+   ]
+  },
+  {
+   "strategy_id": "S02_EMA_TREND",
+   "number": 2,
+   "name": "EMA Trend Kırılımı",
+   "version": "1.0.0",
+   "group": "CORE",
+   "default_active": true,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "15m",
+   "timeframes": [
+    "15m",
+    "30m",
+    "1h",
+    "2h",
+    "4h"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "ema_fast": {
+     "default": 20,
+     "label": "Tetik EMA",
+     "min": 5,
+     "max": 100,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "ema_mid": {
+     "default": 50,
+     "label": "Filtre EMA (hızlı)",
+     "min": 10,
+     "max": 200,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "ema_slow": {
+     "default": 200,
+     "label": "Filtre EMA (yavaş)",
+     "min": 50,
+     "max": 400,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "stop_atr": {
+     "default": 1.5,
+     "label": "Stop (ATR çarpanı)",
+     "min": 0.25,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    },
+    "target_r": {
+     "default": 2.0,
+     "label": "Hedef (R)",
+     "min": 0,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "EMA50 > EMA200 ise yalnızca long, EMA50 < EMA200 ise yalnızca short; veri yetersizse yeni pozisyon yok.",
+    "Long: kapanış EMA20'yi aşağıdan yukarı keser. Short: yukarıdan aşağı keser.",
+    "Stop: giriş referansı ∓ ATR(14) × çarpan; hedef: gerçekleşen girişe göre R (0 = hedef yok).",
+    "Trend filtresi açık pozisyonun tersine dönerse pozisyon kapatılır; ters yöne otomatik dönülmez.",
+    "Aynı yönde pozisyona ekleme yapılmaz."
+   ],
+   "score_family": "TREND",
+   "trigger_checks_not_rescored": [
+    "ema_trend_15m"
+   ],
+   "suggested_filters": [
+    "retest",
+    "adx_min",
+    "rsi_band",
+    "htf_trend",
+    "regression",
+    "aroon"
+   ]
+  },
+  {
+   "strategy_id": "S03_FVG",
+   "number": 3,
+   "name": "Swing Imbalance / FVG",
+   "version": "1.0.0",
+   "group": "CORE",
+   "default_active": true,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "4h",
+   "timeframes": [
+    "15m",
+    "30m",
+    "1h",
+    "2h",
+    "4h"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "body_atr_min": {
+     "default": 0.5,
+     "label": "Orta mum gövdesi (ATR)",
+     "min": 0,
+     "max": 5,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "gap_atr_min": {
+     "default": 0.1,
+     "label": "FVG genişliği (ATR)",
+     "min": 0,
+     "max": 5,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "ema_len": {
+     "default": 200,
+     "label": "EMA",
+     "min": 20,
+     "max": 400,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "slope_bars": {
+     "default": 5,
+     "label": "EMA eğim penceresi",
+     "min": 1,
+     "max": 50,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "valid_bars": {
+     "default": 20,
+     "label": "FVG geçerlilik (mum)",
+     "min": 1,
+     "max": 200,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "stop_atr_buffer": {
+     "default": 0.25,
+     "label": "Stop tamponu (ATR)",
+     "min": 0,
+     "max": 5,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "target_r": {
+     "default": 2.0,
+     "label": "Hedef (R)",
+     "min": 0,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "Boğa FVG: 1. mumun tepesi < 3. mumun dibi; ayı FVG tersi. Orta mum gövdesi ≥ 0,5×ATR14, FVG genişliği ≥ 0,1×ATR14.",
+    "Kapanış EMA200 üstünde ve EMA200 son 5 mumda yükseliyorsa yalnızca long; altında ve düşüyorsa yalnızca short.",
+    "FVG oluştuktan sonra ilk geri dönüş beklenir; FVG en fazla 20 mum geçerlidir.",
+    "Long: fiyat FVG'ye girer, alt sınırı tamamen aşmaz, orta seviyenin üzerinde yeşil kapanır (short tersi).",
+    "Stop: FVG'nin uzak sınırı ∓ 0,25×ATR14; hedef gerçekleşen girişe göre 2R.",
+    "EMA200 filtresi pozisyonun tersine dönerse kapatılır; otomatik ters işlem yok. Giriş sonraki mumda simüle edilir."
+   ],
+   "score_family": "TREND",
+   "trigger_checks_not_rescored": [
+    "ema_trend_15m"
+   ],
+   "suggested_filters": []
+  },
+  {
+   "strategy_id": "S04_DONCHIAN",
+   "number": 4,
+   "name": "Donchian Kanal Kırılımı",
+   "version": "1.0.0",
+   "group": "CORE",
+   "default_active": true,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "1h",
+   "timeframes": [
+    "15m",
+    "30m",
+    "1h",
+    "2h",
+    "4h"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "length": {
+     "default": 20,
+     "label": "Kanal uzunluğu",
+     "min": 5,
+     "max": 200,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "stop_atr": {
+     "default": 2.0,
+     "label": "Stop (ATR çarpanı)",
+     "min": 0.25,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    },
+    "target_r": {
+     "default": 2.0,
+     "label": "Hedef (R)",
+     "min": 0,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "Long: kapanış, önceki 20 tamamlanmış mumun en yüksek seviyesinin üzerinde. Short: en düşüğün altında.",
+    "Sinyal mumu kanal hesabına dahil edilmez.",
+    "Stop: giriş referansı ∓ ATR(14) × çarpan; hedef R (0 = hedef yok). Aynı yönde ekleme yapılmaz."
+   ],
+   "score_family": "TREND",
+   "trigger_checks_not_rescored": [],
+   "suggested_filters": [
+    "adx_min",
+    "volume_z",
+    "roc_atr"
+   ]
+  },
+  {
+   "strategy_id": "S05_RANGE_MEANREV",
+   "number": 5,
+   "name": "Yatay Piyasa Ortalamaya Dönüş",
+   "version": "1.0.0",
+   "group": "CORE",
+   "default_active": true,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "15m",
+   "timeframes": [
+    "15m",
+    "30m",
+    "1h",
+    "2h",
+    "4h"
+   ],
+   "higher_timeframe_filter": "1h",
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "bb_len": {
+     "default": 20,
+     "label": "Bollinger uzunluğu",
+     "min": 5,
+     "max": 100,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "bb_k": {
+     "default": 2.0,
+     "label": "Bollinger sapma",
+     "min": 0.5,
+     "max": 5,
+     "step": 0.1,
+     "type": "float",
+     "choices": null
+    },
+    "rsi_len": {
+     "default": 7,
+     "label": "RSI uzunluğu",
+     "min": 2,
+     "max": 50,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "rsi_low": {
+     "default": 30,
+     "label": "RSI alt",
+     "min": 5,
+     "max": 50,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    },
+    "rsi_high": {
+     "default": 70,
+     "label": "RSI üst",
+     "min": 50,
+     "max": 95,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    },
+    "adx_len": {
+     "default": 14,
+     "label": "ADX uzunluğu (1s)",
+     "min": 5,
+     "max": 50,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "adx_max": {
+     "default": 20,
+     "label": "ADX üst sınırı",
+     "min": 5,
+     "max": 60,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    },
+    "stop_atr": {
+     "default": 1.5,
+     "label": "Stop (ATR çarpanı)",
+     "min": 0.25,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "Rejim filtresi: 1 saatlik ADX(14) < 20 (yalnızca yatay rejim). Güçlü trendde yeni işlem açılmaz.",
+    "Long: önceki kapanış alt Bollinger(20,2) bandının altında, mevcut kapanış bandın içinde ve RSI(7) 30 altından toparlanıyor.",
+    "Short: önceki kapanış üst bandın üzerinde, mevcut kapanış içeride ve RSI(7) 70 üstünden geriliyor.",
+    "Hedef: sinyal anındaki orta Bollinger bandı; stop: giriş ∓ ATR(14) × çarpan."
+   ],
+   "score_family": "REVERSAL",
+   "trigger_checks_not_rescored": [
+    "adx"
+   ],
+   "suggested_filters": [
+    "price_z",
+    "adx_min",
+    "vwap_residual_z"
+   ]
+  },
+  {
+   "strategy_id": "S06_VWAP_RECLAIM",
+   "number": 6,
+   "name": "Günlük VWAP Geri Kazanımı",
+   "version": "1.0.0",
+   "group": "CORE",
+   "default_active": true,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "15m",
+   "timeframes": [
+    "15m",
+    "30m",
+    "1h",
+    "2h",
+    "4h"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "min_bars": {
+     "default": 4,
+     "label": "Gün başından en az mum",
+     "min": 1,
+     "max": 48,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "stop_atr_buffer": {
+     "default": 0.25,
+     "label": "Stop tamponu (ATR)",
+     "min": 0,
+     "max": 5,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "target_r": {
+     "default": 2.0,
+     "label": "Hedef (R)",
+     "min": 0,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "Günlük VWAP UTC 00:00'da sıfırlanır; mum VWAP'ı = kotasyon hacmi / baz hacim (Binance kline alanları).",
+    "Long: önceki kapanış VWAP üstünde; mum VWAP'a geri çekilir (dip ≤ VWAP) ve VWAP üstünde kapanır.",
+    "Short: önceki kapanış VWAP altında; mum VWAP'a yükselir ve VWAP altında kapanır.",
+    "Sinyal kapanışta kesinleşir, giriş sonraki mumda. VWAP veya hacim eksik/geçersizse sinyal yok.",
+    "Stop: sinyal mumunun dibi/tepesi ∓ 0,25×ATR14; hedef R."
+   ],
+   "score_family": "NEUTRAL",
+   "trigger_checks_not_rescored": [],
+   "suggested_filters": [
+    "volume_z",
+    "vwap_slope",
+    "vwap_residual_z",
+    "retest",
+    "price_z"
+   ]
+  },
+  {
+   "strategy_id": "S07_SQUEEZE",
+   "number": 7,
+   "name": "Volatilite Sıkışması ve Açılımı",
+   "version": "1.0.0",
+   "group": "CORE",
+   "default_active": true,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "15m",
+   "timeframes": [
+    "15m",
+    "30m",
+    "1h",
+    "2h",
+    "4h"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "bb_len": {
+     "default": 20,
+     "label": "Bollinger uzunluğu",
+     "min": 5,
+     "max": 100,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "bb_k": {
+     "default": 2.0,
+     "label": "Bollinger sapma",
+     "min": 0.5,
+     "max": 5,
+     "step": 0.1,
+     "type": "float",
+     "choices": null
+    },
+    "kc_len": {
+     "default": 20,
+     "label": "Keltner uzunluğu",
+     "min": 5,
+     "max": 100,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "kc_mult": {
+     "default": 1.5,
+     "label": "Keltner ATR çarpanı",
+     "min": 0.5,
+     "max": 5,
+     "step": 0.1,
+     "type": "float",
+     "choices": null
+    },
+    "lookback": {
+     "default": 3,
+     "label": "Sıkışma geriye bakış (mum)",
+     "min": 1,
+     "max": 20,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "vol_len": {
+     "default": 20,
+     "label": "Hacim medyanı (mum)",
+     "min": 5,
+     "max": 200,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "stop_atr": {
+     "default": 1.5,
+     "label": "Stop (ATR çarpanı)",
+     "min": 0.25,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    },
+    "target_r": {
+     "default": 2.0,
+     "label": "Hedef (R)",
+     "min": 0,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "Sıkışma: Bollinger(20,2) bantları Keltner(EMA20 ± 1,5×ATR20) kanalının içinde.",
+    "Son 3 mum içinde sıkışma varsa ve kapanış Keltner kanalının dışına çıkarsa, açılım yönünde sinyal.",
+    "Hacim, önceki 20 mumun medyan hacmini aşmalı (mevcut mum hariç).",
+    "Stop: giriş ∓ ATR(14) × çarpan; hedef R. Yalnızca kapanmış mumla."
+   ],
+   "score_family": "TREND",
+   "trigger_checks_not_rescored": [
+    "volume"
+   ],
+   "suggested_filters": [
+    "volume_z",
+    "roc_atr",
+    "aroon"
+   ]
+  },
+  {
+   "strategy_id": "S08_FUNDING_OI",
+   "number": 8,
+   "name": "Fonlama ve Açık Pozisyon Aşırılığı Dönüşü",
+   "version": "1.0.0",
+   "group": "CORE",
+   "default_active": true,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "1h",
+   "timeframes": [
+    "15m",
+    "30m",
+    "1h",
+    "2h",
+    "4h"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc",
+    "funding",
+    "open_interest"
+   ],
+   "params": {
+    "funding_lookback": {
+     "default": 90,
+     "label": "Fonlama dağılımı (kayıt)",
+     "min": 20,
+     "max": 1000,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "funding_pct_hi": {
+     "default": 95,
+     "label": "Aşırı pozitif yüzdelik",
+     "min": 50,
+     "max": 100,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    },
+    "funding_pct_lo": {
+     "default": 5,
+     "label": "Aşırı negatif yüzdelik",
+     "min": 0,
+     "max": 50,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    },
+    "oi_change_h": {
+     "default": 24,
+     "label": "OI değişim penceresi (saat)",
+     "min": 1,
+     "max": 72,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "oi_pct": {
+     "default": 80,
+     "label": "OI birikim yüzdeliği",
+     "min": 50,
+     "max": 100,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    },
+    "oi_min_days": {
+     "default": 7,
+     "label": "En az OI geçmişi (gün)",
+     "min": 1,
+     "max": 30,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "swing_bars": {
+     "default": 12,
+     "label": "Salınım penceresi (mum)",
+     "min": 3,
+     "max": 100,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "max_funding_age_h": {
+     "default": 9,
+     "label": "Fonlama en fazla yaş (saat)",
+     "min": 1,
+     "max": 48,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    },
+    "max_oi_age_min": {
+     "default": 60,
+     "label": "OI en fazla yaş (dk)",
+     "min": 15,
+     "max": 600,
+     "step": 5,
+     "type": "float",
+     "choices": null
+    },
+    "stop_atr_buffer": {
+     "default": 0.25,
+     "label": "Stop tamponu (ATR)",
+     "min": 0,
+     "max": 5,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "target_r": {
+     "default": 2.0,
+     "label": "Hedef (R)",
+     "min": 0,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "Fonlama oranı son 90 fonlama kaydının dağılımıyla karşılaştırılır: ≥ %95 yüzdelik ve pozitif = aşırı pozitif; ≤ %5 ve negatif = aşırı negatif.",
+    "Açık pozisyon (Binance openInterestHist, sumOpenInterest = baz varlık adedi) 24 saatlik değişimi, son 30 günün 24 saatlik değişim dağılımında ≥ %80 yüzdelik olmalı (birikim).",
+    "Tek başına aşırı fonlama yeterli değildir. Short: aşırı pozitif fonlama + birikim + son 12 mumun tepesi son 3 mumda ve kapanış önceki mumun dibinin altında. Long tersi.",
+    "Fonlama veya açık pozisyon verisi eksik, bayat ya da birimi doğrulanmamışsa sinyal yok.",
+    "Stop: son 12 mumun uç seviyesi ∓ 0,25×ATR14; hedef R. Eşikler başlangıç varsayımıdır, kârlılığı kanıtlanmış değildir."
+   ],
+   "score_family": "REVERSAL",
+   "trigger_checks_not_rescored": [],
+   "suggested_filters": []
+  },
+  {
+   "strategy_id": "S09_PREV_DAY_FAIL",
+   "number": 9,
+   "name": "Önceki Gün Seviyesi Kırılım Başarısızlığı",
+   "version": "1.0.0",
+   "group": "CORE",
+   "default_active": true,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "15m",
+   "timeframes": [
+    "15m",
+    "30m",
+    "1h",
+    "2h",
+    "4h"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "stop_atr_buffer": {
+     "default": 0.25,
+     "label": "Stop tamponu (ATR)",
+     "min": 0,
+     "max": 5,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "target_mode": {
+     "default": "VWAP",
+     "label": "Hedef türü",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "choice",
+     "choices": [
+      "VWAP",
+      "R"
+     ]
+    },
+    "target_r": {
+     "default": 2.0,
+     "label": "Hedef (R)",
+     "min": 0.25,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "Referans: önceki UTC gününün tepesi (PDH) ve dibi (PDL); önceki gün eksiksiz olmalı.",
+    "Short: fitil PDH'yi aşar, kapanış PDH altında. Long: fitil PDL'nin altına iner, kapanış PDL üstünde.",
+    "Sinyal kapanışta kesinleşir, giriş sonraki mumda. Aynı seviyeden ikinci sinyal yok.",
+    "Stop: taşma ucu ∓ 0,25×ATR14. Hedef: günlük VWAP kâr yönündeyse VWAP, değilse R."
+   ],
+   "score_family": "REVERSAL",
+   "trigger_checks_not_rescored": [],
+   "suggested_filters": []
+  },
+  {
+   "strategy_id": "S10_CVD_DIVERGENCE",
+   "number": 10,
+   "name": "CVD Uyumsuzluğu ve Fiyat Teyidi",
+   "version": "1.0.0",
+   "group": "CORE",
+   "default_active": true,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "15m",
+   "timeframes": [
+    "15m",
+    "30m",
+    "1h",
+    "2h",
+    "4h"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc",
+    "taker_buy_volume"
+   ],
+   "params": {
+    "left": {
+     "default": 3,
+     "label": "Pivot sol (mum)",
+     "min": 1,
+     "max": 20,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "right": {
+     "default": 3,
+     "label": "Pivot sağ (mum)",
+     "min": 1,
+     "max": 20,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "valid_bars": {
+     "default": 12,
+     "label": "Teyit penceresi (mum)",
+     "min": 1,
+     "max": 100,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "stop_atr_buffer": {
+     "default": 0.25,
+     "label": "Stop tamponu (ATR)",
+     "min": 0,
+     "max": 5,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "target_r": {
+     "default": 2.0,
+     "label": "Hedef (R)",
+     "min": 0,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "Mum deltası = taker alış baz hacmi − taker satış baz hacmi (= 2×takerBuyBase − hacim; Binance kline alanları); CVD bunun toplamı.",
+    "Pivotlar yalnızca sağındaki 3 mum kapandıktan sonra onaylanır; gelecekteki veri geçmiş sinyale sızmaz.",
+    "Long: fiyat daha düşük onaylı dip, CVD daha yüksek dip; ardından mum önceki mumun tepesinin üzerinde kapanır.",
+    "Short: fiyat daha yüksek onaylı tepe, CVD daha düşük tepe; ardından mum önceki mumun dibinin altında kapanır.",
+    "Uyumsuzluk tek başına yeterli değildir; kapanış teyidi şarttır (en fazla 12 mum içinde).",
+    "Taker hacmi eksik/doğrulanmamışsa sinyal yok; order book CVD yerine kullanılmaz. Stop: pivot ∓ 0,25×ATR14; hedef 2R."
+   ],
+   "score_family": "REVERSAL",
+   "trigger_checks_not_rescored": [
+    "taker_delta"
+   ],
+   "suggested_filters": [
+    "liquidity",
+    "price_z",
+    "volume_z"
+   ]
+  },
+  {
+   "strategy_id": "S11_CROSS_CRYPTO_LEAD_LAG",
+   "number": 11,
+   "name": "Çapraz Kripto Öncü-Gecikmeli Momentum",
+   "version": "0.2.0",
+   "group": "RESEARCH",
+   "default_active": false,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": false,
+   "default_timeframe": "1m",
+   "timeframes": [
+    "1m"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc_1m_universe",
+    "quote_volume_1m"
+   ],
+   "params": {
+    "train_minutes": {
+     "default": 2880,
+     "label": "Eğitim penceresi (dakika)",
+     "min": 600,
+     "max": 10080,
+     "step": 60,
+     "type": "int",
+     "choices": null
+    },
+    "refit_minutes": {
+     "default": 60,
+     "label": "Model yenileme (dakika)",
+     "min": 10,
+     "max": 1440,
+     "step": 10,
+     "type": "int",
+     "choices": null
+    },
+    "val_frac": {
+     "default": 0.2,
+     "label": "Validasyon payı (eğitimin sonu)",
+     "min": 0.1,
+     "max": 0.4,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "n_lambda": {
+     "default": 12,
+     "label": "λ ızgarası (adet)",
+     "min": 3,
+     "max": 50,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "lambda_min_ratio": {
+     "default": 0.01,
+     "label": "En küçük λ / λmax",
+     "min": 0.001,
+     "max": 0.5,
+     "step": 0.001,
+     "type": "float",
+     "choices": null
+    },
+    "gamma": {
+     "default": 1.0,
+     "label": "Adaptive ağırlık üssü (γ)",
+     "min": 0.25,
+     "max": 3.0,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    },
+    "ridge_alpha": {
+     "default": 1.0,
+     "label": "1. aşama ridge cezası",
+     "min": 0.001,
+     "max": 100.0,
+     "step": 0.1,
+     "type": "float",
+     "choices": null
+    },
+    "min_symbols": {
+     "default": 20,
+     "label": "En az uygun sembol",
+     "min": 5,
+     "max": 100,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "universe_size": {
+     "default": 100,
+     "label": "Evren üst sınırı (sembol)",
+     "min": 10,
+     "max": 100,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "stop_sigma10": {
+     "default": 2.0,
+     "label": "Stop mesafesi (σ10dk çarpanı; varsayım)",
+     "min": 0.5,
+     "max": 10.0,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "Özellik evreni: doğrulanmış ilk 100 USDⓈ-M perpetual için 1 dakikalık kline akışı (ayrı bağlantı, REST geçmişi ve boşluk onarımı). Her karar anında evren, o ana kadar bilinen 24 saatlik kotasyon hacmiyle sıralanır (en fazla 100).",
+    "Özellikler: diğer sembollerin karar anına kadar tamamlanmış 1, 5 ve 10 dakikalık getirileri. Hedef: sonraki 10 dakikalık getiri.",
+    "Model: hedef sembol başına Adaptive LASSO; yalnızca etiketi tamamlanmış geçmiş satırlar; kronolojik validasyonla λ seçimi; eğitim/validasyon arasında 10 dk purge/embargo; standardizasyon yalnızca eğitimden. Model her sınırdan 5 dk önce o ana kadarki veriyle (ayrı işlemde) yenilenir; karar anında yalnızca tahmin yapılır.",
+    "Her 10 dakikada: tahminler sıralanır; üst beşte bir LONG (tahmin > 0 ve > maliyet), alt beşte bir SHORT (tahmin < 0 ve |tahmin| > maliyet). Maliyet = 2 × taker ücreti + giriş ve stop kayması (Risk ayarları). Eksik veri veya yakınsamayan model → tahmin yok (sıfır sayılmaz).",
+    "İşlem yalnızca bu stratejinin COİNLER listesinde seçili ve canlı verisi olan sembollerde açılır (seçilmeyen sembollerin sinyali kaydedilir, emir oluşmaz). Açık pozisyonu olan sembole ekleme / ters çevirme yok.",
+    "Stop (yapısal tanım verilmediği için varsayım, ayarlanabilir): giriş ∓ max(1 tick, k × σ10dk × fiyat); σ10dk = eğitim penceresindeki örtüşmeyen 10 dakikalık getirilerin standart sapması. Sabit hedef yok: ortak takip eden stop. 10 dk ufuk zorunlu kapanış değildir.",
+    "Koordinatör, Haber, Risk ve Yürütme diğer stratejilerle aynıdır; Risk reddi aşılamaz."
+   ],
+   "score_family": "NEUTRAL",
+   "trigger_checks_not_rescored": [],
+   "suggested_filters": []
+  },
+  {
+   "strategy_id": "S12_FIBONACCI_TREND_PULLBACK",
+   "number": 12,
+   "name": "Fibonacci Trend Geri Çekilmesi",
+   "version": "0.1.0",
+   "group": "RESEARCH",
+   "default_active": false,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "4h",
+   "timeframes": [
+    "4h"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "stop_buf_atr": {
+     "default": 0.1,
+     "label": "Stop tamponu (ATR14 çarpanı; en az 1 tick)",
+     "min": 0.0,
+     "max": 2.0,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "Yalnızca kapanmış 4 saatlik mumlar (16 eksiksiz 15 dk mumdan, UTC sınırlı). EMA50 > EMA200: yalnızca LONG; EMA50 < EMA200: yalnızca SHORT; eşitlik / yetersiz geçmiş: yeni pozisyon yok.",
+    "Pivot (3 sol / 3 sağ) üç sağ mum kapanınca teyitli. LONG swing: teyitli pivot low → onu izleyen teyitli pivot high (low swing'in en düşük, high en yüksek noktası olmalı); SHORT tersi. Swing, high/low teyit edildiği anda sabitlenir.",
+    "Fib seviyeleri swing low'dan high'a (LONG) / high'dan low'a (SHORT): %38,2, %50, %61,8. Fırsat alanı %38,2–%61,8.",
+    "LONG: sabitlenmeden sonra kapanan 4s mum alanı test eder (dip ≤ %38,2), yeşil kapanır ve %38,2'nin üzerinde kapanır. SHORT tersi.",
+    "Swing başlangıcının (LONG: swing low) ötesinde kapanış setup'ı iptal eder. Bir swing en fazla bir sinyal üretir; yeni sinyal için yeni teyitli swing gerekir; yeni swing eskisinin yerine geçer, eski seviyeler yeniden çizilmez.",
+    "Stop: swing başlangıcının ötesi, tampon max(1 tick, k × ATR14 4s) (k ayarlanabilir, vars. 0,10), tick'e yuvarlanır. Sabit hedef yok: ortak takip eden stop. Boyut ve nihai onay Risk Ajanı'nda. Kârlılık iddiası yoktur."
+   ],
+   "score_family": "TREND",
+   "trigger_checks_not_rescored": [
+    "htf_trend"
+   ],
+   "suggested_filters": []
+  },
+  {
+   "strategy_id": "S13_ORDER_BLOCK_BOS_RETEST",
+   "number": 13,
+   "name": "Order Block BOS Retest",
+   "version": "0.1.0",
+   "group": "RESEARCH",
+   "default_active": false,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "1h",
+   "timeframes": [
+    "1h"
+   ],
+   "higher_timeframe_filter": "4h",
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "stop_buf_atr": {
+     "default": 0.1,
+     "label": "Stop tamponu (ATR14 çarpanı; en az 1 tick)",
+     "min": 0.0,
+     "max": 2.0,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "4s EMA50 > EMA200: yalnızca bullish (LONG) order block; < : yalnızca bearish (SHORT); yetersiz geçmiş/eşitlik: yeni pozisyon yok.",
+    "1s pivot (3/3) üç sağ mum kapanınca teyitli. Bullish BOS: kapanmış 1s mum en son teyitli swing high'ın üstünde kapanır; gövde ≥ ATR14 (1s, BOS mumundan önce bilinen). Bearish BOS tersi. Bir swing seviyesi bir BOS üretir.",
+    "OB: BOS'tan önceki 1–5 tamamlanmış mum içinde BOS yönüne ters renkteki en yakın mum. Bullish OB alt = mum low, üst = mum open; bearish OB alt = mum open, üst = mum high. OB, BOS mumu kapandıktan sonra aktif; bir BOS = bir OB.",
+    "Yalnızca ilk retest: OB'ye ilk dokunan kapanmış 1s mum. Bullish teyit: kapanış OB orta noktasının üstünde ve 4s trend hâlâ bullish (bearish tersi). İlk dokunuş teyitsizse OB tüketilir.",
+    "Geçersizlik: 1s kapanış bullish OB altının altında / bearish OB üstünün üstünde; BOS'tan sonra 48 mum içinde retest yoksa süre dolar; 4s trend tersine dönerse bekleyen kurulum iptal.",
+    "Stop: OB sınırının ötesi, tampon max(1 tick, k × ATR14 1s) (k vars. 0,10), tick'e yuvarlı. ATR×2 stop yok, sabit hedef yok: ortak takip eden stop. Backtest girişi sinyalden sonraki ilk 15 dk açılışı (ortak dolum modeli)."
+   ],
+   "score_family": "TREND",
+   "trigger_checks_not_rescored": [
+    "htf_trend"
+   ],
+   "suggested_filters": [
+    "volume_z",
+    "regression"
+   ]
+  },
+  {
+   "strategy_id": "S14_SUPPLY_DEMAND_RETEST",
+   "number": 14,
+   "name": "Supply & Demand Retest",
+   "version": "0.1.0",
+   "group": "RESEARCH",
+   "default_active": false,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "15m",
+   "timeframes": [
+    "15m"
+   ],
+   "higher_timeframe_filter": "4h",
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {},
+   "rules": [
+    "4s ATR14 yalnızca kapanmış 4s mumlardan; pivot (3/3) üç sağ mum kapanınca teyitli.",
+    "Base: displacement öncesi 1–4 ardışık 4s mum; toplam aralık ≤ 1,25 × ATR14 (base başlangıcında bilinen). Displacement base'ten sonraki en fazla 3 mum içinde.",
+    "Bullish displacement: en son teyitli swing high üstünde kapanış, gövde ≥ 0,8 × ATR14, kapanış mum aralığının üst %25'inde, base altından kapanışa ≥ 1,0 × ATR14. Bearish tersi.",
+    "Demand: distal = base en düşük low, proximal = base gövdelerinin en yüksek max(open, close). Supply: proximal = gövdelerin en düşük min(open, close), distal = base en yüksek high. Genişlik ≥ 1 tick ve ≤ 1,25 × ATR14.",
+    "Bölge displacement mumu kapanınca aktif; sembol ve yön başına en fazla 3 aktif bölge (en eski silinir); 30 kapanmış 4s mum geçerli; 4s kapanış distal sınırın ötesinde → geçersiz.",
+    "EMA50 > EMA200 (4s): yalnızca demand LONG; < : yalnızca supply SHORT. Yalnızca ilk retest: ilk dokunan kapanmış 15 dk mum teyit vermezse bölge kullanılmış sayılır. LONG teyit: yeşil, kapanış proximal üstünde ve aralığın üst %25'inde (SHORT tersi).",
+    "Stop: distal ∓ max(1 tick, 0,10 × ATR14 15 dk), tick'e yuvarlı. Sabit hedef yok: ortak takip eden stop."
+   ],
+   "score_family": "TREND",
+   "trigger_checks_not_rescored": [
+    "htf_trend"
+   ],
+   "suggested_filters": []
+  },
+  {
+   "strategy_id": "S15_PIVOT_SR_BREAKOUT_RETEST",
+   "number": 15,
+   "name": "Pivot Destek/Direnç Kırılımı ve Retest",
+   "version": "0.1.0",
+   "group": "RESEARCH",
+   "default_active": false,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "15m",
+   "timeframes": [
+    "15m"
+   ],
+   "higher_timeframe_filter": "4h",
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {},
+   "rules": [
+    "4s ATR14 yalnızca kapanmış 4s mumlardan; pivot (3/3) üç sağ mum kapanınca teyitli. Direnç = pivot high kümesi, destek = pivot low kümesi.",
+    "Küme: aynı tipte en az iki teyitli pivot, fiyat farkı ≤ 0,25 × ATR14 4s, aralarında ≥ 3 kapanmış 4s mum; bir pivot tek kümede. Küme ikinci pivot teyit edildiği anda aktif (geçmişe dönük işlem aranmaz).",
+    "Bant: pivot min/max ∓ max(1 tick, 0,05 × ATR14 4s); genişlik > 0,60 × ATR14 ise kullanılmaz. Ek pivot temas sayısını artırır; geometri değişirse yeni zaman damgalı sürüm saklanır (eski sinyaller eski sürümü kullanır). Kesişen aynı tip seviyeler o andan itibaren birleşir. Seviye 60 kapanmış 4s mum geçerli.",
+    "LONG kırılım: kapanmış 15 dk mum direnç üst sınırının ≥ max(1 tick, 0,05 × ATR14 15dk) üstünde kapanır (önceki kapanış bandın üstünde değilken), gövde ≥ 0,60 × ATR14 15dk, kapanış üst %25'te. Kırılımda pozisyon açılmaz; bekleyen kurulum. SHORT tersi.",
+    "Retest en fazla 8 kapanmış 15 dk mum içinde: bantla kesişen ilk mum; LONG teyit: yeşil, bandın üstünde ve üst %25'te kapanış. İlk retest teyitsizse kurulum tüketilir; retest öncesi bandın altında kapanış kurulumu iptal eder.",
+    "Karşıt seviye: sinyal anında bilinen en yakın karşıt 4s seviyeye mesafe < 1,5 × stop mesafesi ise işlem yok; karşıt seviye yoksa kontrol uygulanamadı olarak kaydedilir.",
+    "Stop: kırılan bandın karşı sınırı ∓ max(1 tick, 0,10 × ATR14 15dk), tick'e yuvarlı. Ek EMA filtresi ve sabit hedef yok."
+   ],
+   "score_family": "TREND",
+   "trigger_checks_not_rescored": [],
+   "suggested_filters": []
+  },
+  {
+   "strategy_id": "S16_SMC_SWEEP_MSS_RETEST",
+   "number": 16,
+   "name": "SMC Likidite Sweep → MSS → FVG/OB Retest",
+   "version": "0.1.0",
+   "group": "RESEARCH",
+   "default_active": false,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "15m",
+   "timeframes": [
+    "15m"
+   ],
+   "higher_timeframe_filter": "1h",
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "htf_left": {
+     "default": 3,
+     "label": "1s pivot sol mum",
+     "min": 1,
+     "max": 10,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "htf_right": {
+     "default": 3,
+     "label": "1s pivot sağ mum (teyit)",
+     "min": 1,
+     "max": 10,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "liq_left": {
+     "default": 3,
+     "label": "15 dk likidite pivotu sol mum",
+     "min": 1,
+     "max": 10,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "liq_right": {
+     "default": 3,
+     "label": "15 dk likidite pivotu sağ mum (teyit)",
+     "min": 1,
+     "max": 10,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "int_left": {
+     "default": 2,
+     "label": "15 dk internal pivot sol mum",
+     "min": 1,
+     "max": 10,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "int_right": {
+     "default": 2,
+     "label": "15 dk internal pivot sağ mum (teyit)",
+     "min": 1,
+     "max": 10,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "mss_max_bars": {
+     "default": 8,
+     "label": "Sweep → MSS en fazla mum",
+     "min": 1,
+     "max": 50,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "disp_atr": {
+     "default": 1.0,
+     "label": "Displacement: MSS gövdesi ≥ k × ATR14",
+     "min": 0.1,
+     "max": 5.0,
+     "step": 0.1,
+     "type": "float",
+     "choices": null
+    },
+    "ob_lookback": {
+     "default": 3,
+     "label": "Order block arama (MSS öncesi mum)",
+     "min": 1,
+     "max": 10,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "retest_max_bars": {
+     "default": 12,
+     "label": "MSS → retest en fazla mum (süre)",
+     "min": 1,
+     "max": 100,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "stop_buf_atr": {
+     "default": 0.1,
+     "label": "Stop tamponu (ATR14 15 dk çarpanı; en az 1 tick)",
+     "min": 0.0,
+     "max": 2.0,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "Yalnızca kapanmış mumlar. 1s yön: teyitli 1s pivot high'ın (vars. 3 sol / 3 sağ) üzerinde 1s kapanış = yukarı kırılım → yalnızca LONG; teyitli pivot low'un altında kapanış = aşağı kırılım → yalnızca SHORT. Yön ters kırılım olana kadar korunur. Kırılım yoksa, aynı 1s mumda iki yön birden kırıldıysa, veri yetersizse veya veri kalitesi bozuksa sinyal yok.",
+    "Likidite: yalnızca karar anında teyitli 15 dk pivotlar (vars. 3/3). LONG sweep: kapanmış 15 dk mum önceki teyitli bir low'un altına iner ve aynı mumda o low'un üzerinde kapanır (SHORT tersi). Süpürülen seviye, pivot zamanı ve sweep mumu kaydedilir. Bir seviye bir kez kullanılır.",
+    "MSS: sweep anında bilinen son internal pivot high (vars. 2/2) — LONG için — sweep'ten sonraki en fazla 8 mum içinde (ayarlanabilir) kapanışla yukarı kırılır; MSS mumu yön renginde ve gövdesi ≥ 1,0 × ATR14 (15 dk, MSS mumundan önce bilinen; ayarlanabilir). Seviyeyi ilk kapanışla geçen mum karar verir: displacement yetersizse setup iptal. Sweep → MSS sırası zorunludur; MSS'den önce sweep mumu low'unun altında kapanış setup'ı iptal eder.",
+    "FVG: displacement (MSS) mumu ortadaki mumdur — LONG: 3. mum low > 1. mum high, alan [1. high, 3. low]; SHORT tersi. 3. mum kapanınca bilinir. OB: MSS mumundan önceki son 3 (ayarlanabilir) mum içindeki son ters renkli mum, alan mumun low–high aralığı; MSS kapanınca bilinir. FVG ve OB ayrı saklanır; geriye dönük alan eklenmez.",
+    "Retest: alan bilindikten sonra açılan bir mumun aralığı alanla kesişir ve mum strateji yönünde kapanır (LONG: kapanış > açılış). İlk geçerli retest kullanılır; aynı mum iki alana da değerse FVG önceliklidir. Sinyal retest mumu kapandıktan sonra; backtest girişi sonraki 15 dk mumun açılışı (ortak dolum modeli). MSS'den sonra 12 mum (ayarlanabilir) içinde retest yoksa setup sona erer. Her setup en fazla bir sinyal; 1s yönünün tersine asla.",
+    "Stop: LONG sweep mumu low'unun altı, SHORT sweep mumu high'ının üstü; tampon max(1 tick, 0,1 × ATR14 15 dk) (ayarlanabilir, optimum değildir), tick'e korumacı yuvarlanır. Geçersizlik seviyesi = sweep mumu low/high. Kaldıraç, risk yüzdesi, sabit hedef veya kendi takip eden stopu yoktur: boyut ve onay Risk Ajanı'nda, çıkışlar ortak takip eden stop kurallarında. Ters sinyal açık pozisyonu çevirmez.",
+    "SMC terimleri (likidite, sweep, MSS, displacement, FVG, order block) yalnızca kapanmış mum fiyatlarından türetilen kurallardır; bot kurumsal emir akışını veya 'akıllı para' hareketini gözlemlemez. Kârlılık iddiası yoktur; varsayılanlar kanıtlanmış optimum değildir."
+   ],
+   "score_family": "TREND",
+   "trigger_checks_not_rescored": [
+    "htf_trend"
+   ],
+   "suggested_filters": []
+  },
+  {
+   "strategy_id": "S17_COINTEGRATION_PAIRS",
+   "number": 17,
+   "name": "Cointegration Pairs Trading (Eşbütünleşik Parite)",
+   "version": "1.0.0",
+   "group": "RESEARCH",
+   "default_active": false,
+   "available": false,
+   "unavailable_reason": "algoritma ve çok bacaklı yürütme motoru (mock borsa ile test edildi) hazır; gerçek Binance adaptörüne ve canlı veri akışına bağlantı kullanıcı onayı bekliyor (NOT_CONNECTED). Bağlantı tamamlanmadan etkinleştirilemez.",
+   "bar_driven": false,
+   "default_timeframe": "1h",
+   "timeframes": [
+    "1h"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "universe_size": {
+     "default": 30,
+     "label": "Coin evreni",
+     "min": 10,
+     "max": 100,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "training_days": {
+     "default": 30,
+     "label": "Eğitim penceresi (gün; alternatif 60)",
+     "min": 10,
+     "max": 180,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "discovery_interval_h": {
+     "default": 24,
+     "label": "Çift keşfi aralığı (saat)",
+     "min": 1,
+     "max": 168,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "refit_interval_h": {
+     "default": 24,
+     "label": "Model yeniden eğitimi (saat)",
+     "min": 1,
+     "max": 168,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "min_correlation": {
+     "default": 0.7,
+     "label": "En az getiri korelasyonu",
+     "min": 0.0,
+     "max": 0.99,
+     "step": 0.01,
+     "type": "float",
+     "choices": null
+    },
+    "cointegration_pvalue": {
+     "default": 0.05,
+     "label": "Eşbütünleşme p-değeri",
+     "min": 0.001,
+     "max": 0.2,
+     "step": 0.001,
+     "type": "float",
+     "choices": null
+    },
+    "fdr_enabled": {
+     "default": true,
+     "label": "FDR (Benjamini-Hochberg)",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "bool",
+     "choices": null
+    },
+    "fdr_threshold": {
+     "default": 0.05,
+     "label": "FDR eşiği",
+     "min": 0.001,
+     "max": 0.2,
+     "step": 0.001,
+     "type": "float",
+     "choices": null
+    },
+    "min_beta": {
+     "default": 0.2,
+     "label": "En az β",
+     "min": 0.01,
+     "max": 5,
+     "step": 0.01,
+     "type": "float",
+     "choices": null
+    },
+    "max_beta": {
+     "default": 5.0,
+     "label": "En fazla β",
+     "min": 0.2,
+     "max": 20,
+     "step": 0.1,
+     "type": "float",
+     "choices": null
+    },
+    "z_lookback": {
+     "default": 120,
+     "label": "Z-skor penceresi (mum)",
+     "min": 20,
+     "max": 1000,
+     "step": 10,
+     "type": "int",
+     "choices": null
+    },
+    "entry_mode": {
+     "default": "THRESHOLD_CROSS",
+     "label": "Giriş modu",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "choice",
+     "choices": [
+      "THRESHOLD_CROSS",
+      "REENTRY_CONFIRMATION"
+     ]
+    },
+    "entry_z": {
+     "default": 2.0,
+     "label": "Giriş |z|",
+     "min": 0.5,
+     "max": 6,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "max_entry_z": {
+     "default": 3.25,
+     "label": "En fazla giriş |z|",
+     "min": 1,
+     "max": 8,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "exit_z": {
+     "default": 0.5,
+     "label": "Çıkış |z|",
+     "min": 0,
+     "max": 3,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "stop_z": {
+     "default": 3.5,
+     "label": "Stop |z| (v0 deneyi: 4,0)",
+     "min": 1,
+     "max": 10,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "min_half_life": {
+     "default": 2.0,
+     "label": "En az yarı ömür (mum)",
+     "min": 1,
+     "max": 100,
+     "step": 0.5,
+     "type": "float",
+     "choices": null
+    },
+    "max_half_life": {
+     "default": 72.0,
+     "label": "En fazla yarı ömür (mum)",
+     "min": 2,
+     "max": 500,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    },
+    "max_holding_bars": {
+     "default": 48,
+     "label": "Azami süre (mum)",
+     "min": 1,
+     "max": 2000,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "holding_mode": {
+     "default": "FIXED",
+     "label": "Süre modu",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "choice",
+     "choices": [
+      "FIXED",
+      "HALF_LIFE"
+     ]
+    },
+    "half_life_holding_mult": {
+     "default": 3.0,
+     "label": "Yarı ömür katı",
+     "min": 0.5,
+     "max": 20,
+     "step": 0.5,
+     "type": "float",
+     "choices": null
+    },
+    "max_hedge_error_pct": {
+     "default": 5.0,
+     "label": "En fazla hedge hatası %",
+     "min": 0.5,
+     "max": 25,
+     "step": 0.5,
+     "type": "float",
+     "choices": null
+    },
+    "max_active_pairs": {
+     "default": 2,
+     "label": "En fazla aktif çift",
+     "min": 1,
+     "max": 10,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "beta_instability_pct": {
+     "default": 25.0,
+     "label": "β istikrarsızlık eşiği %",
+     "min": 1,
+     "max": 200,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "Evren: en likit N coin (varsayılan 30) → N(N−1)/2 aday; ortak geçmiş (ileri doldurma YOK), işlem durumu, likidite, spread, veri kalitesi ve log getiri korelasyonu ≥ 0,70 ön filtresi (korelasyon kanıt değildir).",
+    "ln A = α + β·ln B (OLS); artıkta ADF (sabit terimli, sabit gecikme); Engle-Granger p-değeri MacKinnon (1994, N=2) - sıradan ADF p-değeri değil. Tüm test edilen çiftlere Benjamini-Hochberg FDR. β ∈ [0,20; 5,00], negatif β elenir.",
+    "Yarı ömür: S_t = C + Φ·S_(t−1); 0<Φ<1 ise −ln2/lnΦ, 2–72 mum dışı elenir.",
+    "Z = (S_t − ort) / std, referans karar mumundan ÖNCEKİ 120 yayılım. α, β yeniden eğitime kadar sabit; açık çift giriş anındaki model anlık görüntüsüyle yönetilir.",
+    "Giriş (THRESHOLD_CROSS veya REENTRY_CONFIRMATION): z −2'yi aşağı keser → A LONG / B SHORT; +2'yi yukarı keser → A SHORT / B LONG. |z| > 3,25 ise giriş yok (stop bölgesine yakın).",
+    "Bacak ağırlıkları 1/(1+|β|) ve |β|/(1+|β|); adım yuvarlamasından sonra hedge hatası ≤ %5.",
+    "Çıkış: z −0,5 / +0,5'e ulaşır veya sıfırı geçer; stop |z| ≥ 3,5; azami 48 mum (veya yarı ömür katı); eşbütünleşme bozulması, β istikrarsızlığı, hedge kayması, grup riski, funding, bacak kapanışı, manuel.",
+    "Trailing grup PnL seviyesinde (başabaş, kâr kilidi, PnL / R trailing); bacak başına fiziksel felaket stopu."
+   ],
+   "score_family": "NEUTRAL",
+   "trigger_checks_not_rescored": [],
+   "suggested_filters": []
+  },
+  {
+   "strategy_id": "S18_INTRADAY_MOMENTUM",
+   "number": 18,
+   "name": "Intraday Momentum & Reversal",
+   "version": "1.0.0",
+   "group": "RESEARCH",
+   "default_active": false,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "15m",
+   "timeframes": [
+    "15m",
+    "30m",
+    "1h"
+   ],
+   "higher_timeframe_filter": "4h",
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "algorithm": {
+     "default": "ADAPTIVE_Z",
+     "label": "Algoritma",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "choice",
+     "choices": [
+      "ADAPTIVE_Z",
+      "LEGACY_DAY_OPEN_ATR"
+     ]
+    },
+    "momentum_enabled": {
+     "default": true,
+     "label": "Momentum açık",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "bool",
+     "choices": null
+    },
+    "reversal_enabled": {
+     "default": true,
+     "label": "Dönüş açık",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "bool",
+     "choices": null
+    },
+    "return_horizon_h": {
+     "default": 4,
+     "label": "Getiri ufku (saat)",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "choice",
+     "choices": [
+      1,
+      4,
+      8
+     ]
+    },
+    "z_lookback": {
+     "default": 96,
+     "label": "Standartlaştırma penceresi (mum)",
+     "min": 30,
+     "max": 1000,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "adx_period": {
+     "default": 14,
+     "label": "ADX periyodu",
+     "min": 5,
+     "max": 50,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "momentum_adx": {
+     "default": 25.0,
+     "label": "Momentum ADX ≥",
+     "min": 10,
+     "max": 60,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    },
+    "reversal_adx": {
+     "default": 20.0,
+     "label": "Dönüş ADX ≤",
+     "min": 5,
+     "max": 40,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    },
+    "regime_hysteresis": {
+     "default": 3.0,
+     "label": "Rejim histerezis bandı (ADX)",
+     "min": 0,
+     "max": 10,
+     "step": 0.5,
+     "type": "float",
+     "choices": null
+    },
+    "regime_persistence": {
+     "default": 2,
+     "label": "Rejim kalıcılığı (mum)",
+     "min": 1,
+     "max": 20,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "ema_fast": {
+     "default": 20,
+     "label": "EMA hızlı",
+     "min": 5,
+     "max": 100,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "ema_medium": {
+     "default": 50,
+     "label": "EMA orta",
+     "min": 10,
+     "max": 200,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "ema_slow": {
+     "default": 200,
+     "label": "EMA yavaş",
+     "min": 50,
+     "max": 400,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "max_trend_gap_atr": {
+     "default": 1.0,
+     "label": "Yatay rejim: |EMA50−EMA200| ≤ ATR katı",
+     "min": 0.1,
+     "max": 10,
+     "step": 0.1,
+     "type": "float",
+     "choices": null
+    },
+    "max_atr_pct_ratio": {
+     "default": 2.5,
+     "label": "Aşırı volatilite: ATR% / medyan ATR% ≥",
+     "min": 1.2,
+     "max": 10,
+     "step": 0.1,
+     "type": "float",
+     "choices": null
+    },
+    "momentum_entry_z": {
+     "default": 1.0,
+     "label": "Momentum giriş Z",
+     "min": 0.1,
+     "max": 5,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "momentum_max_z": {
+     "default": 2.5,
+     "label": "Momentum azami Z",
+     "min": 0.5,
+     "max": 8,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "reversal_entry_z": {
+     "default": 2.0,
+     "label": "Dönüş giriş |Z|",
+     "min": 0.5,
+     "max": 8,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "reversal_exit_z": {
+     "default": 0.5,
+     "label": "Dönüş çıkış |Z|",
+     "min": 0,
+     "max": 3,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "rsi_period": {
+     "default": 14,
+     "label": "RSI periyodu",
+     "min": 2,
+     "max": 50,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "rsi_oversold": {
+     "default": 30.0,
+     "label": "RSI aşırı satım",
+     "min": 5,
+     "max": 50,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    },
+    "rsi_overbought": {
+     "default": 70.0,
+     "label": "RSI aşırı alım",
+     "min": 50,
+     "max": 95,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    },
+    "confirmation": {
+     "default": "COMBINED",
+     "label": "Dönüş teyidi",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "choice",
+     "choices": [
+      "PREV_EXTREME_CLOSE",
+      "RSI_RETURN",
+      "BOLLINGER_REENTRY",
+      "ENGULFING",
+      "COMBINED"
+     ]
+    },
+    "confirmation_window": {
+     "default": 3,
+     "label": "Teyit penceresi (mum)",
+     "min": 1,
+     "max": 20,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "bb_period": {
+     "default": 20,
+     "label": "Bollinger periyodu",
+     "min": 5,
+     "max": 100,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "bb_k": {
+     "default": 2.0,
+     "label": "Bollinger k",
+     "min": 0.5,
+     "max": 5,
+     "step": 0.1,
+     "type": "float",
+     "choices": null
+    },
+    "atr_period": {
+     "default": 14,
+     "label": "ATR periyodu",
+     "min": 5,
+     "max": 50,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "momentum_stop_atr": {
+     "default": 1.5,
+     "label": "Momentum stop ATR",
+     "min": 0.25,
+     "max": 10,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "reversal_stop_atr": {
+     "default": 1.25,
+     "label": "Dönüş stop ATR",
+     "min": 0.25,
+     "max": 10,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "momentum_target_r": {
+     "default": 2.0,
+     "label": "Momentum hedef R",
+     "min": 0.25,
+     "max": 10,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "reversal_target": {
+     "default": "FIXED_R",
+     "label": "Dönüş hedefi",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "choice",
+     "choices": [
+      "FIXED_R",
+      "VWAP",
+      "BOLLINGER_MIDDLE",
+      "EMA20",
+      "ZSCORE_MEAN"
+     ]
+    },
+    "reversal_target_r": {
+     "default": 1.5,
+     "label": "Dönüş hedef R",
+     "min": 0.25,
+     "max": 10,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "momentum_holding_min": {
+     "default": 240,
+     "label": "Momentum azami süre (dk)",
+     "min": 15,
+     "max": 2880,
+     "step": 15,
+     "type": "int",
+     "choices": null
+    },
+    "reversal_holding_min": {
+     "default": 120,
+     "label": "Dönüş azami süre (dk)",
+     "min": 15,
+     "max": 2880,
+     "step": 15,
+     "type": "int",
+     "choices": null
+    },
+    "volume_filter": {
+     "default": true,
+     "label": "Hacim / likidite filtresi",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "bool",
+     "choices": null
+    },
+    "min_volume_ratio": {
+     "default": 0.5,
+     "label": "En az hacim / SMA20 hacim",
+     "min": 0.0,
+     "max": 5,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "retest_filter": {
+     "default": false,
+     "label": "Momentum: EMA20 retest şartı",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "bool",
+     "choices": null
+    },
+    "retest_bars": {
+     "default": 4,
+     "label": "Retest penceresi (mum)",
+     "min": 1,
+     "max": 20,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "htf_filter": {
+     "default": false,
+     "label": "Dönüş: 4s EMA50 trendine karşı engel",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "bool",
+     "choices": null
+    },
+    "cost_bps": {
+     "default": 12.0,
+     "label": "Gidiş-dönüş maliyet (bps)",
+     "min": 0,
+     "max": 100,
+     "step": 0.5,
+     "type": "float",
+     "choices": null
+    },
+    "legacy_mode": {
+     "default": "MOMENTUM",
+     "label": "Eski mod",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "choice",
+     "choices": [
+      "MOMENTUM",
+      "REVERSAL"
+     ]
+    },
+    "formation_bars": {
+     "default": 6,
+     "label": "Eski: oluşum mumu",
+     "min": 1,
+     "max": 48,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "min_move_atr": {
+     "default": 1.5,
+     "label": "Eski: en az hareket (ATR)",
+     "min": 0.1,
+     "max": 10,
+     "step": 0.1,
+     "type": "float",
+     "choices": null
+    },
+    "stop_atr": {
+     "default": 1.5,
+     "label": "Eski: stop ATR",
+     "min": 0.25,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    },
+    "target_r": {
+     "default": 0.0,
+     "label": "Eski: hedef R",
+     "min": 0,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "R_H = ln(C_t / C_(t−H)), H = 1s/4s/8s (15m: 4/16/32 mum). Z_H = (R_H − ort) / std; ort/std karar mumundan ÖNCEKİ 96 R_H değerinden. Sıfır varyans / yetersiz örnek → sinyal yok.",
+    "Rejim: TREND_MOMENTUM = ADX ≥ 25, EMA50/EMA200 yönü ve EMA20 eğimi uyumlu, likidite uygun; RANGE_REVERSAL = ADX ≤ 20, güçlü trend yok, |Z| sapması var, likidite uygun; aksi / veri eksik / aşırı volatilite → NEUTRAL (yeni giriş yok). Rejim değişimi histerezis bandı ve en az N mum kalıcılık ister.",
+    "Momentum LONG: TREND, EMA50 > EMA200, EMA20 eğimi > 0, 1 ≤ Z ≤ 2,5 (SHORT simetrik).",
+    "Dönüş LONG: kurulum (RANGE, Z ≤ −2, RSI ≤ 30) ayrı durumdur; teyit SONRAKİ mumlarda pencere içinde: önceki tepe üstü kapanış / RSI 30 üstüne dönüş / alt Bollinger içine dönüş / yutan mum / kombine (≥2). SHORT simetrik. İsteğe bağlı: 4s EMA50 trendine karşı dönüş engeli.",
+    "Momentum: stop 1,5 ATR, hedef 2R, en fazla 240 dk. Dönüş: stop 1,25 ATR, hedef 1,5R (veya VWAP / Bollinger orta / EMA20 / Z ortalaması), en fazla 120 dk; |Z| ≤ 0,5 olunca çıkış. Hedef yönü ve maliyet sonrası geçerliliği kontrol edilir.",
+    "Günde tek giriş ve gün sonu kapanışı varsayılan değildir (yalnızca LEGACY modunda)."
+   ],
+   "score_family": "NEUTRAL",
+   "trigger_checks_not_rescored": [],
+   "suggested_filters": []
+  },
+  {
+   "strategy_id": "S19_CROSS_SECTIONAL_MOMENTUM",
+   "number": 19,
+   "name": "Cross-Sectional Momentum",
+   "version": "1.0.0",
+   "group": "RESEARCH",
+   "default_active": false,
+   "available": false,
+   "unavailable_reason": "algoritma (xs_s19.py) ve sepet yürütme motoru (mock borsa ile test edildi) hazır; tüm sembollerin eşzamanlı canlı verisi ve gerçek Binance adaptörü bağlantısı kullanıcı onayı bekliyor (NOT_CONNECTED). Bağlantı tamamlanmadan etkinleştirilemez.",
+   "bar_driven": false,
+   "default_timeframe": "1h",
+   "timeframes": [
+    "1h"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "universe_size": {
+     "default": 100,
+     "label": "Coin evreni",
+     "min": 20,
+     "max": 300,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "min_universe": {
+     "default": 20,
+     "label": "En az evren",
+     "min": 10,
+     "max": 200,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "mode": {
+     "default": "MARKET_NEUTRAL_BASKET",
+     "label": "Mod",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "choice",
+     "choices": [
+      "MARKET_NEUTRAL_BASKET",
+      "BETA_NEUTRAL_BASKET",
+      "DIRECTIONAL_RANKING"
+     ]
+    },
+    "short_lookback": {
+     "default": 4,
+     "label": "Kısa ufuk (saat)",
+     "min": 1,
+     "max": 48,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "medium_lookback": {
+     "default": 12,
+     "label": "Orta ufuk (saat)",
+     "min": 2,
+     "max": 96,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "long_lookback": {
+     "default": 24,
+     "label": "Uzun ufuk (saat)",
+     "min": 4,
+     "max": 336,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "short_weight": {
+     "default": 0.5,
+     "label": "Kısa ağırlık",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "medium_weight": {
+     "default": 0.3,
+     "label": "Orta ağırlık",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "long_weight": {
+     "default": 0.2,
+     "label": "Uzun ağırlık",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "vol_lookback": {
+     "default": 48,
+     "label": "Volatilite penceresi (saat)",
+     "min": 12,
+     "max": 500,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "vol_method": {
+     "default": "SQRT_SCALING",
+     "label": "Volatilite yöntemi",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "choice",
+     "choices": [
+      "SQRT_SCALING",
+      "REALIZED_HORIZON"
+     ]
+    },
+    "entry_percentile": {
+     "default": 10.0,
+     "label": "Giriş yüzdeliği %",
+     "min": 1,
+     "max": 40,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    },
+    "exit_percentile": {
+     "default": 25.0,
+     "label": "Çıkış yüzdeliği %",
+     "min": 2,
+     "max": 49,
+     "step": 1,
+     "type": "float",
+     "choices": null
+    },
+    "rebalance_minutes": {
+     "default": 240,
+     "label": "Yeniden dengeleme (dk)",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "choice",
+     "choices": [
+      60,
+      120,
+      240,
+      480
+     ]
+    },
+    "max_long": {
+     "default": 3,
+     "label": "En fazla LONG",
+     "min": 0,
+     "max": 20,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "max_short": {
+     "default": 3,
+     "label": "En fazla SHORT",
+     "min": 0,
+     "max": 20,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "rank_persistence": {
+     "default": 2,
+     "label": "Sıra kalıcılığı",
+     "min": 1,
+     "max": 10,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "stop_atr": {
+     "default": 2.0,
+     "label": "Stop ATR",
+     "min": 0.5,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    },
+    "target_r": {
+     "default": 2.0,
+     "label": "Hedef R",
+     "min": 0.5,
+     "max": 10,
+     "step": 0.25,
+     "type": "float",
+     "choices": null
+    },
+    "inverse_volatility": {
+     "default": true,
+     "label": "Ters volatilite ağırlığı",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "bool",
+     "choices": null
+    },
+    "beta_tolerance": {
+     "default": 0.05,
+     "label": "Beta tolerans",
+     "min": 0.0,
+     "max": 1.0,
+     "step": 0.01,
+     "type": "float",
+     "choices": null
+    },
+    "max_turnover_per_rebalance": {
+     "default": 2,
+     "label": "Azami devir / dengeleme",
+     "min": 1,
+     "max": 20,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "rebalance_cost_filter_enabled": {
+     "default": true,
+     "label": "Maliyet filtresi",
+     "min": null,
+     "max": null,
+     "step": null,
+     "type": "bool",
+     "choices": null
+    },
+    "min_holding_minutes": {
+     "default": 240,
+     "label": "En az tutma (dk)",
+     "min": 0,
+     "max": 10080,
+     "step": 60,
+     "type": "int",
+     "choices": null
+    },
+    "max_holding_minutes": {
+     "default": 5760,
+     "label": "En fazla tutma (dk)",
+     "min": 60,
+     "max": 43200,
+     "step": 60,
+     "type": "int",
+     "choices": null
+    }
+   },
+   "rules": [
+    "Evren: karar anındaki tarihsel üyelik, işlem durumu, en az geçmiş, hacim, spread, tamlık; tüm coinler AYNI kapanmış karar mumunda (eski mum karıştırılmaz). En az 20 coin.",
+    "R_h = ln(P_t/P_(t−h)), h = 4/12/24 saat; σ = son 48 saatlik log getirinin std'si (taban uygulanır); M_h = R_h / (σ·√h + ε); bileşik = 0,5·M4 + 0,3·M12 + 0,2·M24 (toplam 1).",
+    "Bozuk veri dışlanır (etiketli); gerçek aykırı hareket %2,5/%97,5 winsorize, medyan/MAD z, kırpma.",
+    "Giriş: en güçlü %10 LONG / en zayıf %10 SHORT, sıra kalıcılığı 2 değerlendirme; çıkış: %25 bölgesinin dışı (histerezis). Tüm adaylarda otomatik pozisyon açılmaz: en fazla 3 LONG / 3 SHORT.",
+    "Modlar: MARKET_NEUTRAL (eşit brüt, tek taraflı sepet yok), BETA_NEUTRAL (Σ w·β_BTC ≈ 0, tolerans; çözüm yoksa giriş yok), DIRECTIONAL (rejim yönü).",
+    "Yeniden dengeleme 240 dk (1/2/4/8 s): yalnızca gerekli değişiklikler, azami devir, maliyet filtresi; sepet her seferinde kapatılıp açılmaz.",
+    "Stop 2 ATR, hedef 2R, sıra tabanlı çıkış; maliyet = komisyon + spread + kayma + beklenen ters funding."
+   ],
+   "score_family": "NEUTRAL",
+   "trigger_checks_not_rescored": [],
+   "suggested_filters": []
+  },
+  {
+   "strategy_id": "S20_SUPERTREND",
+   "number": 20,
+   "name": "Supertrend",
+   "version": "0.1.0",
+   "group": "RESEARCH",
+   "default_active": false,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "15m",
+   "timeframes": [
+    "15m",
+    "30m",
+    "1h",
+    "2h",
+    "4h"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "period": {
+     "default": 10,
+     "label": "ATR periyodu",
+     "min": 2,
+     "max": 100,
+     "step": 1,
+     "type": "int",
+     "choices": null
+    },
+    "mult": {
+     "default": 3.0,
+     "label": "Çarpan",
+     "min": 0.1,
+     "max": 10,
+     "step": 0.1,
+     "type": "float",
+     "choices": null
+    }
+   },
+   "rules": [
+    "ATR = RMA(TR, period). Orta nokta (yüksek+düşük)/2; temel üst bant = orta + çarpan×ATR, temel alt bant = orta − çarpan×ATR.",
+    "Kesin üst bant: temel üst bant önceki kesin üst banttan küçükse ya da önceki kapanış önceki kesin üst bandın üstündeyse temel bant kullanılır, değilse önceki kesin bant korunur (yalnızca sıkılaşır/daha erken döner). Alt bant simetrik tersi.",
+    "Yön YUKARI iken kapanış kesin alt bandın altına inerse yön AŞAĞI'ya döner (ve tersi); dönüş olmadıkça yön aynı kalır.",
+    "AL: yön AŞAĞI'dan YUKARI'ya döner; SAT: YUKARI'dan AŞAĞI'ya döner. Ardışık aynı yönlü sinyaller tekrarlanmaz.",
+    "AL: flat ise long; short varsa kapat ve Risk/Haber izin verirse long'a dön. SAT bunun tersi.",
+    "Takip stopu Supertrend çizgisidir (yön YUKARI: alt bant, yön AŞAĞI: üst bant); yalnızca pozisyon lehine ilerler.",
+    "Aynı yönde pozisyona ekleme yapılmaz. Hedef yoktur (çıkış: stop veya ters sinyal)."
+   ],
+   "score_family": "NEUTRAL",
+   "trigger_checks_not_rescored": [],
+   "suggested_filters": [
+    "adx_min",
+    "regression",
+    "roc_atr",
+    "confirm",
+    "htf_trend",
+    "stop_mult"
+   ]
+  },
+  {
+   "strategy_id": "S21_ELLIOTT_WAVE",
+   "number": 21,
+   "name": "Elliott Dalga Teorisi",
+   "version": "0.1.0",
+   "group": "RESEARCH",
+   "default_active": false,
+   "available": true,
+   "unavailable_reason": null,
+   "bar_driven": true,
+   "default_timeframe": "4h",
+   "timeframes": [
+    "4h"
+   ],
+   "higher_timeframe_filter": null,
+   "data_needs": [
+    "ohlc"
+   ],
+   "params": {
+    "stop_buf_atr": {
+     "default": 0.1,
+     "label": "Stop tamponu (ATR14 çarpanı; en az 1 tick)",
+     "min": 0.0,
+     "max": 2.0,
+     "step": 0.05,
+     "type": "float",
+     "choices": null
+    },
+    "target_fib": {
+     "default": 0.5,
+     "label": "Düzeltme hedefi (itki aralığının oranı)",
+     "min": 0.236,
+     "max": 0.786,
+     "step": 0.001,
+     "type": "float",
+     "choices": [
+      0.382,
+      0.5,
+      0.618
+     ]
+    }
+   },
+   "rules": [
+    "Pivot (3 sol / 3 sağ) üç sağ mum kapanınca teyitlidir (bakış-ileri yok). Son 6 teyitli pivot alçak/yüksek sırasıyla değişmeli (YUKARI itki: D-Y-D-Y-D-Y; AŞAĞI itki: Y-D-Y-D-Y-D); değilse sayım geçersiz.",
+    "Kural 1 (dalga 2): dalga 2, dalga 1'in başlangıcının (p0) ötesine geçemez (YUKARI: p2 > p0).",
+    "Kural 2 (dalga 3): dalga 3 (|p3-p2|), dalga 1 (|p1-p0|) ve dalga 5 (|p5-p4|) içinde en kısası olamaz.",
+    "Kural 3 (dalga 4): dalga 4, dalga 1'in fiyat bölgesiyle çakışamaz (YUKARI: p4 > p1).",
+    "İlerleme: p1>p0, p3>p1, p5>p4, p5>p3 (YUKARI; AŞAĞI tam tersi) - aksi halde sayım reddedilir.",
+    "Üç kural ve ilerleme geçerse itki TAMAMLANMIŞ sayılır: YUKARI itki -> beklenen A-B-C düzeltmesi için SHORT, AŞAĞI itki -> LONG. Bir itki (aynı p0..p5) en fazla bir sinyal üretir.",
+    "Stop: p5'in ötesi, tampon max(1 tick, k × ATR14 4s) (k ayarlanabilir, vars. 0,10), tick'e yuvarlı. Hedef: itki aralığının (p0->p5) seçilen Fibonacci düzeltme oranı kadar geri çekilmesi (vars. %50)."
+   ],
+   "score_family": "NEUTRAL",
+   "trigger_checks_not_rescored": [],
+   "suggested_filters": [
+    "retest",
+    "volume_z",
+    "regression",
+    "stop_mult"
+   ]
+  }
+ ],
+ "signal_score": {
+  "version": "signal-score-1.1",
+  "weights": {
+   "setup_quality": 0.4,
+   "regime_fit": 0.2,
+   "confirmation": 0.15,
+   "entry_quality": 0.15,
+   "news_context": 0.1
+  }
+ },
+ "orchestrator_steps": [
+  "REVERSE_ENTRY_AFTER_FLAT",
+  "WAITING_FOR_DATA",
+  "WAITING_FOR_NEWS",
+  "EVALUATING_STRATEGY",
+  "COORDINATING",
+  "BLOCKED",
+  "RANKING",
+  "USER_PRIORITY",
+  "WAITING_FOR_RISK",
+  "READY_FOR_BINANCE_DEMO"
+ ],
+ "coordinator_policy": {
+  "fields": {
+   "position_policy": "Açık pozisyonda karşıt sinyal politikası",
+   "min_score_margin": "Pozisyon yokken karşıt sinyallerde asgari puan farkı",
+   "replace_score_margin": "SCORE_BASED_REPLACE: challenger puan üstünlüğü",
+   "replace_confirm_bars": "SCORE_BASED_REPLACE: ardışık kapanmış mum onayı (challenger'ın mum aralığında)",
+   "replace_cooldown_minutes": "SCORE_BASED_REPLACE: bekleme süresi (dakika)",
+   "replace_allowed_in_live": "SCORE_BASED_REPLACE LIVE modda da uygulansın",
+   "allow_same_direction_add": "Aynı yöne pozisyon ekleme",
+   "max_adds_per_position": "Pozisyon başına en fazla ekleme",
+   "unrated_single_signal": "Çakışmasız tek sinyal UNRATED stratejiden geldiğinde",
+   "min_score_to_open": "Yeni pozisyon için asgari puan (boş = kullanılmaz)",
+   "signal_max_age_ms": "Sinyalin mum kapanışından sonra en fazla yaşı (ms)"
+  },
+  "position_policies": [
+   "HOLD_EXISTING",
+   "SCORE_BASED_REPLACE"
+  ],
+  "config_default": {
+   "position_policy": "HOLD_EXISTING",
+   "min_score_margin": 10.0,
+   "replace_score_margin": 15.0,
+   "replace_confirm_bars": 2,
+   "replace_cooldown_minutes": 240,
+   "replace_allowed_in_live": false,
+   "allow_same_direction_add": false,
+   "max_adds_per_position": 0,
+   "unrated_single_signal": "ALLOW",
+   "min_score_to_open": null,
+   "signal_max_age_ms": 120000
+  }
+ },
+ "opt_filters": {
+  "version": "optfilters-1.3.0",
+  "catalog": [
+   "adx_min",
+   "aroon",
+   "confirm",
+   "cooldown",
+   "ema_trend",
+   "htf_trend",
+   "liquidity",
+   "price_z",
+   "regression",
+   "retest",
+   "roc_atr",
+   "rsi_band",
+   "stop_mult",
+   "volume_z",
+   "vwap_residual_z",
+   "vwap_slope"
+  ],
+  "enabled_by_default": []
+ },
+ "config": {
+  "strategy": {
+   "enabled": true,
+   "warmup_bars": 500,
+   "engine": "SUITE10",
+   "settings_file": "strategy_settings.json",
+   "strategies": [
+    "S1_EMA_PULLBACK",
+    "S2_EMA_CROSS",
+    "S4_TD9_PULLBACK"
+   ],
+   "owner_priority": [
+    "S1_EMA_PULLBACK",
+    "S4_TD9_PULLBACK",
+    "S2_EMA_CROSS"
+   ],
+   "target_r": 2.0,
+   "signal_valid_bars": 1,
+   "s1": {
+    "distance_filter": true,
+    "max_entry_distance_atr": 1.0,
+    "confirm_bars": 4,
+    "stop_atr_buffer": 0.25
+   },
+   "s2": {
+    "adx_filter": true,
+    "adx_min": 18.0,
+    "adx_rising_bars": 3,
+    "stop_atr": 1.5
+   },
+   "s4": {
+    "structural_invalidation": true,
+    "perfected_only": false,
+    "confirm_bars": 4,
+    "stop_atr_buffer": 0.25
+   },
+   "news_policy": "EVENT_GATED_V1",
+   "policy": {
+    "pre_event_wait_min": 15,
+    "press_conference_assumed_min": 45,
+    "scheduled_topics": [
+     "fomc_decision",
+     "fomc_press",
+     "cpi",
+     "empsit"
+    ],
+    "scheduled_overrides": [],
+    "direction_effect_min": 30,
+    "direction_min_wait_min": 5,
+    "direction_confirm_atr": 0.25,
+    "direction_allow": [
+     "ETF_EVENT",
+     "REGULATORY_DECISION"
+    ],
+    "quote_max_age_ms": 5000,
+    "halt_max_age_h": 24,
+    "halt_accept_secondary_reported": false,
+    "coverage_required": true
+   },
+   "sim": {
+    "fill_model_quotes": "FIRST_QUOTE_AFTER_AVAILABLE",
+    "fill_model_ohlc": "NEXT_BAR_CLOSE",
+    "taker_fee_bps": 5.0,
+    "slippage_bps_ohlc": 2.0,
+    "slippage_bps_quotes": 0.0,
+    "max_fill_delay_ms": 60000,
+    "same_bar_rule": "STOP_FIRST",
+    "funding": "REALIZED_FROM_RECORDS"
+   }
+  },
+  "coordinator": {
+   "enabled": true,
+   "policy": {
+    "position_policy": "HOLD_EXISTING",
+    "min_score_margin": 10.0,
+    "replace_score_margin": 15.0,
+    "replace_confirm_bars": 2,
+    "replace_cooldown_minutes": 240,
+    "replace_allowed_in_live": false,
+    "allow_same_direction_add": false,
+    "max_adds_per_position": 0,
+    "unrated_single_signal": "ALLOW",
+    "min_score_to_open": null,
+    "signal_max_age_ms": 120000
+   },
+   "scoring": {
+    "source": "BACKTEST",
+    "require_funding": true,
+    "cost_stress_bps_per_side": 5.0,
+    "weights": {
+     "expectancy_r": 0.3,
+     "cost_robustness": 0.15,
+     "drawdown": 0.2,
+     "tail": 0.1,
+     "consistency": 0.15,
+     "sample": 0.1
+    },
+    "normalization": {
+     "expectancy_r_min": -0.2,
+     "expectancy_r_max": 0.5,
+     "drawdown_r_best": 3.0,
+     "drawdown_r_worst": 20.0,
+     "tail_r_best": -1.0,
+     "tail_r_worst": -3.0
+    },
+    "gates": {
+     "min_trades": 30,
+     "min_windows": 3,
+     "min_period_days": 60,
+     "full_sample_trades": 150,
+     "windows": 4,
+     "min_trades_per_window": 3
+    },
+    "confidence": {
+     "medium_trades": 60,
+     "high_trades": 120
+    },
+    "refresh_minutes": 10
+   }
+  },
+  "orchestrator": {
+   "enabled": true,
+   "mode": "BINANCE_DEMO",
+   "rank_window_ms": 1500,
+   "allow_test_fixture": false,
+   "timeouts_ms": {
+    "data": 2000,
+    "news": 5000,
+    "strategy": 2000,
+    "risk": 1000,
+    "execution": 1000,
+    "coordinator": 1000
+   },
+   "agent_error_hold_ms": 60000
+  },
+  "risk": {
+   "enabled": true,
+   "bot_capital_usdt": 10000,
+   "normal": {
+    "risk_per_trade_pct": 0.25,
+    "total_reserved_risk_pct": 0.5
+   },
+   "reduced": {
+    "enter_drawdown_pct": 3.0,
+    "exit_drawdown_pct": 2.0,
+    "risk_per_trade_pct": 0.125,
+    "total_reserved_risk_pct": 0.25
+   },
+   "max_positions": 2,
+   "max_per_symbol": 1,
+   "max_gross_notional_x_equity": 1.0,
+   "margin_mode": "ISOLATED",
+   "max_leverage": 20.0,
+   "leverage": 3.0,
+   "max_margin_per_trade_usdt": 0,
+   "daily_loss_limit_pct": 1.5,
+   "day_timezone": "Europe/Istanbul",
+   "drawdown_lock_pct": 6.0,
+   "manual_reset_enabled": true,
+   "stop_trigger": "MARK_PRICE",
+   "valuation_price": "MARK_PRICE",
+   "price_max_age_ms": 5000,
+   "approval_ttl_ms": 60000,
+   "costs": {
+    "taker_fee_bps": 5.0,
+    "entry_slippage_bps": 2.0,
+    "stop_slippage_bps": 5.0,
+    "funding_allowance_bps": 1.0,
+    "conservative_defaults": {
+     "taker_fee_bps": 5.0,
+     "entry_slippage_bps": 5.0,
+     "stop_slippage_bps": 10.0,
+     "funding_allowance_bps": 3.0
+    }
+   },
+   "liquidation": {
+    "min_buffer_pct_of_price": 0.5,
+    "brackets": {
+     "BTCUSDT": [
+      {
+       "notional_cap": 50000,
+       "mmr": 0.025,
+       "maint_amount": 0
+      }
+     ],
+     "ETHUSDT": [
+      {
+       "notional_cap": 50000,
+       "mmr": 0.025,
+       "maint_amount": 0
+      }
+     ]
+    },
+    "brackets_source": "KONSERVATIF VARSAYIM (Binance tablosu degil), 2026-11-23"
+   }
+  },
+  "trailing_stop": {
+   "enabled": true,
+   "activation_r": 0.5,
+   "atr_mult": 0.75,
+   "atr_period": 14,
+   "management_interval": "15m",
+   "settings_file": "trailing_stop.json"
+  },
+  "execution": {
+   "enabled": true,
+   "simulated_latency_ms": 250,
+   "taker_fee_rate": 0.0005,
+   "fee_rate_source": "Binance ucret sayfasi, normal kullanici (VIP 0), BNB indirimi yok, 2026-11-23",
+   "max_entry_slippage_bps": 10,
+   "entry_remainder": "WORK_UNTIL_WINDOW",
+   "entry_fill_window_ms": 2000,
+   "book_max_age_ms": 2000,
+   "quote_max_age_ms": 5000,
+   "trigger_price_source": "MARK_PRICE",
+   "trigger_price_max_age_ms": 5000,
+   "candle": {
+    "slippage_bps": 2.0,
+    "entry_fill": "NEXT_BAR_CLOSE"
+   }
+  },
+  "multileg": {
+   "enabled": false,
+   "max_leg_execution_delay_ms": 3000,
+   "max_partial_fill_duration_ms": 10000,
+   "max_leg_price_deviation_bps": 30.0,
+   "max_hedge_error_pct": 5.0,
+   "max_recovery_attempts": 2,
+   "max_unhedged_notional": 500.0,
+   "max_recovery_cost": 5.0,
+   "max_group_risk_usdt": 10.0,
+   "max_active_groups": 1
+  },
+  "scanner": {
+   "enabled": true,
+   "max_symbols": 100,
+   "symbols_per_connection": 20,
+   "depth_speed": "500ms",
+   "snapshot_limit": 100,
+   "history": "WARM_NEED",
+   "use_archive": false,
+   "record_raw_streams": false,
+   "policy_refresh_ms": 5000,
+   "change_debounce_s": 5,
+   "backfill_concurrency": 2,
+   "default_liquidation_brackets": [
+    {
+     "notional_cap": 5000,
+     "mmr": 0.05,
+     "maint_amount": 0
+    },
+    {
+     "notional_cap": 25000,
+     "mmr": 0.1,
+     "maint_amount": 0
+    }
+   ],
+   "default_liquidation_bracket_source": "KONSERVATIF VARSAYIM (Binance tablosu degil) - taranan coinler",
+   "news_required_sources": [
+    "fed_monetary",
+    "fomc_calendar",
+    "bls_calendar",
+    "bls_cpi",
+    "bls_empsit",
+    "sec_press",
+    "binance_announcements",
+    "tether_news"
+   ]
+  },
+  "news": {
+   "enabled": true,
+   "user_agent": "tradebot-news-agent/1.0 (paper trading research; contact: set news.contact)",
+   "contact": "",
+   "rss_interval_s": 60,
+   "calendar_interval_s": 21600,
+   "page_interval_s": 300,
+   "timeout_s": 15.0,
+   "backoff_initial_s": 30.0,
+   "backoff_max_s": 1800.0,
+   "history_load_age_s": 21600,
+   "retention_days": 21,
+   "llm": {
+    "provider": "none",
+    "model": "",
+    "required": false,
+    "timeout_s": 30.0
+   },
+   "required_sources": {
+    "BTCUSDT": [
+     "fed_monetary",
+     "fomc_calendar",
+     "bls_calendar",
+     "bls_cpi",
+     "bls_empsit",
+     "sec_press",
+     "binance_announcements",
+     "bitcoincore_announcements",
+     "tether_news"
+    ],
+    "ETHUSDT": [
+     "fed_monetary",
+     "fomc_calendar",
+     "bls_calendar",
+     "bls_cpi",
+     "bls_empsit",
+     "sec_press",
+     "binance_announcements",
+     "ef_blog",
+     "tether_news"
+    ]
+   },
+   "disabled_sources": []
+  }
+ }
+}

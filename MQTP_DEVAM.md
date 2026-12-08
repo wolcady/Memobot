@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki görev: **AUD-003**
+Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki görev: **AUD-004**
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -38,6 +38,8 @@ Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki 
   `data_agent.minute -> strategy_agent.leadlag`, `memobot.tuner <-> optimizer` modül başı çevrimleri.
 - AUD-002 tamam (TUT): `tools/model_inventory.py` -> `MQTP_MODEL_INVENTORY.json/.md`. S17/S19/optfilters modelleri
   motoru atlayıp doğrudan çağırıyor (kapılarla kapalı). AUD-005'e: `backtest/proof.py` SM25/SM31 mükerrer kopyası.
+- AUD-003 tamam (TUT): `tools/strategy_inventory.py` -> `MQTP_STRATEGY_INVENTORY.json/.md`. 7 strateji puan rejim
+  ailesinde yok (ORCH-002); LEGACY motor kalıntısı (AUD-005). Laptop ayar dosyaları AUD-005 için istenecek.
 
 ## Bilinenler (AUD için girdi)
 - 35 istatistik modeli (`statlib/registry.py`, SM01–SM35) var; hepsi OBSERVE/SHADOW, canlıya geçiş kilitli.
@@ -48,5 +50,6 @@ Son güncelleme: 08.12.2026 · Faz: **AUD (Sprint 01) başlıyor** · Sıradaki 
   model terfi/geri alma akışı.
 
 ## Sıradaki
-AUD-003: aktif strateji (S01–S21) parametreleri + orkestratör/koordinatör kuralları envanteri; mümkünse
-`strategy_agent/suite/settings.py` ve `optfilters.describe()`'dan otomatik JSON.
+AUD-004: CPU/RAM/disk/ağ/veri gecikmesi/hesap süreleri. Botun mevcut ölçümleri (`data_agent/loadmeter.py`,
+`metrics.py`, `latency_report`, `OLCEK_YUK_OLCUMLERI/`, `PERFORMANS_RAPORU.md`) önce okunur; gerçek sayılar laptoptan
+(köprü ya da kullanıcıdan dışa aktarım) gerekir.
