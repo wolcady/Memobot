@@ -75,4 +75,6 @@ Değişmez kurallar hangi subagent çalışırsa çalışsın geçerli.
 OPT-004 **duraklatıldı** — yukarıdaki "OPT durumu"na bak. Kalanlar (tamamlanmadıysa, ileride OPT-004 yeniden açılırsa
 bakılacak): T05, T07–T13, T15, T18, T25–T27, T31 tamam; T19–T24 strateji filtreleri (hepsi OFF), T28 (kısmi) / T29
 (yok) funnel / maliyet raporu, T33–T34 testler ve final rapor. Ayrıntı: `OPT004_TASKS.md`.
-Yeni bir OPT numarası (OPT-005 vb.) başladığında bu satırı o OPT'nin ilk adımıyla değiştir.
+OPT-005 başladı. T01 (filtre veri eksikliği teşhisi) tamam: yeniden başlatma geçmişi artık filtre ısınmasını da
+kapsar (warm_need), eksik değer WARMUP / DATA_MISSING olarak ayrılır (optfilters 1.3.0). Laptop kayıtlarıyla
+doğrulanmadı (cihaz bağlı değildi): 07.12 sayıları yeni etiketlerle bir sonraki raporda kontrol edilmeli.

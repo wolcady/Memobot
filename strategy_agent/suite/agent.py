@@ -46,7 +46,7 @@ class _Inst:
         # decision chart: the closed bars + the values this strategy itself computed (read only, never fed back)
         self.chart = CS.Recorder(sid, self.obj.tf_ms) if CS.supported(sid) else None
         # OPT-003 D: optional entry filters - None while all are OFF (the strategy result is untouched)
-        self.filt = OF.Filter(entry.get("opt_filters")) if OF.key(entry.get("opt_filters")) else None
+        self.filt = OF.Filter(entry.get("opt_filters"), self.obj.tf_ms) if OF.key(entry.get("opt_filters")) else None
 
     @property
     def key(self):
@@ -199,6 +199,8 @@ class SuiteStrategyAgent(StrategyAgent):
         for ss in self.ss.values():
             for i in ss.inst.values():
                 need = max(need, i.obj.need_15m())
+                if i.filt is not None:            # OPT-005 T01: restart history must also warm the entry filters
+                    need = max(need, (i.filt.need_bars() + 1) * (i.obj.tf_ms // IV))
         return min(HIST_MAX, need + 50)
 
     # ------------------------------------------------------------------- data

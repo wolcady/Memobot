@@ -20,7 +20,8 @@ from collections import deque
 
 from .ind import ADX, ATR, EMA, RSI
 
-VERSION = "optfilters-1.2.0"                # 1.2.0: OPT-004 T18 - confirm, stop_mult, adx tf_minutes, regression min_norm_slope, htf method/persist
+VERSION = "optfilters-1.3.0"                # 1.3.0: OPT-005 T01 - need()/need_bars(), WARMUP vs DATA_MISSING
+# 1.2.0: OPT-004 T18 - confirm, stop_mult, adx tf_minutes, regression min_norm_slope, htf method/persist
 # 1.1.0: OPT-003.1 J - retest, vwap_slope, vwap_residual_z, htf_trend
 
 CONFIRM_TYPES = ("CLOSE_BEYOND_SIGNAL_EXTREME", "CLOSE_BEYOND_SIGNAL_CLOSE", "DIRECTIONAL_CANDLE")
@@ -246,7 +247,8 @@ class Filter:
     confirm (T18) keeps ONE pending entry per instance in memory.  It is NOT persisted: after a restart a pending
     signal is lost and not rebuilt (the entry is simply never taken)."""
 
-    def __init__(self, cfg):
+    def __init__(self, cfg, tf_ms=None):
+        self.tf_ms = tf_ms                       # strategy bar length (for HTF warm-up arithmetic); else first bar's
         self.cfg = copy.deepcopy(enabled(merged(cfg)))
         c = self.cfg
         self.checks = {k: v for k, v in c.items() if k not in MODIFIERS}      # pass / fail conditions
@@ -283,7 +285,45 @@ class Filter:
         self.bar = 0
         self.last_entry_bar = None
 
+    # ---------------------------------------------------------------- OPT-005 T01: warm-up need / diagnosis
+    def need(self, fid) -> int:
+        """Strategy-TF bars this filter needs (contiguous, with volume) before its value can exist.  HTF filters
+        include one bucket of alignment slack (a bucket joined mid-way is discarded)."""
+        p = self.cfg.get(fid) or {}
+        if fid == "adx_min":
+            n = 2 * int(p["period"]) + 1
+            k = (self.adx_ms // self.tf_ms) if self.adx_ms and self.tf_ms else 1
+            return (n + 1) * k if self.adx_ms else n
+        if fid == "rsi_band":
+            return int(p["period"]) + 1
+        if fid in ("ema_trend",):
+            return int(p["length"])
+        if fid in ("regression", "volume_z", "price_z"):
+            return int(p["window"])
+        if fid == "roc_atr":
+            return max(int(p["roc_len"]), int(p["atr_len"])) + 1
+        if fid == "aroon":
+            return int(p["length"]) + 1
+        if fid == "retest":
+            return int(p["length"]) + int(p["bars"]) - 1
+        if fid == "vwap_slope":
+            return int(p["window"]) + int(p["slope_bars"])
+        if fid == "vwap_residual_z":
+            return int(p["window"]) + int(p["z_window"])
+        if fid == "htf_trend":
+            k = (self.htf_ms // self.tf_ms) if self.tf_ms else 1
+            m = p["method"]
+            nb = (int(p["length"]) + 1 if m == "EMA" else int(p["length"]) if m == "REGRESSION"
+                  else max(self.htf_at.need_bars(), 4)) + int(p["persist_bars"]) - 1
+            return (nb + 1) * k
+        return 0
+
+    def need_bars(self) -> int:
+        return max([self.need(f) for f in self.checks] + [0])
+
     def update(self, b):
+        if self.tf_ms is None:
+            self.tf_ms = getattr(b, "tf_ms", None)
         self.bar += 1
         self.last_bar = b
         self.closes.append(b.c)
@@ -530,11 +570,17 @@ class Filter:
         failed = []
         for fid in sorted(self.checks):
             ok, val, rule = self._check(fid, self.cfg[fid], r.result)
+            # OPT-005 T01: a missing value is WARMUP while the filter has seen fewer bars than it needs (normal after a
+            # start / new symbol), otherwise DATA_MISSING (volume missing, HTF bucket gap, zero variance)
+            vol_gone = fid in ("volume_z", "vwap_slope", "vwap_residual_z") and bool(self.vols) and self.vols[-1] is None
+            miss = None if ok is not None else ("WARMUP" if self.bar < self.need(fid) and not vol_gone else "DATA_MISSING")
             r.conditions.append({"name": f"opt:{fid}", "passed": bool(ok), "value": None if val is None else
                                  (round(float(val), 8) if isinstance(val, (int, float)) else val),
-                                 "rule": rule + ("" if ok is not None else " - DATA_MISSING")})
+                                 "rule": rule + ("" if miss is None else
+                                                 f" - {miss} ({self.bar}/{self.need(fid)} mum)" if miss == "WARMUP"
+                                                 else " - DATA_MISSING")})
             if not ok:
-                failed.append(fid if ok is not None else f"{fid}:DATA_MISSING")
+                failed.append(fid if miss is None else f"{fid}:{miss}")
         if "cooldown" in self.cfg and not failed:
             self.last_entry_bar = self.bar
         if failed:

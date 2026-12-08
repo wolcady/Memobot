@@ -443,7 +443,8 @@ def test_s01_s16_class_sources_and_chart_spec_unchanged():
 
 def test_optfilters_source_is_not_touched():
     # optfilters.py: no T31 change - version string and defaults are the T18 ones
-    assert OF.VERSION == "optfilters-1.2.0" and OF.MODIFIERS == ("confirm", "stop_mult")
+    # OPT-005 T01 bumped it to 1.3.0 (need()/WARMUP etiketi; filtre mantığı ve varsayılanlar aynı)
+    assert OF.VERSION == "optfilters-1.3.0" and OF.MODIFIERS == ("confirm", "stop_mult")
 
 
 # ---------------------------------------------------------------------------------------- UI (static + node)

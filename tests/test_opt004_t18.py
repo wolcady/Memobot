@@ -366,7 +366,8 @@ def test_htf_trend_regression_and_alphatrend_methods():
     assert down._check("htf_trend", down.cfg["htf_trend"], "SHORT")[0] is True
     blocked = step(OF.Filter({"htf_trend": {"enabled": True, "htf_minutes": 60, "length": 8, "method": "REGRESSION"}}),
                    bar(0, 100, 101, 99, 100, tf=IV), res("LONG"))
-    assert blocked.result == "NONE" and any("OPT_FILTER_BLOCKED" in c and "DATA_MISSING" in c for c in blocked.reason_codes)
+    assert blocked.result == "NONE" and any("OPT_FILTER_BLOCKED" in c and ("DATA_MISSING" in c or "WARMUP" in c)
+                                                for c in blocked.reason_codes)   # OPT-005 T01: ısınma = WARMUP
 
 
 # ------------------------------------------------------------------ validation / catalog
