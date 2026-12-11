@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Şu an: **DATA-001 (laptop raporu bekleniyor)**
+Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Şu an: **DATA-002** (DATA-001 tamam, kabul ölçümü taşınmada)
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -60,9 +60,8 @@ Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51
   model terfi/geri alma akışı.
 
 ## Sıradaki
-DATA-001 (GELİŞTİR, devam). İlk laptop raporu (08.12 21:09): BTC/ETH olayları ortak nedenli (yerel işlem gecikmesi ~%70,
-RAM/GC), REST temiz, public WS 18 sa'te 10 kopma, 18 UTC tepe. Eklendi: uçtan uca mum->karar, `actions.overdue_wait`,
-`missing_price_age_ms`, WS kopma geçmişi (/api/metrics `ws_disconnects`), `tools/data001_report.py` 1.1.
-`main`'e alındı (9b74a50, 08.12 21:43). Bekleyen: ~09.12 akşamı raporu tekrar almak -> kopma nedeni,
-18 UTC tepe (tanı). Kabul ölçümü (e2e P95 < 1 sn) hedef PC'ye taşınınca. DATA-001 o zamana kadar 'tanı bitti, kabul
-taşınmada' notuyla kapatılabilir; sonraki görevler (DATA-002..) beklemez. DATA fazı tasarım kararları: `MQTP_DONANIM.md`.
+**DATA-002**: Native WS / CCXT Pro / CryptoFeed / Binance SDK karşılaştırması (hedef PC'ye göre: mesaj başına CPU + RAM;
+laptop sayıları referans değil). Girdi: DATA-001 kopma bulguları (IncompleteReadError = yavaş okuyan istemci hipotezi).
+DATA-001 kapandı (12.12): tanı tamam; kabul (paket->karar P95 < 1 sn, close->karar P95 < 3 sn) taşınmada hedef PC'de.
+Devredilenler: DATA-003 (canlı SUBSCRIBE/UNSUBSCRIBE, histerezis), DATA-008 (kopma anı tanısı, art arda kopmada geri çekilme),
+RISK-005 (T13). Ayrıntı: görev kaydı DATA-001.

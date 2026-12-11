@@ -78,3 +78,62 @@ def test_ws_disconnect_history():
     d = eng.ws_downs
     assert len(d) == 1 and d[0]["conn"] == "public" and d[0]["stage"] == "timeout"
     assert d[0]["up_for_ms"] == 100_000 and d[0]["silent_ms"] == 30_000
+
+
+def test_disconnect_kinds():
+    k = R.disconnect_kinds([
+        {"conn": "public", "detail": "connection lost: IncompleteReadError", "stage": "websocket_protocol"},
+        {"conn": "scan1-public", "detail": "cancelled (planned restart: stream set changed or shutdown)",
+         "stage": "cancelled"},
+        {"conn": "scan1-market", "detail": None, "stage": None},
+        {"conn": "market", "detail": "proactive reconnect before the 24h connection limit", "stage": None},
+        {"conn": "public", "detail": "no data for 30.0s (stalled)", "stage": "timeout"}])
+    assert k == {"public|IncompleteReadError": 1, "scan1-public|planned": 1, "scan1-market|unlabelled(old)": 1,
+                 "market|planned": 1, "public|stalled": 1}
+
+
+def test_cancelled_session_reports_planned_detail(monkeypatch):
+    import asyncio
+    from data_agent import runner as RN
+
+    class WS:
+        def __init__(self, *a):
+            self.reader = None
+        async def connect(self):
+            pass
+        async def recv(self):
+            await asyncio.sleep(3600)
+        async def close(self):
+            pass
+
+    class Sink:
+        def __init__(self):
+            self.recs = []
+        async def sys(self, kind, p):
+            self.recs.append(p)
+        def sys_now(self, kind, p):
+            self.recs.append(p)
+        def source_env(self):
+            return "x"
+        def inc(self, *a):
+            pass
+        def gauge(self, *a):
+            pass
+        def last_msg_ms(self):
+            return None
+    monkeypatch.setattr(RN, "WSClient", WS)
+    w = SimpleNamespace(max_message_bytes=1, proactive_reconnect_s=86000, proactive_reconnect_jitter_s=0,
+                        backoff_initial_s=1, stall_timeout_s=3600)
+    sink = Sink()
+
+    async def go():
+        t = asyncio.ensure_future(RN.run_ws_session("scan1-public", "wss://x", ["a"], w, sink, asyncio.Event()))
+        await asyncio.sleep(0.01)
+        t.cancel()
+        try:
+            await t
+        except asyncio.CancelledError:
+            pass
+    asyncio.run(go())
+    down = [r for r in sink.recs if r.get("state") == "down"]
+    assert down and down[0]["detail"].startswith("cancelled") and down[0]["diag"]["stage"] == "cancelled"

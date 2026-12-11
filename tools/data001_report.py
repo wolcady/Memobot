@@ -19,7 +19,7 @@ import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 DAY_MS = 86_400_000
 CORE = ("BTCUSDT", "ETHUSDT")
 
@@ -117,8 +117,23 @@ def live_metrics(url: str) -> dict:
             m = json.loads(r.read().decode("utf-8"))
     except Exception as e:                      # bot kapalı olabilir
         return {"error": str(e)[:200]}
-    return {k: m.get(k) for k in ("since_s", "latency", "ws_disconnects", "summary", "rest", "websocket",
-                                  "agent_timeouts")}
+    out = {k: m.get(k) for k in ("since_s", "latency", "ws_disconnects", "summary", "rest", "websocket",
+                                 "agent_timeouts")}
+    out["ws_disconnect_kinds"] = disconnect_kinds(out.get("ws_disconnects") or [])
+    return out
+
+
+def disconnect_kinds(downs: list) -> dict:
+    """Kopmaları türe göre say: planlı (iptal / 24 sa), protokol (karşı taraf kesti), sessizlik, diğer."""
+    c = Counter()
+    for d in downs:
+        det, stage = str(d.get("detail") or ""), d.get("stage")
+        kind = ("planned" if stage == "cancelled" or det.startswith("cancelled") or "proactive" in det
+                else "unlabelled(old)" if not det and stage is None
+                else "stalled" if stage == "timeout"
+                else det.split(":")[-1].strip() or "other")
+        c[f"{d.get('conn')}|{kind}"] += 1
+    return dict(c.most_common())
 
 
 def main(argv=None) -> int:

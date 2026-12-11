@@ -128,6 +128,7 @@ def system_metrics(ctx, t) -> dict:
         # DATA-001 (T8): uçtan uca mum kapanışı -> karar (kabul ölçütü P95 < 1 sn) ve onarım kuyruğu
         "latency": {"bar_close_to_decision": m["timings"].get("e2e.bar_close_to_decision"),
                     "bar_close_to_packet": m["timings"].get("e2e.bar_close_to_packet"),
+                    "packet_to_decision": m["timings"].get("e2e.packet_to_decision"),
                     "decisions_over_1s": m["counters"].get("e2e.bar_close_to_decision_over_1s", 0),
                     "actions_queue_wait": m["timings"].get("actions.queue_wait"),
                     "actions_overdue_wait": m["timings"].get("actions.overdue_wait")},

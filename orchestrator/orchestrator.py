@@ -841,6 +841,8 @@ class Orchestrator:
                     METRICS.inc("e2e.bar_close_to_decision_over_1s")
                 if p.get("available_at_ms") is not None:
                     METRICS.timing("e2e.bar_close_to_packet", max(0, p["available_at_ms"] - (bo + IV)))
+                    # DATA-001: paket hazır -> karar (iç işlem; close_grace_ms bekleme penceresi hariç)
+                    METRICS.timing("e2e.packet_to_decision", max(0, e2e + (bo + IV) - p["available_at_ms"]))
             self.done.add(rid)
             S["last_run"] = {k: run[k] for k in ("run_id", "candle_id", "bar_open_ms", "outcome", "outcome_reasons",
                                                  "counts", "decision_cutoff_at_ms")} | \

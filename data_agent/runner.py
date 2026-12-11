@@ -109,6 +109,10 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
                         sink.gauge(f"ws.buffer_bytes.{name}", len(getattr(ws.reader, "_buffer", b"") or b""))
                     await asyncio.sleep(0)
                     last_yield = time.monotonic()
+        except asyncio.CancelledError:             # DATA-001: planned stop/restart (e.g. scan coin set changed)
+            detail = "cancelled (planned restart: stream set changed or shutdown)"
+            diag = {"stage": "cancelled", "detail": detail}
+            raise
         except asyncio.TimeoutError:
             detail = f"no data for {w.stall_timeout_s}s (stalled)"
             diag = {"stage": "timeout", "detail": detail, "proxy_status": None, "http_status": None}
