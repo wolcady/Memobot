@@ -16,7 +16,8 @@ Karar, mevcut durum, sonuç, commit ve testler görev kaydına yazılır.
 
 ## Test ve token düzeni
 - Yerelde yalnız hedefli test; tüm testler GitHub Actions'ta (`.github/workflows/ci.yml`): Python 3.12
-  (laptop botunun sürümü) her yerde; Linux + Windows zorunlu.
+  (laptop botunun sürümü) her yerde; Linux + Windows zorunlu. Bot makinesi **yalnız Windows**; Linux işi, bulut
+  backtest/optimizasyon `ubuntu-latest` üzerinde koştuğu için (aynı kod) korunur. Windows'a özgü davranış Windows işinde test edilir.
 - **Donanım ve kaynak bütçesi: `MQTP_DONANIM.md`** (hedef: i7-14700F, 32 GB, RTX 3060 Ti; hisse botuyla paylaşılır).
   Her görevde okunur. `mqtp` bu hedef makineye göre geliştirilir; bot taşınana kadar `mqtp` -> `main` birleştirmesi yok.
 - Yeni yerel bileşen RAM/CPU/GPU ölçülmeden açılmaz. Bütçeye sığan, kısa işler yerelde; çok saatlik taramalar,
