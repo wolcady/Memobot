@@ -7,6 +7,7 @@ Kaynak plan: `MemoBot_Quant_Transformation_Master_Plan_V1.pdf` (08.12.2026). Gö
 - Çalışma dalı: **`mqtp`**. Canlı bot `main`'i izler; `mqtp`'deki hiçbir şey laptopa otomatik inmez.
 - Kilometre taşında (MS-xx): `mqtp` → `main` birleştirme, kullanıcı onayıyla. CI yeşil olmadan birleştirme yok.
   **İstisna:** bot yeni masaüstü PC'ye taşınana kadar hiç birleştirme yapılmaz (`MQTP_DONANIM.md`).
+- **DATA fazı kapısı:** DATA, hedef PC'de gerçek veriyle tam doğrulanmadan kapanmaz; o zamana kadar başka faza geçilmez.
 - `main`'e acil hata düzeltmesi gelirse `mqtp`'ye geri alınır (merge main → mqtp).
 
 ## Görev akışı

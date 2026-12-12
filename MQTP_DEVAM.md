@@ -59,6 +59,12 @@ Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51
 - Yok: sermaye dağıtımı, CVaR limiti, Expected Value, meta-labeling, faktör getiri tahmini,
   model terfi/geri alma akışı.
 
+## Faz kapısı (kullanıcı kararı, 13.12.2026)
+**DATA fazı yeni PC gelmeden kapanmaz ve başka faza geçilmez.** DATA görevleri (003-012) `mqtp`'de geliştirilmeye devam
+eder; ama faz kapanışı için hedef PC'de gerçek Binance verisiyle tam doğrulama şart: DATA-001 kabulü (paket->karar
+P95 < 1 sn, close->karar P95 < 3 sn), DATA-002 kesin sayıları (--raw), DATA-003..012 kabul ölçütleri. Veri doğru
+değilse sonraki fazların anlamı yok.
+
 ## Sıradaki
 **DATA-003**: 100+ coin bağlantı havuzu ve abonelik yönetimi. Girdiler:
 - DATA-001: tarayıcı coin seti değişince grubu baştan açıyor (memobot/scan.py) -> canlı SUBSCRIBE/UNSUBSCRIBE (Binance:
