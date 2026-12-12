@@ -199,12 +199,15 @@
    "code": "DATA-006",
    "phase": "DATA",
    "title": "RAM cache, ring buffer, Parquet ve DuckDB.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "Geliştirildi (disk yolları ve ölçüm hedef PC'de)",
+   "decision": "GELİŞTİR",
+   "existing": "RAM: motor bellek sınırları var (memory_klines 400, memory_packets 50, kuyruk sınırları), gc.freeze. Disk: her şey tek data/ klasöründe (SQLite *.db, ham kayıt gzip JSON-satır ~52 GB, news.db); katman, taşıma, yedek, Parquet/DuckDB yoktu.",
+   "result": "Disk rolleri karara bağlandı (MQTP_DONANIM.md 'Disk rolleri'; kullanıcı: 1,8 TB eski WD Green yavaş, USB 3.0 harici daha hızlı): SSD = canlı yol + sıcak veri; WD Green = yalnız yeniden indirilebilir/üretilebilir veri (Binance zip arşivi, Parquet göl); USB harici = yeri doldurulamaz verinin yedeği; Drive = site dışı. data_agent/tiering.py: ham gün klasörleri raw_hot_days (14) sonra raw_cold_dir'e kopyala + SHA-256 doğrula + sil; bugün/dün hiç taşınmaz; backup_dir ayarlıysa yedekte olmayan gün taşınmaz (eski diskte tek kopya yok). Yedek: ham dosyalar artımlı (doğrulamalı), *.db günlük SQLite çevrimiçi yedek + quick_check, backup_keep_days. USB yoksa iş atlanır, durum /api/metrics storage_tiers'ta; canlı yol etkilenmez (ayrı iş parçacığı, saatlik). REPLAY sıcak + soğuk kökü birlikte okur. data_agent/lake.py: doğrulanmış klines zip'lerinden Parquet (zstd, kaynak SHA-256 meta verisinde, artımlı), DuckDB her zaman sınırlı (memory_limit 2 GiB, threads 4, geçici dosya gölde). Paketler isteğe bağlı (requirements-lake.txt; CI kuruyor). RAM/GC: nesne sayısını azaltma (Decimal -> float vb.) doğruluğa dokunduğu için burada yapılmadı; hedef PC'de GC ölçülür, gerekirse ayrı görev. Backtest'in gölü kullanması BT fazında.",
    "commits": [],
-   "tests": []
+   "tests": [
+    "tests/test_mqtp_data006.py (7)",
+    "replay/metrics/config + DATA-001..005 yeşil (204)"
+   ]
   },
   {
    "code": "DATA-007",

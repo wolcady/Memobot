@@ -134,6 +134,7 @@ def system_metrics(ctx, t) -> dict:
                     "actions_queue_wait": m["timings"].get("actions.queue_wait"),
                     "actions_overdue_wait": m["timings"].get("actions.overdue_wait")},
         "ws_disconnects": list(getattr(eng, "ws_downs", None) or [])[-50:],
+        "storage_tiers": getattr(runner, "tiering_state", None),     # DATA-006: son taşıma / yedek turu
     }
 
 

@@ -1047,6 +1047,9 @@ class LiveRunner:
         if self.cloud is not None:
             self.tasks.append(asyncio.create_task(self.cloud.loop(self.stop)))
         self.tasks.append(asyncio.create_task(self._rewarm_loop()))
+        st = c.storage
+        if getattr(st, "raw_cold_dir", None) or getattr(st, "backup_dir", None):
+            self.tasks.append(asyncio.create_task(self._tiering_loop()))
         if self.pipeline.news is not None:
             from news_agent.runner import NewsRunner
             self.news_runner = NewsRunner(c, self.pipeline, self._seq, self.stop)
@@ -1120,6 +1123,23 @@ class LiveRunner:
         self.sentiment = SentimentShadow(c.storage.dir, price, universe, root=root)
         self.pipeline.news.on_new_item = self.sentiment.observe
         self.sentiment.start()
+
+    async def _tiering_loop(self):
+        """DATA-006: sıcak SSD -> soğuk disk taşıma ve USB yedek.  Dosya işleri ayrı iş parçacığında (canlı döngü
+        beklemez); hata / disk yok durumu tiering_state'te görünür, canlı yol etkilenmez."""
+        from . import tiering
+        every = float(getattr(self.cfg.storage, "tiering_interval_s", 3600) or 3600)
+        await asyncio.sleep(min(600.0, every))                 # açılışın ilk dakikalarında disk işi yok
+        while not self.stop.is_set():
+            try:
+                self.tiering_state = await asyncio.to_thread(tiering.run_once, self.cfg)
+            except Exception as e:                             # noqa: BLE001 - görünür kalsın, döngü sürsün
+                self.tiering_state = {"error": f"{type(e).__name__}: {e}"[:300]}
+            METRICS.inc("storage.tiering_runs")
+            try:
+                await asyncio.wait_for(self.stop.wait(), every)
+            except asyncio.TimeoutError:
+                pass
 
     async def _rewarm_loop(self):
         """A missing 15m bar in the LIVE feed resets that symbol's strategies (no synthetic bars).  The gap is then

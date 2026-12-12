@@ -1,0 +1,3 @@
+# Isteğe bağlı: MQTP DATA-006 Parquet veri gölü + DuckDB (backtest/analiz). Canlı bot için gerekmez.
+duckdb>=1.1
+pyarrow>=15

@@ -98,6 +98,14 @@ DEFAULTS = {
         "memory_klines": 400,
         "memory_packets": 50,
         "queue_max": 50000,
+        # DATA-006 katmanlar (MQTP_DONANIM.md 'Disk rolleri'): ham kayıt önce SSD (dir/raw); raw_hot_days günden eski
+        # gün klasörleri raw_cold_dir'e (kopyala + SHA-256 doğrula + sil).  backup_dir (USB harici): ham dosyalar
+        # artımlı + *.db günlük tutarlı anlık görüntü; ayarlıysa yedekte olmayan gün soğuğa TAŞINMAZ.  Boş = kapalı.
+        "raw_hot_days": 14,
+        "raw_cold_dir": None,
+        "backup_dir": None,
+        "backup_keep_days": 14,
+        "tiering_interval_s": 3600,
     },
     "archive": {
         "enabled": True,

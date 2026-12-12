@@ -309,6 +309,10 @@ def active_symbols(runner, ui) -> dict:
 
 def run_replay(cfg, source: str) -> None:
     from .replay import replay_files
+    from .tiering import raw_files
+    cold = getattr(cfg.storage, "raw_cold_dir", None)
+    if cold and os.path.isdir(source):                     # DATA-006: sıcak + soğuk ham kayıtlar birlikte
+        source = raw_files(source, cold)
     pkts, eng = replay_files(cfg, source)
     summary = {}
     for p in pkts:
