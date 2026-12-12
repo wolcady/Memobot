@@ -144,12 +144,14 @@
    "code": "DATA-002",
    "phase": "DATA",
    "title": "Native Binance WebSocket, CCXT Pro, CryptoFeed ve Binance SDK benchmark. benchmark.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "Tamamlandı (kesin sayılar hedef PC'de tekrar)",
+   "decision": "TUT (native istemci) + aday iyileştirmeler DATA-003'e",
+   "existing": "Kendi WS istemcimiz (data_agent/ws.py: TLS, çerçeve, ping/pong, boyut sınırı) + normalize.ws_to_rec (stdlib json) + LocalBook (Decimal). Hiçbir çerçeve kütüphanesine bağımlı değil.",
+   "result": "Araç: tools/data002_bench.py (ağsız, anahtarsız; sentetik ya da --raw ile botun ham kayıtları). Ölçüm: MQTP_DATA002_OLCUM.json (bulut çalışma alanı, 2 çekirdek, Python 3.13, 100k mesaj, 2 koşu tutarlı). AYRIŞTIRMA (mesaj -> kayıt, emir defteri dahil; üç defter aynı sonuca ulaştı, adil): native 9,4 µs; native+orjson 7,7-8,0 (x0,83); native+msgspec 7,6 (x0,80); cryptofeed 9,5 (x1,0, Decimal); resmi Binance SDK 12,3-13,0 (x1,3, defter TUTMAZ, pydantic); ccxt 47,6 (x5). TAŞIMA (TLS + çerçeve, ayrı süreç): native 3,6 µs; websockets 5,2 (x1,4; cryptofeed bunu kullanır); aiohttp 1,9-2,0 (x0,55; ccxt ve SDK bunu kullanır); picows 1,1-1,2 (x0,3). Tepe RAM 29-41 MB, fark önemsiz. SONUÇ: çerçeve kütüphanesine (ccxt/cryptofeed/SDK) geçiş yok: hiçbiri hızlı değil, ccxt 5 kat yavaş, SDK defter tutmuyor, hepsi kendi veri modeline bağlıyor ve kopma/tanı mantığımızı (DATA-001) kaybettirir. Native toplam ~13 µs/mesaj: bugünkü ~3.000 msg/sn için tek çekirdeğin ~%4'ü -> laptoptaki gecikmenin nedeni ayrıştırma/taşıma DEĞİL; asıl yük GC (çok sayıda Decimal/dict nesnesi) ve RAM (DATA-006/INFRA). IncompleteReadError kopmaları karşı tarafın kesmesi; kütüphane değişimi bunu çözmez. Adaylar (DATA-003, 100+ coin ~15-20k msg/sn olunca ölçülerek): orjson (isteğe bağlı, yoksa json; -%15-20 ayrıştırma) ve yüksek hacimli bağlantılarda picows taşıyıcı (-%65-70 taşıma CPU). Birlikte ~4 µs/mesaj, 20k msg/sn'de ~%8 çekirdek. Kesin sayılar taşınınca hedef PC'de (i7-14700F, Python 3.12) ve --raw gerçek kayıtla tekrar.",
    "commits": [],
-   "tests": []
+   "tests": [
+    "tests/test_mqtp_data002.py (3, yerelde geçti)"
+   ]
   },
   {
    "code": "DATA-003",

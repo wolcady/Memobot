@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Şu an: **DATA-002** (DATA-001 tamam, kabul ölçümü taşınmada)
+Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Şu an: **DATA-003** (DATA-001, DATA-002 tamam; kesin ölçümler taşınmada)
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -60,8 +60,9 @@ Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51
   model terfi/geri alma akışı.
 
 ## Sıradaki
-**DATA-002**: Native WS / CCXT Pro / CryptoFeed / Binance SDK karşılaştırması (hedef PC'ye göre: mesaj başına CPU + RAM;
-laptop sayıları referans değil). Girdi: DATA-001 kopma bulguları (IncompleteReadError = yavaş okuyan istemci hipotezi).
-DATA-001 kapandı (12.12): tanı tamam; kabul (paket->karar P95 < 1 sn, close->karar P95 < 3 sn) taşınmada hedef PC'de.
-Devredilenler: DATA-003 (canlı SUBSCRIBE/UNSUBSCRIBE, histerezis), DATA-008 (kopma anı tanısı, art arda kopmada geri çekilme),
-RISK-005 (T13). Ayrıntı: görev kaydı DATA-001.
+**DATA-003**: 100+ coin bağlantı havuzu ve abonelik yönetimi. Girdiler:
+- DATA-001: tarayıcı coin seti değişince grubu baştan açıyor (memobot/scan.py) -> canlı SUBSCRIBE/UNSUBSCRIBE (Binance:
+  bağlantı başına sn'de en çok 10 gelen mesaj), coin seti dalgalanmasına histerezis, çıkarılan coinler sağlık satırından düşsün.
+- DATA-002: native istemci kalıyor; 100+ coinde mesaj hızı ölçülüp eşik aşılırsa orjson (isteğe bağlı) ve yüksek hacimli
+  bağlantıda picows taşıyıcı. Hedef PC'de en çok 3 ağ süreci (MQTP_DONANIM.md).
+DATA-001 kabulü ve DATA-002 kesin sayıları taşınınca hedef PC'de (tools/data001_report.py, tools/data002_bench.py --raw).

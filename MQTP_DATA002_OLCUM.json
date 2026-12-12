@@ -1,0 +1,129 @@
+{
+ "tool": "data002_bench",
+ "version": "1.0.0",
+ "at_ms": 1797115809194,
+ "machine": {
+  "python": "3.13.18",
+  "os": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+  "cpu": "x86_64",
+  "cores": 2
+ },
+ "corpus": {
+  "origin": "SYNTHETIC_TEST_FIXTURE",
+  "n": 100000,
+  "avg_bytes": 263,
+  "events": {
+   "bookTicker": 62004,
+   "markPriceUpdate": 2008,
+   "aggTrade": 24855,
+   "depthUpdate": 10158,
+   "kline": 975
+  }
+ },
+ "decode": [
+  {
+   "name": "native",
+   "us_per_msg": 9.51,
+   "book_levels": {
+    "ETHUSDT": 64,
+    "BTCUSDT": 67
+   },
+   "book_state": {
+    "ETHUSDT": "SYNCED",
+    "BTCUSDT": "SYNCED"
+   },
+   "x_native": 1.0
+  },
+  {
+   "name": "native+orjson",
+   "us_per_msg": 7.72,
+   "book_levels": {
+    "ETHUSDT": 64,
+    "BTCUSDT": 67
+   },
+   "book_state": {
+    "ETHUSDT": "SYNCED",
+    "BTCUSDT": "SYNCED"
+   },
+   "x_native": 0.81
+  },
+  {
+   "name": "native+msgspec",
+   "us_per_msg": 7.56,
+   "book_levels": {
+    "ETHUSDT": 64,
+    "BTCUSDT": 67
+   },
+   "book_state": {
+    "ETHUSDT": "SYNCED",
+    "BTCUSDT": "SYNCED"
+   },
+   "x_native": 0.79
+  },
+  {
+   "name": "ccxt",
+   "us_per_msg": 47.57,
+   "errors": {},
+   "version": "4.5.97",
+   "book_levels": {
+    "ETH/USDT:USDT": 64,
+    "BTC/USDT:USDT": 67
+   },
+   "x_native": 5.0
+  },
+  {
+   "name": "cryptofeed",
+   "us_per_msg": 9.53,
+   "errors": {},
+   "version": "3.0.5",
+   "book_levels": {
+    "ETH-USDT-PERP": 64,
+    "BTC-USDT-PERP": 67
+   },
+   "gap_resets": null,
+   "x_native": 1.0
+  },
+  {
+   "name": "binance_sdk",
+   "us_per_msg": 12.29,
+   "errors": {},
+   "version": "19.1.0",
+   "note": "yalnız ayrıştırma + doğrulama; emir defteri tutmaz (yerel defter yine bizde)",
+   "x_native": 1.29
+  }
+ ],
+ "transport": [
+  {
+   "name": "native",
+   "received": 100000,
+   "us_per_msg": 3.64,
+   "msgs_per_s": 269973,
+   "peak_rss_mb": 29.0,
+   "x_native": 1.0
+  },
+  {
+   "name": "websockets",
+   "received": 100000,
+   "us_per_msg": 5.16,
+   "msgs_per_s": 193062,
+   "peak_rss_mb": 33.4,
+   "x_native": 1.42
+  },
+  {
+   "name": "aiohttp",
+   "received": 100000,
+   "us_per_msg": 1.89,
+   "msgs_per_s": 521642,
+   "peak_rss_mb": 41.4,
+   "x_native": 0.52
+  },
+  {
+   "name": "picows",
+   "received": 100000,
+   "us_per_msg": 1.1,
+   "msgs_per_s": 893145,
+   "peak_rss_mb": 32.8,
+   "x_native": 0.3
+  }
+ ]
+}

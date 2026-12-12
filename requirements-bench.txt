@@ -1,0 +1,9 @@
+# Yalnız MQTP DATA-002 karşılaştırma aracı için (tools/data002_bench.py). Bot bunlara ihtiyaç duymaz.
+orjson
+msgspec
+websockets
+aiohttp
+picows
+ccxt
+cryptofeed
+binance-sdk-derivatives-trading-usds-futures
