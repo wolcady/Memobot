@@ -326,6 +326,7 @@ class Engine:
                 st.agg_missing += miss
                 self.request("fetch_aggtrades", symbol=st.symbol, from_id=st.agg_last_id + 1, upto=a - 1)
         st.agg_last_id = a
+        self._acc_trade(st, p)
         st.last_trade = {"price": price, "qty": q, "trade_ms": p["T"], "recv_ms": rec.recv_ms,
                          "agg_id": a, "buyer_is_maker": p["m"], "aggressor_side": aggressor_side(p["m"])}
         return []
@@ -334,9 +335,57 @@ class Engine:
         if st is None or not isinstance(rec.payload, list):
             return []
         lo, hi = rec.meta.get("from_id"), rec.meta.get("upto")
-        got = sum(1 for r in rec.payload if lo is not None and lo <= r.get("a", -1) <= hi)
+        got = 0
+        for r in rec.payload:
+            if lo is not None and lo <= r.get("a", -1) <= hi:
+                got += 1
+                self._acc_trade(st, r)                 # onarılan işlemler mutabakata da girer (kimlik aralığı tekil)
         st.agg_missing = max(0, st.agg_missing - got)
         return []
+
+    # ----------------------------------------------------- DATA-007 trade reconciliation
+    def _acc_trade(self, st, p) -> None:
+        """aggTrade'i bar toplamına ekle: q, kapsadığı işlem sayısı (l - f + 1), taker alış (m == False)."""
+        try:
+            t, q, n = int(p["T"]), C.D(p["q"]), int(p["l"]) - int(p["f"]) + 1
+        except (KeyError, ValueError, TypeError):
+            return
+        if q is None or n < 1:
+            return
+        if st.agg_first_ms is None:
+            st.agg_first_ms = t
+        acc = st.bar_trades.get(t - t % C.INTERVAL_MS)
+        if acc is None:
+            acc = st.bar_trades[t - t % C.INTERVAL_MS] = [C.D("0"), 0, C.D("0")]
+        acc[0] += q
+        acc[1] += n
+        if p.get("m") is False:
+            acc[2] += q
+
+    def _reconcile(self, st, bo: int) -> str | None:
+        """Kapanan barın kline'ı (Binance: v, n, V) ile o barda alınan aggTrade toplamları birebir eşit mi?
+        MATCH / MISMATCH / PARTIAL (oturum bar ortasında başladı) / REPAIR_PENDING (eksik işlem onarılıyor).
+        Yalnız GÖZLEM: paketi, hazır olma durumunu ya da kararı değiştirmez (politika hedef PC ölçümünden sonra)."""
+        c = st.candles.get(bo)
+        acc = st.bar_trades.pop(bo, None)
+        for k in [k for k in st.bar_trades if k < bo]:
+            del st.bar_trades[k]
+        if c is None or st.agg_first_ms is None:
+            return None
+        if st.agg_first_ms >= bo:                        # ilk alınan işlem bu barda: öncesini bilemeyiz
+            res = "PARTIAL"
+        elif st.agg_missing > 0:
+            res = "REPAIR_PENDING"
+        else:
+            v, n, tb = acc if acc is not None else (C.D("0"), 0, C.D("0"))
+            diff = {k: (str(a), str(b)) for k, a, b in (("volume", v, c.v_base), ("trades", n, c.trades),
+                                                        ("taker_buy", tb, c.taker_buy_base)) if a != b}
+            res = "MISMATCH" if diff else "MATCH"
+            if diff:
+                st.recon_last = (st.recon_last + [{"bar_open_ms": bo, "diff": diff}])[-20:]
+                _log.warning("TRADE_RECONCILE_MISMATCH symbol=%s bar=%s diff=%s", st.symbol, bo, diff)
+        st.recon[res] += 1
+        return res
 
     def _h_mark(self, rec, st):
         p = rec.payload
@@ -653,6 +702,7 @@ class Engine:
     # ------------------------------------------------------------- packets
     def _freeze(self, st, p: Pending) -> dict:
         del st.pending[p.bar_open]
+        self._reconcile(st, p.bar_open)
         pkt = self._build(st, "bar_closed", p.bar_open, p.cutoff_ms, p.cutoff_ms, live=True,
                           close_seq=p.close_seq)
         st.published[p.bar_open] = pkt

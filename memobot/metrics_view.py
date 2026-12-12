@@ -135,6 +135,7 @@ def system_metrics(ctx, t) -> dict:
                     "actions_overdue_wait": m["timings"].get("actions.overdue_wait")},
         "ws_disconnects": list(getattr(eng, "ws_downs", None) or [])[-50:],
         "storage_tiers": getattr(runner, "tiering_state", None),     # DATA-006: son taşıma / yedek turu
+        "trade_reconcile": _recon(eng),                                # DATA-007: kline <-> aggTrade mutabakatı
     }
 
 
@@ -149,3 +150,22 @@ def _load(runner):
     out["feed_error"] = getattr(runner, "feed_error", None)
     return out
 
+
+def _recon(eng) -> dict | None:
+    """DATA-007: kapanan her barda kline (hacim, işlem sayısı, taker alış) ile alınan aggTrade toplamları."""
+    syms = getattr(eng, "syms", None)
+    if not syms:
+        return None
+    tot = {"MATCH": 0, "MISMATCH": 0, "PARTIAL": 0, "REPAIR_PENDING": 0}
+    worst, last = {}, []
+    for sym, st in syms.items():
+        r = getattr(st, "recon", None) or {}
+        for k in tot:
+            tot[k] += r.get(k, 0)
+        if r.get("MISMATCH"):
+            worst[sym] = r["MISMATCH"]
+        last += [{"symbol": sym, **x} for x in (getattr(st, "recon_last", None) or [])[-3:]]
+    done = tot["MATCH"] + tot["MISMATCH"]
+    return {**tot, "match_ratio": round(tot["MATCH"] / done, 4) if done else None,
+            "mismatch_by_symbol": dict(sorted(worst.items(), key=lambda x: -x[1])[:10]),
+            "last_mismatches": sorted(last, key=lambda x: -x["bar_open_ms"])[:10]}

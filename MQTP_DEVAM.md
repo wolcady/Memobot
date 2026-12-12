@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Şu an: **DATA-007** (DATA-001..006 geliştirildi; doğrulama hedef PC'de, faz kapısı açık)
+Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Şu an: **DATA-008** (DATA-001..007 geliştirildi; doğrulama hedef PC'de, faz kapısı açık)
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -66,8 +66,10 @@ P95 < 1 sn, close->karar P95 < 3 sn), DATA-002 kesin sayıları (--raw), DATA-00
 değilse sonraki fazların anlamı yok.
 
 ## Sıradaki
-**DATA-007** (görev kaydındaki başlığa bak). Disk rolleri MQTP_DONANIM.md 'Disk rolleri' (WD Green yalnız yeniden
-indirilebilir; USB yedek; SSD canlı).
+**DATA-008**: Reconnect, backfill, exponential backoff, rate-limit, REST fallback. Girdi DATA-001: IncompleteReadError
+kopmaları saniyeler içinde art arda (up_for 1-10 sn) -> art arda kopmada geri çekilme; kopma anı tanısı (döngü gecikmesi/GC).
+Mevcut: run_ws_session üstel geri çekilme + jitter, RateGate (429/418 + Retry-After), REST onarımları.
 Hedef PC'de doğrulanacaklar (faz kapısı): DATA-001 kabulü, DATA-002 --raw, DATA-003 canlı SUBSCRIBE, DATA-004 gerçek toplu
 indirme + --verify-only, DATA-005 data005_check BİREBİR, DATA-006 disk yolları (raw_cold_dir=WD Green, backup_dir=USB,
-archive.cache_dir=WD Green) + WD Green SMART kontrolü + bir tur taşıma/yedek + GC ölçümü, 100+ coin mesaj hızı.
+archive.cache_dir=WD Green) + WD Green SMART kontrolü + bir tur taşıma/yedek + GC ölçümü, DATA-007 trade_reconcile
+MATCH >= %99,9 (BTC/ETH), 100+ coin mesaj hızı.

@@ -213,12 +213,15 @@
    "code": "DATA-007",
    "phase": "DATA",
    "title": "Eksik, gecikmiş, tekrarlanmış ve hatalı veri tespiti.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "Geliştirildi (gerçek veriyle ölçüm hedef PC'de)",
+   "decision": "TUT + GELİŞTİR",
+   "existing": "Tespit zaten geniş (TUT): EKSİK - kline boşluğu (KLINE_GAP + REST onarım), aggTrade kimlik boşluğu (agg_missing + REST onarım), derinlik sıra boşluğu (BOOK_SEQUENCE_GAP, yeniden senkron), funding/OI eksikliği; GECİKMİŞ - akış bayatlığı (QUOTE/MARK/BOOK/OI_STALE, KLINE_STREAM_STALE), yerel işlem gecikmesi (LOCAL_PROCESSING_LAG), saat sapması (CLOCK_SKEW), sıra dışı olay (OUT_OF_ORDER sayaç + log); TEKRAR - aggTrade kimliği, kline kapanışı (dup_closed; içerik farklıysa düzeltme yolu), derinlik u, arşiv satırları; HATALI - OHLC tutarsızlığı (OHLC_INVALID), bozuk/eksik alan (MALFORMED_PAYLOAD), kesişen defter (CROSSED_BOOK), WS kline ile REST kline farkı (SOURCE_MISMATCH / LATE_CORRECTION), sıfır payda, arşiv SHA-256 ve CSV denetimi. Eksik olan: işlem akışının (aggTrade) bar bazında EKSİKSİZ geldiğinin Binance'in kendi sayılarıyla kanıtı.",
+   "result": "İşlem mutabakatı: kapanan her barda kline'ın hacim (v), işlem sayısı (n) ve taker alış hacmi (V) ile o barda alınan aggTrade'lerin toplamı (q, l-f+1, m=false olanların q'su) Decimal ile birebir karşılaştırılır. MATCH / MISMATCH (farkı alan alan kaydedilir + uyarı logu) / PARTIAL (oturumun ilk barı: öncesi bilinemez) / REPAIR_PENDING (kimlik boşluğu onarılıyor). REST ile onarılan işlemler de bara eklenir (kimlik aralığı tekil, çift sayım yok). Yalnız GÖZLEM: paket, hazır olma ve karar değişmez; politika (ör. MISMATCH'te giriş engeli) hedef PC'de gerçek oran ölçüldükten sonra. Görünürlük: /api/metrics trade_reconcile (toplamlar, eşleşme oranı, sembol başına uyuşmazlık, son farklar), data001_report 1.3. Kabul (hedef PC): çekirdek BTC/ETH'de MATCH oranı >= %99,9; her MISMATCH açıklanabilir olmalı.",
    "commits": [],
-   "tests": []
+   "tests": [
+    "tests/test_mqtp_data007.py (6)",
+    "motor/yardımcı testleri yeşil (249)"
+   ]
   },
   {
    "code": "DATA-008",

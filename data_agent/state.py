@@ -69,6 +69,11 @@ class SymState:
         self.dup_agg = 0
         self.agg_last_id: int | None = None
         self.agg_missing = 0
+        # DATA-007 işlem mutabakatı: bar açılışı -> [taban hacim, işlem sayısı, taker alış hacmi] (aggTrade'lerden)
+        self.bar_trades: dict[int, list] = {}
+        self.agg_first_ms: int | None = None          # bu oturumda ilk aggTrade'in işlem zamanı (öncesi kısmi)
+        self.recon = {"MATCH": 0, "MISMATCH": 0, "PARTIAL": 0, "REPAIR_PENDING": 0}
+        self.recon_last: list[dict] = []              # son uyuşmazlıklar (en çok 20)
         self.gap_count = 0
         self.late_count = 0
         self.source_conflicts = 0

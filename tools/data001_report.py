@@ -19,7 +19,7 @@ import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 DAY_MS = 86_400_000
 CORE = ("BTCUSDT", "ETHUSDT")
 
@@ -118,7 +118,7 @@ def live_metrics(url: str) -> dict:
     except Exception as e:                      # bot kapalı olabilir
         return {"error": str(e)[:200]}
     out = {k: m.get(k) for k in ("since_s", "latency", "ws_disconnects", "summary", "rest", "websocket",
-                                 "agent_timeouts")}
+                                 "agent_timeouts", "trade_reconcile", "storage_tiers")}
     out["ws_disconnect_kinds"] = disconnect_kinds(out.get("ws_disconnects") or [])
     return out
 
