@@ -97,6 +97,7 @@ class _Worker:
         self.count: dict = {}
         self.last: dict = {}
         self.tasks: dict = {}
+        self.live: dict = {}                # name -> (stream list, control queue)  DATA-003
         self.sendq: queue.Queue = queue.Queue(SENDQ_MAX)
         self.stop = None
 
@@ -140,9 +141,22 @@ class _Worker:
             old = self.tasks.pop(name, None)
             if old is not None:
                 old.cancel()
+            lst, ctl = list(streams), asyncio.Queue()
+            self.live[name] = (lst, ctl)
             self.tasks[name] = asyncio.get_running_loop().create_task(
-                run_ws_session(name, base, list(streams), self.w, _RemoteSink(self, name), self.stop))
+                run_ws_session(name, base, lst, self.w, _RemoteSink(self, name), self.stop, ctl))
+        elif op == "update":                        # DATA-003: SUBSCRIBE / UNSUBSCRIBE on the live connection
+            from .runner import apply_stream_update
+            _, name, add, remove = cmd
+            cur = self.live.get(name)
+            if cur is not None:
+                ad, rm = apply_stream_update(cur[0], add, remove)
+                if rm:
+                    cur[1].put_nowait(("UNSUBSCRIBE", rm))
+                if ad:
+                    cur[1].put_nowait(("SUBSCRIBE", ad))
         elif op == "stop":
+            self.live.pop(cmd[1], None)
             t = self.tasks.pop(cmd[1], None)
             if t is not None:
                 t.cancel()
@@ -271,6 +285,17 @@ class FeedProcess:
                 self.cmd_w.send(cmd)
         except (OSError, EOFError, ValueError):
             pass                            # process gone: the restart re-sends every active connection
+
+    def update(self, name, add, remove) -> bool:
+        """DATA-003: change a running connection's streams (main side keeps the list for a worker restart)."""
+        cur = self.active.get(name)
+        if cur is None:
+            return False
+        from .runner import apply_stream_update
+        ad, rm = apply_stream_update(cur[2], add, remove)
+        if ad or rm:
+            self._send(("update", name, ad, rm))
+        return True
 
     async def run_conn(self, name, base, streams) -> None:
         tok = object()

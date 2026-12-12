@@ -47,10 +47,14 @@ DEFAULTS = {
         "max_message_bytes": 4194304,
         # Belge (WebSocket Market Streams / Connect): bağlantı 24 saat geçerli, sunucu 3 dk'da bir ping, 10 dk
         # pong yoksa kopar, bağlantı başına <=1024 stream, gelen kontrol mesajı <=10/sn.  Akışlar bağlantı
-        # adresinde (combined /stream?streams=...) verilir: SUBSCRIBE kontrol mesajı GÖNDERİLMEZ.
+        # adresinde (combined /stream?streams=...) verilir; bağlantı açıkken coin değişince yalnız değişen akışlar
+        # SUBSCRIBE/UNSUBSCRIBE ile (DATA-003, live_subscribe) - yeniden bağlanırken toplu kontrol mesajı yok.
         "proactive_reconnect_jitter_s": 3600,   # bağlantılar aynı anda yenilenmesin: 23 sa - [0..1 sa] rastgele
         "connect_stagger_s": 1.0,               # tarama grupları sırayla bağlanır (aynı anda N bağlantı açılmaz)
         "ingest_queue_max": 20000,              # WS okuyucu -> işleyici arası sınırlı kuyruk (dolunca ölçülür)
+        # DATA-003: tarama coin seti değişince bağlantı yeniden açılmaz; canlı bağlantıda SUBSCRIBE/UNSUBSCRIBE
+        # (<= 4 kontrol mesajı/sn, mesaj başına <= 100 akış). Bağlantı kopunca adres zaten güncel listeyi taşır.
+        "live_subscribe": True,
     },
     "rest": {
         "base_url": "https://fapi.binance.com",
@@ -135,6 +139,7 @@ DEFAULTS = {
         "record_raw_streams": False,         # yüksek frekanslı akışlar ham kayda yazılmaz -> bu coinler REPLAY edilemez
         "policy_refresh_ms": 5000,           # haber politikası yeniden değerlendirme aralığı (taranan coin)
         "change_debounce_s": 5,              # seçim değişince bağlantı yenileme gecikmesi
+        "remove_grace_s": 900,               # DATA-003: ilk-100 / üst sınır kenarındaki coin hemen çıkarılmaz (dalgalanma)
         "backfill_concurrency": 2,           # aynı anda geçmişi yüklenen coin (kuyruk; açık pozisyonlu coin önce)
         # Bakım marjı kademeleri Binance'ten (imzalı uç) alınmaz.  Taranan coinler için KONSERVATİF
         # VARSAYIM: yüksek MMR + düşük nominal tavan -> tasfiye fiyatı gerçekte olacağından YAKIN hesaplanır.

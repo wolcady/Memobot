@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Şu an: **DATA-003** (DATA-001, DATA-002 tamam; kesin ölçümler taşınmada)
+Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Şu an: **DATA-004** (DATA-001..003 geliştirildi; doğrulama hedef PC'de, faz kapısı açık)
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -66,9 +66,7 @@ P95 < 1 sn, close->karar P95 < 3 sn), DATA-002 kesin sayıları (--raw), DATA-00
 değilse sonraki fazların anlamı yok.
 
 ## Sıradaki
-**DATA-003**: 100+ coin bağlantı havuzu ve abonelik yönetimi. Girdiler:
-- DATA-001: tarayıcı coin seti değişince grubu baştan açıyor (memobot/scan.py) -> canlı SUBSCRIBE/UNSUBSCRIBE (Binance:
-  bağlantı başına sn'de en çok 10 gelen mesaj), coin seti dalgalanmasına histerezis, çıkarılan coinler sağlık satırından düşsün.
-- DATA-002: native istemci kalıyor; 100+ coinde mesaj hızı ölçülüp eşik aşılırsa orjson (isteğe bağlı) ve yüksek hacimli
-  bağlantıda picows taşıyıcı. Hedef PC'de en çok 3 ağ süreci (MQTP_DONANIM.md).
-DATA-001 kabulü ve DATA-002 kesin sayıları taşınınca hedef PC'de (tools/data001_report.py, tools/data002_bench.py --raw).
+**DATA-004**: Binance Public Data toplu geçmiş veri + checksum. Mevcut: data_agent/archive.py (SHA-256 doğrulamalı, bulut
+optimizasyonu kullanıyor). Hedef PC'de indirmeler 1,8 TB HDD'ye (MQTP_DONANIM.md 'DATA fazına etkisi').
+Hedef PC'de doğrulanacaklar (faz kapısı): DATA-001 kabulü, DATA-002 --raw, DATA-003 canlı SUBSCRIBE gerçek Binance'te
+(kopma sayısı scan bağlantılarında düşmeli; 'planned' kopma yalnız yeni grup / kapanışta), 100+ coin mesaj hızı ve ağ süreci sayısı.

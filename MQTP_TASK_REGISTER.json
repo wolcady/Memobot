@@ -157,12 +157,15 @@
    "code": "DATA-003",
    "phase": "DATA",
    "title": "100+ coin için asenkron bağlantı havuzu ve abonelik yönetimi.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "Geliştirildi (doğrulama hedef PC'de)",
+   "decision": "GELİŞTİR",
+   "existing": "Havuz zaten var: tarama coinleri 20'lik gruplar, grup başına market+public bağlantı, sabit atama, sırayla bağlanma (connect_stagger_s), isteğe bağlı ayrı ağ süreci (feedproc). Sorun (DATA-001): coin seti değişince grubun iki bağlantısı da kapatılıp açılıyordu -> 19 coinin defteri yeniden senkron; kenardaki coinler 5 dk'da bir girip çıkıyordu; çıkarılan coinler 'hazır değil' listesinde kalıyordu.",
+   "result": "Canlı abonelik: değişen grupta bağlantı açık kalır, yalnız değişen akışlar SUBSCRIBE/UNSUBSCRIBE (mesaj başına <= 100 akış, <= 4 mesaj/sn; Binance sınırı 10/sn). Akış listesi yerinde güncellenir, kopuşta adres güncel listeyi taşır; bağlıyken kuyrukta kalan eski komutlar bağlanınca atılır. Hem bu süreçte hem ağ sürecinde (feedproc 'update' komutu; ana taraf listeyi süreç yeniden başlarsa diye tutar). Reddedilen kontrol mesajı sys.error ws_subscription_error, gönderilen her biri sys.ws_subscription kaydı (REPLAY izlenebilir). Ayar: ws.live_subscribe (varsayılan açık; kapalıysa eski yeniden başlatma). Histerezis: yalnız ilk-100'den düşen / üst sınırı aşan ve taranmakta olan coin scanner.remove_grace_s (900 sn) tutulur; strateji seçimi ve Demo kapsamı değişikliği anında uygulanır. Geri girerse sayaç sıfırlanır. Sağlık: taranmayan (pasif) coinler 'hazır değil / geride' listelerinden çıkarıldı. Ağ süreci sayısı (en çok 3) ve orjson/picows kararı hedef PC'de 100+ coin mesaj hızı ölçülünce (DATA-002 eşiği).",
    "commits": [],
-   "tests": []
+   "tests": [
+    "tests/test_mqtp_data003.py (9)",
+    "test_scan, test_multicore_feed, data001/002 yeşil (49)"
+   ]
   },
   {
    "code": "DATA-004",

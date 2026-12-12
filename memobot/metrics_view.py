@@ -102,8 +102,9 @@ def system_metrics(ctx, t) -> dict:
     if orch is not None:
         agents = {a: {k: v.get(k) for k in ("calls", "ok", "errors", "timeouts", "last_ok_ms", "error_until_ms")}
                   for a, v in (getattr(orch, "agents", None) or {}).items()}
-    stale = [r["symbol"] for r in rows if r["health"] and r["health"]["state"] not in ("READY",)]
-    behind = [r["symbol"] for r in rows if r["bars_behind"] not in (None, 0)]
+    on = [r for r in rows if r.get("active", True)]       # DATA-003: coins no longer scanned are not "not ready"
+    stale = [r["symbol"] for r in on if r["health"] and r["health"]["state"] not in ("READY",)]
+    behind = [r["symbol"] for r in on if r["bars_behind"] not in (None, 0)]
     return {
         "now_ms": t, "since_s": m["since_s"],
         "note": "Değerler bu süreç başladığından beri ölçülür; izlenmeyen değer null döner (0 varsayılmaz).",

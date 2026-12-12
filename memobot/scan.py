@@ -58,6 +58,8 @@ class ScanManager:
         self.last_error = None
         self.loop = None
         self.waiting_core = True
+        self.live_updates = 0                        # DATA-003: group changes applied without reconnecting
+        self.missing_since: dict[str, int] = {}      # DATA-003 hysteresis: symbol -> first time it left the top list
 
     # ----------------------------------------------------------------- config
     @property
@@ -123,6 +125,22 @@ class ScanManager:
         want = set(ok[:cap]) | held
         for s in held:
             excluded.pop(s, None)
+        # DATA-003 hysteresis: a coin that is being scanned and only dropped out of the top list / over the cap (volume
+        # rank near the edge) is kept for scanner.remove_grace_s before it is removed; a strategy de-selection or an
+        # order-environment change removes it at once.  Avoids add/remove churn every refresh.
+        grace_ms = float(getattr(self.sc, "remove_grace_s", 900) or 0) * 1000
+        t = now_ms()
+        for s in list(self.missing_since):
+            if s in want or s not in self.active:
+                self.missing_since.pop(s, None)
+        for s in self.active:
+            why = excluded.get(s)
+            if why is None or not (why == "NOT_IN_CURRENT_TOP100" or why.startswith("OVER_MAX_SYMBOLS")):
+                continue
+            first = self.missing_since.setdefault(s, t)
+            if t - first < grace_ms:
+                want.add(s)
+                excluded.pop(s, None)
         return sorted(want), excluded
 
     # ------------------------------------------------------------------ apply
@@ -192,27 +210,42 @@ class ScanManager:
                 strat.warm(s, self.r.storage.load_candles(s, self.r.warm_bars()))
             await asyncio.sleep(0)
         self.active = want
-        # connections: restart only the groups that changed
+        # connections: a changed group is UPDATED on its live connections (SUBSCRIBE / UNSUBSCRIBE, DATA-003) - its
+        # other coins keep their streams and order books; only new groups (or a connection that is not running) start
         live = set()
         stagger = float(getattr(self.cfg.ws, "connect_stagger_s", 0) or 0)
+        upd = getattr(self.r, "ws_update", None)
+        live_sub = bool(getattr(self.cfg.ws, "live_subscribe", True)) and upd is not None
         k = 0
         for gid in self.groups:
             m, p = self.conns(gid)
             live |= {m, p}
             if gid in changed or m not in self.tasks:
                 ms, ps = self.group_streams(gid)
+                started = False
                 for name, base, streams in ((m, self.cfg.ws.market_url, ms), (p, self.cfg.ws.public_url, ps)):
+                    t = self.tasks.get(name)
+                    if live_sub and t is not None and not t.done() and name in self.streams:
+                        old_s = self.streams[name][1]
+                        add = [x for x in streams if x not in old_s]
+                        rem = [x for x in old_s if x not in streams]
+                        if upd(name, add, rem):
+                            self.streams[name] = (base, list(streams))
+                            self.live_updates += 1
+                            continue
+                    started = True
                     old = self.tasks.pop(name, None)
                     if old is not None:
                         old.cancel()
-                    self.streams[name] = (base, streams)
+                    streams = list(streams)
+                    self.streams[name] = (base, list(streams))
                     # groups are opened one after another (connect_stagger_s apart), not all at once
                     if k == 0 or not stagger:
                         self.tasks[name] = asyncio.create_task(self.r.ws_loop(name, base, streams))
                     else:
                         self.tasks[name] = asyncio.create_task(_after(
                             k * stagger, lambda n=name, b=base, st=streams: self.r.ws_loop(n, b, st)))
-                k += 1                                   # per group: its market + public connections together
+                k += 1 if started else 0                 # per group: its market + public connections together
         for name in [n for n in self.tasks if n not in live]:
             self.tasks.pop(name).cancel()
             self.streams.pop(name, None)

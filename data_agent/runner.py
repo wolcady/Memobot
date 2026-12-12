@@ -74,9 +74,45 @@ class _LocalSink:
         return self.r.conn_last_msg.get(self.name)
 
 
-async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop) -> None:
+def apply_stream_update(streams: list[str], add, remove) -> tuple[list[str], list[str]]:
+    """MQTP DATA-003: change a connection's stream list IN PLACE (the next reconnect URL uses it).  Returns the
+    (added, removed) streams that were really new / present, in a stable order."""
+    rm = [x for x in dict.fromkeys(remove or ()) if x in streams]
+    for x in rm:
+        streams.remove(x)
+    have = set(streams)
+    ad = [x for x in dict.fromkeys(add or ()) if x not in have]
+    streams.extend(ad)
+    return ad, rm
+
+
+SUB_CHUNK = 100            # streams per SUBSCRIBE / UNSUBSCRIBE message
+SUB_MIN_GAP_S = 0.25       # <= 4 control messages / s (Binance: <= 10 incoming messages / s per connection)
+
+
+async def _control_sender(ws, control: asyncio.Queue, sink, name: str) -> None:
+    """Send SUBSCRIBE / UNSUBSCRIBE for streams changed while connected (DATA-003).  The stream list itself was
+    already changed in place, so after a reconnect the URL carries the full current set and nothing is lost."""
+    mid = 0
+    while True:
+        method, params = await control.get()
+        for i in range(0, len(params), SUB_CHUNK):
+            mid += 1
+            part = params[i:i + SUB_CHUNK]
+            await ws.send_text(json.dumps({"method": method, "params": part, "id": mid}))
+            sink.inc(f"ws.control.{method.lower()}")
+            await sink.sys("sys.ws_subscription", {"conn": name, "method": method, "streams": part, "id": mid})
+            await asyncio.sleep(SUB_MIN_GAP_S)
+
+
+async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop,
+                         control: asyncio.Queue | None = None) -> None:
     """One combined-stream connection, reconnecting until ``stop`` is set (or the task is cancelled).  The stream
-    list is in the URL (no SUBSCRIBE control messages, so a reconnect never sends a burst of them).  Ping frames are
+    list is in the URL.  DATA-003: ``streams`` is owned by the caller and may be changed IN PLACE while the
+    connection is up (apply_stream_update); the matching SUBSCRIBE / UNSUBSCRIBE messages arrive on ``control`` and
+    are sent rate-limited on the live connection - a coin change no longer restarts the connection (all its other
+    coins kept their streams and order books).  While disconnected the queue is emptied at the next connect: the
+    URL already has the current set.  Ping frames are
     answered in WSClient.recv; the connection is renewed before Binance's 24 h limit at a per-connection random time
     (jitter: connections are not all renewed together); reconnects use capped exponential back-off with jitter.
     ``sink`` receives the frames and the state records (this process: _LocalSink; network process: feedproc)."""
@@ -84,7 +120,7 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
     while not stop.is_set():
         url = f"{base}/stream?streams={'/'.join(streams)}"
         ws = WSClient(url, w.max_message_bytes)
-        detail, diag, connected = None, None, False
+        detail, diag, connected, sender = None, None, False, None
         life = float(w.proactive_reconnect_s) - random.uniform(0, float(getattr(w, "proactive_reconnect_jitter_s", 0)))
         try:
             await ws.connect()
@@ -95,11 +131,17 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
             started = last_yield = time.monotonic()
             sink.inc(f"ws.connects.{'scan' if name.startswith('scan') else name}")
             sink.inc(f"ws.conn.{name}.connects")
+            if control is not None:
+                while not control.empty():          # the URL already holds every change made while disconnected
+                    control.get_nowait()
+                sender = asyncio.ensure_future(_control_sender(ws, control, sink, name))
             while not stop.is_set():
                 if time.monotonic() - started > life:
                     detail = "proactive reconnect before the 24h connection limit"
                     break
                 text = await asyncio.wait_for(ws.recv(), timeout=w.stall_timeout_s)
+                if text.startswith('{"error"'):             # DATA-003: control message refused -> visible, not silent
+                    await sink.sys("sys.error", {"kind": "ws_subscription_error", "conn": name, "detail": text[:300]})
                 k = await sink.msg(text, now_ms())
                 # recv() returns without suspending while the socket buffer holds data: under a
                 # burst one connection could keep the event loop for itself (UI requests, other
@@ -123,6 +165,8 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
                 await sink.sys("sys.error", {"kind": "source_unavailable", "endpoint": base,
                                              "conn": name, "source_env": sink.source_env(), **diag})
         finally:
+            if sender is not None:
+                sender.cancel()
             await ws.close()
             if connected:
                 sink.inc(f"ws.disconnects.{'scan' if name.startswith('scan') else name}")
@@ -480,7 +524,32 @@ class LiveRunner:
         if feed is not None and feed.handles(name):
             await feed.run_conn(name, base, streams)
             return
-        await run_ws_session(name, base, streams, self.cfg.ws, _LocalSink(self, name), self.stop)
+        lst, ctl = list(streams), asyncio.Queue()
+        reg = self.__dict__.setdefault("_ws_live", {})
+        tok = object()
+        reg[name] = (tok, lst, ctl)
+        try:
+            await run_ws_session(name, base, lst, self.cfg.ws, _LocalSink(self, name), self.stop, ctl)
+        finally:
+            if reg.get(name, (None,))[0] is tok:
+                reg.pop(name, None)
+
+    def ws_update(self, name: str, add, remove) -> bool:
+        """DATA-003: change the streams of a running connection without reconnecting.  False when the connection
+        is not running here (the caller then starts / restarts it)."""
+        feed = getattr(self, "feed", None)
+        if feed is not None and feed.handles(name):
+            return feed.update(name, add, remove)
+        cur = self.__dict__.get("_ws_live", {}).get(name)
+        if cur is None:
+            return False
+        _tok, lst, ctl = cur
+        ad, rm = apply_stream_update(lst, add, remove)
+        if rm:
+            ctl.put_nowait(("UNSUBSCRIBE", rm))
+        if ad:
+            ctl.put_nowait(("SUBSCRIBE", ad))
+        return True
 
     # ------------------------------------------------------------- startup
     async def startup(self) -> None:
