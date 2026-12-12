@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Şu an: **DATA-005** (DATA-001..004 geliştirildi; doğrulama hedef PC'de, faz kapısı açık)
+Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Şu an: **DATA-006** (DATA-001..005 geliştirildi; doğrulama hedef PC'de, faz kapısı açık)
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -66,7 +66,9 @@ P95 < 1 sn, close->karar P95 < 3 sn), DATA-002 kesin sayıları (--raw), DATA-00
 değilse sonraki fazların anlamı yok.
 
 ## Sıradaki
-**DATA-005**: 1m mumlardan 5m/15m/30m/1h/2h/4h/1d türetme, UTC sınırları. Girdi: DATA-004 ile klines:1m yerel arşiv
-(data_agent/bulk.py, archive.cache_dir). Mevcut: data_agent/minute.py (1m, S11) - önce incele.
-Hedef PC'de doğrulanacaklar (faz kapısı): DATA-001 kabulü, DATA-002 --raw, DATA-003 canlı SUBSCRIBE gerçek Binance'te,
-DATA-004 gerçek toplu indirme (BTC/ETH klines:1m 2 yıl + seçili aggTrades) ve --verify-only, 100+ coin mesaj hızı.
+**DATA-006**: RAM önbelleği, ring buffer, Parquet ve DuckDB. Kurallar MQTP_DONANIM.md 'DATA fazına etkisi': canlı <= 4 GB,
+DuckDB memory_limit <= 2 GB / threads <= 4 açık, sıcak SSD (<= 200 GB) / soğuk HDD / yedek. DATA-002 bulgusu: asıl yük GC
+(çok sayıda Decimal/dict nesnesi) - katman tasarımı nesne sayısını azaltmalı. Önce mevcut depolamayı incele (data_agent/
+storage.py, rawstore.py, SQLite).
+Hedef PC'de doğrulanacaklar (faz kapısı): DATA-001 kabulü, DATA-002 --raw, DATA-003 canlı SUBSCRIBE, DATA-004 gerçek toplu
+indirme + --verify-only, DATA-005 tools/data005_check.py BTC/ETH >= 2 ay BİREBİR, 100+ coin mesaj hızı.

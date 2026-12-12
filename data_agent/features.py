@@ -70,10 +70,10 @@ class Candle:
                 self.trades, self.taker_buy_base, self.taker_buy_quote)
 
 
-def validate_candle(c: Candle) -> list[str]:
+def validate_candle(c: Candle, interval_ms: int = C.INTERVAL_MS) -> list[str]:
     """Return reason codes for an inconsistent candle (does not drop it)."""
     bad = []
-    if c.open_time_ms % C.INTERVAL_MS != 0:
+    if c.open_time_ms % interval_ms != 0:
         bad.append(C.OHLC_INVALID)
     if c.h < max(c.o, c.c) or c.l > min(c.o, c.c) or c.l > c.h or min(c.o, c.h, c.l, c.c) <= 0:
         bad.append(C.OHLC_INVALID)

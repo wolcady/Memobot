@@ -185,12 +185,15 @@
    "code": "DATA-005",
    "phase": "DATA",
    "title": "1M mumlardan 5M, 15M, 30M, 1H, 2H, 4H ve 1D üretimi; UTC sınırları.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "Geliştirildi (gerçek arşivle doğrulama hedef PC'de)",
+   "decision": "GELİŞTİR",
+   "existing": "strategy_agent/suite/tf.py Agg: canlıda doğrulanmış 15m'den 30m/1h/2h/4h/1d (float, UTC kovası, eksik barda kova yok) - TUT. 1m'den türetme yoktu; arşiv okuyucu yalnız 15m kabul ediyordu.",
+   "result": "Yeni data_agent/resample.py: 1m -> 5m/15m/30m/1h/2h/4h/1d (+3m/6h/8h/12h), UTC hizalı (1d = 00:00 UTC, Binance ile aynı). Kova yalnız tüm dakikaları varsa üretilir; eksik dakika -> kova yok + gaps kaydı (sentez yok). Decimal ile kesin birleştirme (o ilk, h max, l min, c son; hacim/USDT hacmi/işlem sayısı/taker toplam), çıktı validate_candle'dan geçer. Aynı dakika iki farklı içerikle gelirse hata. Akışlı Resampler (canlı) toplu resample ile birebir aynı sonuç, geriye giden dakika hata. archive.parse_csv ve validate_candle artık aralık parametresi alıyor (varsayılan 15m, davranış değişmedi). Doğrulama aracı tools/data005_check.py: yerel arşivdeki 1m'den türetir, Binance'in kendi 15m/1h/4h/1d dosyalarıyla alan alan karşılaştırır (BİREBİR beklenir). Kabul (hedef PC): BTC/ETH en az 2 ay, tüm türetilen dilimler BİREBİR. Canlı 15m motoru ve tf.Agg değişmedi; 1m tabanlı canlı akış ihtiyacı DATA-006/010 ile birlikte değerlendirilecek.",
    "commits": [],
-   "tests": []
+   "tests": [
+    "tests/test_mqtp_data005.py (6)",
+    "arşiv/aday testleri yeşil (182)"
+   ]
   },
   {
    "code": "DATA-006",

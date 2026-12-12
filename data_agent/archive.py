@@ -180,8 +180,8 @@ def _ts_unit(v: int) -> tuple[str, int]:
     raise ArchiveError(BAD_CSV, f"timestamp {v} is neither milliseconds nor microseconds")
 
 
-def parse_csv(raw: bytes, lo_ms: int, hi_ms: int):
-    """Validate and parse a kline CSV.  Returns (candles, ts_unit, duplicates)."""
+def parse_csv(raw: bytes, lo_ms: int, hi_ms: int, interval_ms: int = C.INTERVAL_MS):
+    """Validate and parse a kline CSV (any interval; default 15m).  Returns (candles, ts_unit, duplicates)."""
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError as e:
@@ -217,14 +217,14 @@ def parse_csv(raw: bytes, lo_ms: int, hi_ms: int):
             raise ArchiveError(BAD_CSV, f"row {i}: {e}") from e
         if None in (c.o, c.h, c.l, c.c, c.v_base, c.v_quote, c.taker_buy_base, c.taker_buy_quote):
             raise ArchiveError(BAD_CSV, f"row {i}: non-numeric value")
-        if ot % C.INTERVAL_MS or ct != ot + C.INTERVAL_MS - 1:
-            raise ArchiveError(BAD_CSV, f"row {i}: open/close time not a UTC 15m bar ({ot}, {ct})")
+        if ot % interval_ms or ct != ot + interval_ms - 1:
+            raise ArchiveError(BAD_CSV, f"row {i}: open/close time not a UTC {interval_ms // 60000}m bar ({ot}, {ct})")
         if not lo_ms <= ot < hi_ms:
             raise ArchiveError(BAD_CSV, f"row {i}: bar {C.iso(ot)} outside the file period")
         if prev is not None and ot < prev:
             raise ArchiveError(BAD_CSV, f"row {i}: rows not in ascending time order")
         prev = ot
-        bad = validate_candle(c)
+        bad = validate_candle(c, interval_ms)
         if bad:
             raise ArchiveError(BAD_CSV, f"row {i}: {bad}")
         if ot in out:
