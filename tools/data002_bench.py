@@ -144,9 +144,11 @@ def _time(factory, frames, reps=3) -> float:
     best = None
     for _ in range(reps):
         fn = factory()
-        a = time.process_time()
+        a, w = time.process_time(), time.perf_counter()
         fn()
-        dt = time.process_time() - a
+        dt, dw = time.process_time() - a, time.perf_counter() - w
+        if dt < 0.05:                       # Windows'ta process_time ~15,6 ms adımlı: kısa koşuda duvar saati
+            dt = dw
         best = dt if best is None else min(best, dt)
     return round(best / len(frames) * 1e6, 2)
 
@@ -284,7 +286,7 @@ def decode_stage(frames) -> list[dict]:
     base = res[0]["us_per_msg"]
     for r in res:
         if "us_per_msg" in r:
-            r["x_native"] = round(r["us_per_msg"] / base, 2)
+            r["x_native"] = round(r["us_per_msg"] / base, 2) if base else None
     return res
 
 
