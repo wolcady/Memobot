@@ -106,6 +106,9 @@ DEFAULTS = {
         "monthly_template": "data/futures/um/monthly/klines/{symbol}/15m/{symbol}-15m-{period}.zip",
         "daily_template": "data/futures/um/daily/klines/{symbol}/15m/{symbol}-15m-{period}.zip",
         "timeout_s": 30.0,
+        # DATA-004: toplu indirilmiş (python -m data_agent.bulk) doğrulanmış arşiv klasörü; boşsa yalnız ağ.
+        # Hedef PC: 1,8 TB HDD üzerinde bir klasör (MQTP_DONANIM.md).
+        "cache_dir": None,
     },
     "server": {"host": "127.0.0.1", "port": 8787},
     # Performans: bol RAM / disk olan bilgisayar için önbellekler ve paralellik.  Dayanıklılık

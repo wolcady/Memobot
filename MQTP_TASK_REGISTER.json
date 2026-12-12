@@ -171,12 +171,15 @@
    "code": "DATA-004",
    "phase": "DATA",
    "title": "Binance Public Data toplu indirme ve checksum doğrulaması.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "Geliştirildi (gerçek indirme hedef PC'de)",
+   "decision": "GELİŞTİR",
+   "existing": "data_agent/archive.py: yalnız 15m klines, istek anında indirip SHA-256 doğruluyor, diske kalıcı arşiv yok (her backtest / ısınma yeniden indiriyor). Bulut optimizasyonu bunu kullanıyor (fapi ABD'den 451).",
+   "result": "Yeni data_agent/bulk.py (komut satırı: python -m data_agent.bulk): USD-M türleri klines/markPrice/indexPrice/premiumIndex (her aralık) + aggTrades, trades, bookTicker, fundingRate (yalnız aylık), metrics ve bookDepth (yalnız günlük). Yayın kuralı archive.plan ile aynı. Yalnız .CHECKSUM ile doğrulanan dosya yazılır (atomik, Windows dahil); doğrulanamayan yazılmaz, nedeni _manifest/bulk.jsonl'de. Yeniden çalıştırmada doğrulanmış dosya atlanır (ağ yok). --verify-only yerel arşivi yeniden doğrular (bozulma yakalanır). Ağ erişilemezse anında durur; disk boş yeri --min-free-gb altına inerse durur. 404 = yayımlanmamış (sembol o tarihte yok), hata sayılmaz. archive.cache_dir ayarı: load_range önce yerel doğrulanmış arşivi okur, eksikte ağa gider. Hazır kütüphaneler (binance-bulk-downloader, binance-datatool) değerlendirildi: biri tüm sembolleri indirmeye yönelik, diğeri uv/aria2 bağımlı; ikisi de bizim doğrulama/manifest/önbellek kurallarımızla birleşmiyor; mevcut archive.py'yi genişletmek daha küçük. Hacim uyarısı: 1m klines küçük (BTC ~ay başına birkaç MB); aggTrades / bookDepth BTC için günde yüzlerce MB -> yalnız seçilen coin ve dönem, HDD'ye. Gerçek indirme ve hız hedef PC'de (bu çalışma alanından data.binance.vision'a erişim yok).",
    "commits": [],
-   "tests": []
+   "tests": [
+    "tests/test_mqtp_data004.py (6)",
+    "archive/config testleri yeşil"
+   ]
   },
   {
    "code": "DATA-005",

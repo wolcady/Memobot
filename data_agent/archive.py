@@ -290,6 +290,10 @@ def load_range(cfg, symbol: str, start_ms: int, end_ms: int, now_ms: int | None 
     now_ms = now_ms if now_ms is not None else int(time.time() * 1000)
     a = cfg.archive
     base = a.base_url
+    cache = getattr(a, "cache_dir", None)
+    if cache:                                       # DATA-004: önce toplu indirilmiş, doğrulanmış yerel arşiv
+        from .bulk import cached_fetch
+        fetch = cached_fetch(cache, fetch)
     mt, dt = getattr(a, "monthly_template", MONTHLY_TPL), getattr(a, "daily_template", DAILY_TPL)
     periods, rest = plan(start_ms, end_ms, now_ms)
     candles, manifest = {}, []
