@@ -32,7 +32,7 @@ from collections import deque
 from types import SimpleNamespace
 
 WS_KEYS = ("backoff_initial_s", "backoff_max_s", "max_message_bytes", "proactive_reconnect_s",
-           "proactive_reconnect_jitter_s", "stall_timeout_s")
+           "proactive_reconnect_jitter_s", "stall_timeout_s", "stable_after_s", "max_connects_per_5m")
 FLUSH_S = 0.005                 # a batch is sent at least every 5 ms
 BATCH_MAX = 2000                # ... or when this many records are waiting
 HIGH_WATER = 20_000             # readers wait (socket back-pressure) above this many unsent records

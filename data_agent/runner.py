@@ -73,6 +73,13 @@ class _LocalSink:
     def last_msg_ms(self):
         return self.r.conn_last_msg.get(self.name)
 
+    def diag(self):
+        """DATA-008: kopma anında bu sürecin durumu (yavaş okuyan istemci hipotezi için)."""
+        t = METRICS.view("loop.")["timings"].get("loop.lag") or {}
+        g = METRICS.view("gc.")["timings"].get("gc.gen2_pause") or {}
+        return {"loop_lag_last_ms": t.get("last_ms"), "loop_lag_p95_ms": t.get("p95_recent_ms"),
+                "gc_gen2_last_ms": g.get("last_ms")}
+
 
 def apply_stream_update(streams: list[str], add, remove) -> tuple[list[str], list[str]]:
     """MQTP DATA-003: change a connection's stream list IN PLACE (the next reconnect URL uses it).  Returns the
@@ -84,6 +91,40 @@ def apply_stream_update(streams: list[str], add, remove) -> tuple[list[str], lis
     ad = [x for x in dict.fromkeys(add or ()) if x not in have]
     streams.extend(ad)
     return ad, rm
+
+
+class ConnectBudget:
+    """DATA-008: bu süreçteki WS bağlantı DENEMELERİ için kayan pencere sınırı.  Binance: IP başına 5 dk'da 300
+    deneme; aşılırsa bağlantılar kesilir ve IP yasaklanabilir.  Varsayılan 100 / 5 dk / süreç (ana + ağ süreci = 200).
+    Dolarsa en eski deneme pencereden çıkana kadar beklenir - bekleme kaydedilir, deneme atlanmaz."""
+
+    def __init__(self, limit: int = 100, window_s: float = 300.0, clock=time.monotonic):
+        self.limit, self.window, self.clock = max(1, int(limit)), float(window_s), clock
+        self.times: list[float] = []
+        self.waits = 0
+
+    def wait_s(self) -> float:
+        now = self.clock()
+        self.times = [t for t in self.times if now - t < self.window]
+        if len(self.times) < self.limit:
+            return 0.0
+        return self.window - (now - self.times[0]) + 0.01
+
+    def take(self) -> None:
+        self.times.append(self.clock())
+
+
+CONNECT_BUDGET = ConnectBudget()
+
+
+def next_backoff(prev: float, up_for_s: float | None, w) -> float:
+    """DATA-008: geri çekilme yalnız bağlantı `stable_after_s` kadar AYAKTA kaldıysa başa döner.  DATA-001'de kopmalar
+    saniyeler içinde art arda geliyordu (1-10 sn ayakta): eskiden her başarılı bağlanışta 1 sn'ye dönüyordu ->
+    hızlı döngü.  Şimdi kısa ömürlü bağlantıda bekleme katlanarak büyür (üst sınır backoff_max_s)."""
+    stable = float(getattr(w, "stable_after_s", 60.0) or 60.0)
+    if up_for_s is not None and up_for_s >= stable:
+        return float(w.backoff_initial_s)
+    return min(max(prev, float(w.backoff_initial_s)) * 2, float(getattr(w, "backoff_max_s", 60.0)))
 
 
 SUB_CHUNK = 100            # streams per SUBSCRIBE / UNSUBSCRIBE message
@@ -117,17 +158,26 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
     (jitter: connections are not all renewed together); reconnects use capped exponential back-off with jitter.
     ``sink`` receives the frames and the state records (this process: _LocalSink; network process: feedproc)."""
     backoff = w.backoff_initial_s
+    budget = CONNECT_BUDGET
+    budget.limit = int(getattr(w, "max_connects_per_5m", budget.limit) or budget.limit)
     while not stop.is_set():
+        wait = budget.wait_s()
+        if wait > 0:                               # DATA-008: IP bağlantı sınırına yaklaşma
+            budget.waits += 1
+            sink.inc("ws.connect_budget_waits")
+            await sink.sys("sys.error", {"kind": "ws_connect_budget_wait", "conn": name, "wait_s": round(wait, 1)})
+            await asyncio.sleep(wait)
+            continue
+        budget.take()
         url = f"{base}/stream?streams={'/'.join(streams)}"
         ws = WSClient(url, w.max_message_bytes)
-        detail, diag, connected, sender = None, None, False, None
+        detail, diag, connected, sender, started = None, None, False, None, None
         life = float(w.proactive_reconnect_s) - random.uniform(0, float(getattr(w, "proactive_reconnect_jitter_s", 0)))
         try:
             await ws.connect()
             connected = True
             await sink.sys("sys.ws_state", {"conn": name, "state": "up", "url": base,
                                             "streams": len(streams), "source_env": sink.source_env()})
-            backoff = w.backoff_initial_s
             started = last_yield = time.monotonic()
             sink.inc(f"ws.connects.{'scan' if name.startswith('scan') else name}")
             sink.inc(f"ws.conn.{name}.connects")
@@ -171,11 +221,19 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
             if connected:
                 sink.inc(f"ws.disconnects.{'scan' if name.startswith('scan') else name}")
                 sink.inc(f"ws.conn.{name}.disconnects")
+            up_for = time.monotonic() - started if started is not None else None
+            if detail and detail.startswith("proactive"):
+                up_for = None                       # planned renewal: reconnect at the initial back-off
+                backoff = w.backoff_initial_s
+            else:
+                backoff = next_backoff(backoff, up_for, w)
+            host = getattr(sink, "diag", None)
             try:
                 await sink.sys("sys.ws_state", {"conn": name, "state": "down", "detail": detail,
                                                 "diag": diag, "was_connected": connected,
                                                 "close_code": (diag or {}).get("close_code"),
-                                                "last_msg_ms": sink.last_msg_ms()})
+                                                "last_msg_ms": sink.last_msg_ms(), "next_backoff_s": backoff,
+                                                "host": host() if callable(host) else None})
             except asyncio.CancelledError:
                 sink.sys_now("sys.ws_state", {"conn": name, "state": "down", "detail": detail or "cancelled",
                                               "diag": diag, "was_connected": connected})
@@ -183,7 +241,6 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
         if stop.is_set():
             return
         await asyncio.sleep(backoff * random.uniform(0.5, 1.0) + random.uniform(0, backoff * 0.3))
-        backoff = min(backoff * 2, w.backoff_max_s)
 
 
 class LiveRunner:
@@ -776,7 +833,40 @@ class LiveRunner:
         return mode == "always" or (mode == "auto" and n * WEIGHTS["premiumIndex_symbol"] > WEIGHTS["premiumIndex_all"])
 
     async def premium_all(self):
-        syms = self.live_symbols()
+        await self.premium_for(self.live_symbols())
+
+    def mark_fallback_symbols(self, now: int) -> list:
+        """DATA-008 REST yedeği: piyasa (market) bağlantısı ayakta OLMAYAN ve mark fiyatı `rest.mark_fallback_after_ms`
+        den eski semboller.  Yerel gecikmede (bağlantı ayakta) REST'e gidilmez: o durumda REST de aynı kuyruğa düşer."""
+        after = int(getattr(self.cfg.rest, "mark_fallback_after_ms", 3000) or 3000)
+        out = []
+        for s in self.live_symbols():
+            st = self.engine.syms.get(s)
+            if st is None:
+                continue
+            conn = (self.engine.conn_state.get(getattr(st, "conn_market", None) or "market") or {}).get("state")
+            m = st.mark
+            if conn != "up" and (m is None or now - int(m.get("recv_ms") or 0) > after):
+                out.append(s)
+        return out
+
+    async def _mark_fallback_loop(self):
+        every = float(getattr(self.cfg.rest, "mark_fallback_s", 5.0) or 5.0)
+        while not self.stop.is_set():
+            try:
+                await asyncio.wait_for(self.stop.wait(), every)
+                return
+            except asyncio.TimeoutError:
+                pass
+            syms = self.mark_fallback_symbols(now_ms())
+            if syms:
+                METRICS.inc("rest.mark_fallback_polls")
+                METRICS.inc("rest.mark_fallback_symbols", len(syms))
+                await self.premium_for(syms)
+
+    async def premium_for(self, syms):
+        if not syms:
+            return
         if not self.premium_bulk(len(syms)):
             await self.each_symbol(syms, lambda s: self.call("rest.premiumIndex", "/fapi/v1/premiumIndex",
                                                              {"symbol": s}, s, WEIGHTS["premiumIndex_symbol"]))
@@ -1047,6 +1137,8 @@ class LiveRunner:
         if self.cloud is not None:
             self.tasks.append(asyncio.create_task(self.cloud.loop(self.stop)))
         self.tasks.append(asyncio.create_task(self._rewarm_loop()))
+        if getattr(c.rest, "mark_fallback", True):
+            self.tasks.append(asyncio.create_task(self._mark_fallback_loop()))
         st = c.storage
         if getattr(st, "raw_cold_dir", None) or getattr(st, "backup_dir", None):
             self.tasks.append(asyncio.create_task(self._tiering_loop()))

@@ -55,11 +55,20 @@ DEFAULTS = {
         # DATA-003: tarama coin seti değişince bağlantı yeniden açılmaz; canlı bağlantıda SUBSCRIBE/UNSUBSCRIBE
         # (<= 4 kontrol mesajı/sn, mesaj başına <= 100 akış). Bağlantı kopunca adres zaten güncel listeyi taşır.
         "live_subscribe": True,
+        # DATA-008: geri çekilme yalnız bu kadar ayakta kalan bağlantıdan sonra başa döner (art arda kopmada büyür);
+        # süreç başına 5 dk'da en çok bağlantı denemesi (Binance IP sınırı 300 / 5 dk)
+        "stable_after_s": 60.0,
+        "max_connects_per_5m": 100,
     },
     "rest": {
         "base_url": "https://fapi.binance.com",
         "timeout_s": 10.0,
         "weight_budget_ratio": 0.5,
+        # DATA-008 REST yedeği: piyasa WS bağlantısı düşük ve mark fiyatı 3 sn'den eskiyse premiumIndex ile 5 sn'de bir
+        # mark çekilir (motor taze WS mark'ını her zaman tercih eder); risk değerlemesi ve çıkışlar körleşmesin
+        "mark_fallback": True,
+        "mark_fallback_s": 5.0,
+        "mark_fallback_after_ms": 3000,
         # exchangeInfo rateLimits (REQUEST_WEIGHT) gelene kadar kullanılan başlangıç sınırı; gelince onun değeri
         # kullanılır ve kaynak arayüzde gösterilir.  Sunucunun X-MBX-USED-WEIGHT-1M başlığı da bütçeye işlenir.
         "default_weight_limit_1m": 2400,

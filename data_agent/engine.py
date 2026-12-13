@@ -581,7 +581,8 @@ class Engine:
                                   "was_connected": p.get("was_connected"),
                                   "up_for_ms": rec.recv_ms - up["since_ms"] if up.get("state") == "up"
                                   and up.get("since_ms") is not None else None,
-                                  "silent_ms": rec.recv_ms - p["last_msg_ms"] if p.get("last_msg_ms") else None})
+                                  "silent_ms": rec.recv_ms - p["last_msg_ms"] if p.get("last_msg_ms") else None,
+                                  "next_backoff_s": p.get("next_backoff_s"), "host": p.get("host")})
             del self.ws_downs[:-200]
         self.conn_state[conn] = {"state": state, "since_ms": rec.recv_ms, "detail": p.get("detail"),
                                  "diag": p.get("diag"), "reconnects": self.conn_reconnects.get(conn, 0),

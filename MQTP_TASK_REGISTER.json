@@ -227,12 +227,15 @@
    "code": "DATA-008",
    "phase": "DATA",
    "title": "Reconnect, backfill, exponential backoff, rate-limit, REST fallback.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "Geliştirildi (gerçek kopmalarla doğrulama hedef PC'de)",
+   "decision": "TUT + GELİŞTİR",
+   "existing": "TUT: WS üstel geri çekilme + jitter (1 sn -> 60 sn), 23 sa'te rastgele yenileme, 30 sn sessizlikte kopma; REST RateGate (exchangeInfo ağırlık sınırı x 0,5, X-MBX-USED-WEIGHT, 429/418 + Retry-After, grup pencereleri), istek yeniden denemesi (backoff_s), sembol başına REST hata bayrağı; onarım/geri doldurma: kline boşluğu, aggTrade kimlik boşluğu, derinlik anlık görüntüsü, eylem kuyruğu birleştirme ve yayma; premiumIndex 5 dk'da bir. SORUN (DATA-001): geri çekilme her başarılı bağlanışta 1 sn'ye dönüyordu -> 1-10 sn ayakta kalan bağlantılar hızlı döngüde art arda kopuyordu; WS düşükken mark fiyatı 5 dk'ya kadar eskiyebiliyordu (T13 girişleri durdurur).",
+   "result": "Geri çekilme yalnız bağlantı ws.stable_after_s (60 sn) ayakta kaldıysa başa döner; kısa ömürlü bağlantıda katlanır (2, 4, 8 ... 60 sn); planlı 24 sa yenilemesi başlangıç beklemesiyle. Bağlantı denemesi bütçesi: süreç başına 5 dk'da en çok 100 (Binance IP sınırı 300; ana + ağ süreci = 200); dolarsa beklenir ve sys.error ws_connect_budget_wait kaydı, deneme atlanmaz. Kopma kaydına sonraki bekleme süresi ve kopma anındaki döngü gecikmesi / GC (host) eklendi -> yavaş okuyan istemci hipotezi hedef PC'de doğrudan sınanır. REST mark yedeği: piyasa bağlantısı düşük ve mark 3 sn'den eskiyse 5 sn'de bir premiumIndex (tek sembol ağırlık 1, çoksa toplu ağırlık 10); motor taze WS mark'ını her zaman tercih eder; yerel gecikmede (bağlantı ayakta) REST'e gidilmez. Ayarlar: ws.stable_after_s, ws.max_connects_per_5m, rest.mark_fallback(_s/_after_ms).",
    "commits": [],
-   "tests": []
+   "tests": [
+    "tests/test_mqtp_data008.py (5)",
+    "ws/feed/scan/DATA testleri yeşil (166)"
+   ]
   },
   {
    "code": "DATA-009",
