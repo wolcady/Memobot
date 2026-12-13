@@ -524,6 +524,8 @@ class LiveRunner:
             l = s.lower()
             market += [f"{l}@kline_{C.INTERVAL}", f"{l}@aggTrade", f"{l}@markPrice@1s"]
             public += [f"{l}@bookTicker", f"{l}@depth@100ms"]
+        if getattr(getattr(c, "market_data", None), "liquidations", True):
+            market.append("!forceOrder@arr")         # DATA-010: tüm piyasa likidasyonları tek akışta (/market)
         return {"market": (c.ws.market_url, market), "public": (c.ws.public_url, public)}
 
     async def emit_sys(self, channel: str, payload: dict, symbol: str | None = None) -> None:

@@ -141,7 +141,38 @@ def live_features(eng, st, cutoff: int, bar_open: int) -> dict:
                                   source_times={"time_ms": o["time_ms"], "recv_ms": o["recv_ms"]},
                                   note="no long/short meaning implied")
     f["open_interest_change_15m"] = oi_change(st, bar_open, cutoff)
+    f["liquidations"] = liquidations(eng, st, bar_open)
+    f["trade_flow"] = trade_flow(st, bar_open)
     return f
+
+
+def trade_flow(st, bar_open: int) -> dict:
+    """DATA-010: aggTrade tabanlı bar delta'sı + kesintisiz CVD.  Yalnız bar kline ile birebir uyuştuysa geçerli."""
+    fl = st.flow_last
+    if fl is None or fl["bar_open_ms"] != bar_open:
+        return feat(reason=C.NOT_OBSERVED, note="bar not reconciled")
+    if fl["recon"] != "MATCH":
+        return feat(reason=C.PARTIAL_INTERVAL if fl["recon"] == "PARTIAL" else C.NOT_OBSERVED,
+                    note=f"trade reconcile {fl['recon']}")
+    return feat({"delta_base": fl["delta"], "cvd_base": fl["cvd"], "cvd_bars": fl["cvd_bars"]}, True,
+                source="WS aggTrade (reconciled with kline)")
+
+
+def liquidations(eng, st, bar_open: int) -> dict:
+    """DATA-010: bar içindeki tasfiyeler.  Yalnız likidasyon akışı barın TAMAMINDA açıksa geçerli (0 da geçerli
+    değerdir); aksi halde PARTIAL_INTERVAL / NOT_OBSERVED.  Binance anlık görüntüsü -> alt sınır."""
+    if not getattr(getattr(eng.cfg, "market_data", None), "liquidations", True):
+        return feat(reason=C.NOT_OBSERVED, note="liquidations stream disabled")
+    cs = eng.conn_state.get("market") or {}
+    if cs.get("state") != "up" or cs.get("since_ms") is None:
+        return feat(reason=C.NOT_OBSERVED, note="market connection not up")
+    if cs["since_ms"] > bar_open:
+        return feat(reason=C.PARTIAL_INTERVAL, connected_since_ms=cs["since_ms"])
+    a = st.liq_bars.get(bar_open) or [0, C.D("0"), 0, C.D("0")]
+    return feat({"long_liq_count": a[0], "long_liq_usdt": a[1], "short_liq_count": a[2], "short_liq_usdt": a[3]},
+                True, source="WS !forceOrder@arr",
+                note="LOWER BOUND: Binance pushes only the latest liquidation per symbol per 1000 ms; "
+                     "long = SELL side (long positions closed), short = BUY side")
 
 
 def make_ctx(eng, st, cutoff: int) -> dict:

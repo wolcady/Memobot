@@ -46,11 +46,12 @@ class Rec:
 
 
 _EVENT_CHANNEL = {"kline": "ws.kline", "aggTrade": "ws.aggTrade", "markPriceUpdate": "ws.markPrice",
-                  "bookTicker": "ws.bookTicker", "depthUpdate": "ws.depth"}
+                  "bookTicker": "ws.bookTicker", "depthUpdate": "ws.depth", "forceOrder": "ws.forceOrder"}
 _REQUIRED = {
     "ws.kline": ("E", "k"), "ws.aggTrade": ("a", "p", "q", "T", "m"),
     "ws.markPrice": ("E", "p", "i", "r", "T"), "ws.bookTicker": ("u", "b", "B", "a", "A"),
     "ws.depth": ("U", "u", "pu", "b", "a"),
+    "ws.forceOrder": ("E", "o"),                 # DATA-010 likidasyon (o: s, S, ap, z, T ...)
 }
 
 
@@ -72,13 +73,15 @@ def ws_to_rec(text: str, recv_ms: int, seq: int, conn: str) -> Rec | None:
     if channel is None:
         return None                                          # subscription ack etc.
     miss = [f for f in _REQUIRED[channel] if f not in data]
-    sym = (data.get("k") or {}).get("s") if channel == "ws.kline" else data.get("s")
+    sym = ((data.get("k") or {}).get("s") if channel == "ws.kline"
+           else (data.get("o") or {}).get("s") if channel == "ws.forceOrder" else data.get("s"))
     if miss or not sym:
         return Rec(seq, "binance_usdm_ws", "sys.malformed", sym, recv_ms, payload_text=text[:4000],
                    meta={"conn": conn, "error": "missing_fields", "missing": miss, "channel": channel})
     sid = {"ws.depth": data.get("u"), "ws.aggTrade": data.get("a"), "ws.bookTicker": data.get("u"),
            "ws.kline": data["k"].get("t") if channel == "ws.kline" else None}.get(channel)
-    trade_ms = data.get("T") if channel in ("ws.aggTrade", "ws.depth", "ws.bookTicker") else None
+    trade_ms = (data.get("T") if channel in ("ws.aggTrade", "ws.depth", "ws.bookTicker")
+                else (data.get("o") or {}).get("T") if channel == "ws.forceOrder" else None)
     # NOTE: markPrice "T" is the NEXT FUNDING TIME, not an event time.
     return Rec(seq, "binance_usdm_ws", channel, sym, recv_ms, data.get("E"), trade_ms, sid,
                data, text, {"conn": conn})

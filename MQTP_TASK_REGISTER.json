@@ -255,12 +255,15 @@
    "code": "DATA-010",
    "phase": "DATA",
    "title": "Aggregate Trades, CVD, spread, Order Book Imbalance ve likidasyon.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "Geliştirildi (gerçek akışla doğrulama hedef PC'de)",
+   "decision": "TUT (spread, defter dengesizliği, kline taker) + EKLE (aggTrade delta/CVD, likidasyon)",
+   "existing": "aggTrade akışı + kline ile birebir mutabakat (DATA-007), quote + bar spread'i (spread_bar, kapsama >= %90), defter bantları 10/25 bps ve bant başına book_imbalance (book_bands), kline'dan taker_imbalance; S10 stratejisi CVD'yi kline taker alanlarından hesaplıyor. Likidasyon verisi yoktu.",
+   "result": "Pakete iki canlı özellik: (1) trade_flow: aggTrade'den bar delta'sı (2 x alıcı agresif - hacim) ve kesintisiz CVD. Yalnız bar kline ile BİREBİR (MATCH) uyuştuysa geçerli; PARTIAL/MISMATCH/REPAIR_PENDING barda geçersiz ve CVD zinciri sıfırlanır (yanlış birikim yok). (2) liquidations: tüm piyasa likidasyon akışı !forceOrder@arr (/market, tek akış, coin sayısından bağımsız yük); bar başına uzun/kısa adet ve USDT (ortalama fiyat x dolan miktar). Binance sembol başına 1000 ms'de yalnız son tasfiyeyi ittiği için değer ALT SINIR (pakette not). Bağlantı barın tamamında açık değilse PARTIAL_INTERVAL / NOT_OBSERVED; gözlenen sıfır geçerli değerdir. İzlenmeyen coin kayıtları yok sayılır. Ayar: market_data.liquidations (varsayılan açık). Özellikler zorunlu listede değil: kararı ya da hazır olma durumunu değiştirmez; strateji kullanımı ve geçmiş likidasyon (Binance arşivinde USD-M için yok) sonraki fazlarda.",
    "commits": [],
-   "tests": []
+   "tests": [
+    "tests/test_mqtp_data010.py (7)",
+    "tam paket 1205 yeşil"
+   ]
   },
   {
    "code": "DATA-011",

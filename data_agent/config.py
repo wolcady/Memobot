@@ -98,6 +98,8 @@ DEFAULTS = {
         "source_environment": "MAINNET_PUBLIC",
         "order_environment": "BINANCE_DEMO",
         "allow_cross_environment": True,       # mainnet verisi + demo emir: bilinçli seçim (etiketli)
+        # DATA-010: tüm piyasa likidasyon akışı (!forceOrder@arr, tek akış) -> pakette "liquidations" (alt sınır)
+        "liquidations": True,
         "order_env_info_refresh_s": 3600,      # Demo exchangeInfo (sembol kapsamı) yenileme
     },
     "storage": {

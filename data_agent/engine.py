@@ -25,7 +25,7 @@ _log = logging.getLogger("data_agent.engine")
 
 KLINE_FEATURES = ["ohlcv", "returns", "volatility", "volume_ratio", "taker_imbalance"]
 LIVE_ONLY = ["quote", "spread_bar", "book_bands", "mark_basis", "funding_current",
-             "funding_settled", "open_interest", "open_interest_change_15m"]
+             "funding_settled", "open_interest", "open_interest_change_15m", "liquidations", "trade_flow"]
 
 
 def aggressor_side(buyer_is_maker: bool) -> str:
@@ -68,7 +68,7 @@ class Engine:
             "rest.depth": self._h_snapshot, "rest.klines": self._h_rest_klines,
             "archive.klines": self._h_archive_klines, "archive.manifest": self._h_archive_manifest,
             "rest.time": self._h_time, "rest.exchangeInfo": self._h_info,
-            "rest.premiumIndex": self._h_premium, "rest.openInterest": self._h_oi,
+            "ws.forceOrder": self._h_liq, "rest.premiumIndex": self._h_premium, "rest.openInterest": self._h_oi,
             "rest.openInterestHist": self._h_oihist, "rest.fundingRate": self._h_funding,
             "rest.fundingInfo": self._h_fundinginfo, "rest.aggTrades": self._h_rest_agg,
             "sys.ws_state": self._h_wsstate, "sys.error": self._h_error,
@@ -385,6 +385,15 @@ class Engine:
                 st.recon_last = (st.recon_last + [{"bar_open_ms": bo, "diff": diff}])[-20:]
                 _log.warning("TRADE_RECONCILE_MISMATCH symbol=%s bar=%s diff=%s", st.symbol, bo, diff)
         st.recon[res] += 1
+        # DATA-010: delta = alıcı agresif - satıcı agresif hacim (2 x taker_buy - volume), aggTrade'den.  CVD zinciri
+        # yalnız kline ile BİREBİR (MATCH) barlarla uzar; başka bir sonuç zinciri sıfırlar (yanlış birikim yok).
+        if res == "MATCH":
+            delta = 2 * tb - v
+            st.cvd = delta if st.cvd is None else st.cvd + delta
+            st.cvd_bars += 1
+        else:
+            delta, st.cvd, st.cvd_bars = None, None, 0
+        st.flow_last = {"bar_open_ms": bo, "recon": res, "delta": delta, "cvd": st.cvd, "cvd_bars": st.cvd_bars}
         return res
 
     def _h_mark(self, rec, st):
@@ -396,6 +405,30 @@ class Engine:
         st.mark = {"mark": mark, "index": idx, "rate": rate, "next_funding_ms": int(p["T"]),
                    "event_ms": p.get("E"), "recv_ms": rec.recv_ms, "source": "ws"}
         self._set_next_funding(st, int(p["T"]))
+        return []
+
+    def _h_liq(self, rec, st):
+        """DATA-010 likidasyon (!forceOrder@arr).  S=SELL: uzun pozisyon tasfiyesi; BUY: kısa.  Tutar = ap x z (ortalama
+        fiyat x dolan miktar).  Binance sembol başına 1000 ms'de yalnız SON tasfiyeyi iter -> değerler ALT SINIRdır."""
+        if st is None:
+            return []                                   # izlenmeyen coin: tüm piyasa akışında normal
+        o = (rec.payload or {}).get("o") or {}
+        try:
+            side, t = o["S"], int(o["T"])
+            px, qty = C.D(o.get("ap") or o.get("p")), C.D(o.get("z") or o.get("q"))
+        except (KeyError, ValueError, TypeError):
+            return self._h_malformed(rec, st)
+        if side not in ("BUY", "SELL") or px is None or qty is None or px <= 0 or qty < 0:
+            return self._h_malformed(rec, st)
+        bo = t - t % C.INTERVAL_MS
+        acc = st.liq_bars.get(bo)
+        if acc is None:
+            acc = st.liq_bars[bo] = [0, C.D("0"), 0, C.D("0")]
+            for k in [k for k in st.liq_bars if k < bo - 4 * C.INTERVAL_MS]:
+                del st.liq_bars[k]
+        i = 0 if side == "SELL" else 2
+        acc[i] += 1
+        acc[i + 1] += px * qty
         return []
 
     def _h_premium(self, rec, st):

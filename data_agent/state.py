@@ -74,6 +74,12 @@ class SymState:
         self.agg_first_ms: int | None = None          # bu oturumda ilk aggTrade'in işlem zamanı (öncesi kısmi)
         self.recon = {"MATCH": 0, "MISMATCH": 0, "PARTIAL": 0, "REPAIR_PENDING": 0}
         self.recon_last: list[dict] = []              # son uyuşmazlıklar (en çok 20)
+        # DATA-010 likidasyon: bar açılışı -> [uzun_adet, uzun_usdt, kısa_adet, kısa_usdt] (Binance anlık görüntüsü)
+        self.liq_bars: dict[int, list] = {}
+        # DATA-010 işlem akışı: son barın aggTrade tabanlı delta'sı ve kesintisiz CVD (yalnız MATCH barlarla birikir)
+        self.flow_last: dict | None = None
+        self.cvd: object = None                       # Decimal | None (zincir koptu / başlamadı)
+        self.cvd_bars = 0
         self.gap_count = 0
         self.late_count = 0
         self.source_conflicts = 0
