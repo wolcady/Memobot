@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Şu an: **DATA-009** (DATA-001..008 geliştirildi; doğrulama hedef PC'de, faz kapısı açık)
+Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Şu an: **DATA-010** (DATA-001..009 geliştirildi; doğrulama hedef PC'de, faz kapısı açık)
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -66,9 +66,9 @@ P95 < 1 sn, close->karar P95 < 3 sn), DATA-002 kesin sayıları (--raw), DATA-00
 değilse sonraki fazların anlamı yok.
 
 ## Sıradaki
-**DATA-009** (başlık görev kaydında). DATA-008 sonrası: kopmalar artık kısa ömürlü bağlantıda geri çekiliyor ve kopma anı
-döngü/GC kaydı var (/api/metrics ws_disconnects[].host).
+**DATA-010**: Aggregate Trades, CVD, spread, Order Book Imbalance ve likidasyon. Mevcut: aggTrade akışı + mutabakat
+(DATA-007), quote/spread, defter bantları (book_bands). Kural: 100+ coinde açmadan önce RAM/CPU ölç (MQTP_DONANIM).
 Hedef PC'de doğrulanacaklar (faz kapısı): DATA-001 kabulü, DATA-002 --raw, DATA-003 canlı SUBSCRIBE, DATA-004 gerçek toplu
 indirme + --verify-only, DATA-005 data005_check BİREBİR, DATA-006 disk yolları (raw_cold_dir=WD Green, backup_dir=USB,
 archive.cache_dir=WD Green) + WD Green SMART kontrolü + bir tur taşıma/yedek + GC ölçümü, DATA-007 trade_reconcile
-MATCH >= %99,9 (BTC/ETH), DATA-008 kopma sayısı ve host tanısı (yavaş okuyan istemci hipotezi), 100+ coin mesaj hızı.
+MATCH >= %99,9 (BTC/ETH), DATA-008 kopma sayısı ve host tanısı, DATA-009 fundingRate/metrics gerçek dosya sütunları (python -m data_agent.lake), (yavaş okuyan istemci hipotezi), 100+ coin mesaj hızı.

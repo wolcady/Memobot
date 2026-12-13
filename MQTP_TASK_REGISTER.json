@@ -241,12 +241,15 @@
    "code": "DATA-009",
    "phase": "DATA",
    "title": "Funding, Open Interest, Mark Price, Index Price, Basis.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "Geliştirildi (gerçek arşivle doğrulama hedef PC'de)",
+   "decision": "TUT (canlı) + GELİŞTİR (geçmiş)",
+   "existing": "Canlı pakette beşi de var (TUT): mark + index + mark-index baz (bps; sıfır paydada açık neden), yayınlanan fonlama oranı + sonraki fonlama zamanı + kalan süre + fonlama aralığı (fundingInfo ya da geçmişten türetilmiş, varsayılmıyor), ödenmiş fonlama geçmişi (vade takibi + yeniden deneme), OI (60 sn REST, birim doğrulanmadı notu) + 15 dk OI değişimi (openInterestHist), mark için WS -> REST premiumIndex sırası. Bayatlık nedenleri (MARK_STALE, OI_STALE, FUNDING_HISTORY_PENDING, OI_HIST_UNAVAILABLE). Eksik: backtest için bu verilerin GEÇMİŞİ yok (yalnız 15m mum).",
+   "result": "Veri gölüne geçmiş: fundingRate (aylık: calc_time, funding_interval_hours, last_funding_rate), metrics (günlük, 5 dk: sum_open_interest, sum_open_interest_value, üst trader ve tüm hesap L/S oranları, taker L/S hacim oranı), markPriceKlines / indexPriceKlines / premiumIndexKlines (her aralık; prim negatif olabildiği için fiyat pozitifliği bu türde aranmaz, yüksek/düşük tutarlılığı aranır). Başlık sütunlarına göre okunur; beklenen sütun yoksa dosya HATA (tahmin yok); boş hücre NULL (0 değil). Komut satırı: python -m data_agent.lake. metrics sütunları Binance deposundaki örnekle doğrulandı; fundingRate sütun adları hedef PC'de gerçek dosyayla doğrulanacak (farklıysa araç hata verir, düzeltilir). Canlı paket değişmedi. Backtest'in bunları kullanması BT/strateji fazında.",
    "commits": [],
-   "tests": []
+   "tests": [
+    "tests/test_mqtp_data009.py (3)",
+    "DATA-004/005/006 yeşil"
+   ]
   },
   {
    "code": "DATA-010",

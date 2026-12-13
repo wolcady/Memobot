@@ -180,7 +180,7 @@ def _ts_unit(v: int) -> tuple[str, int]:
     raise ArchiveError(BAD_CSV, f"timestamp {v} is neither milliseconds nor microseconds")
 
 
-def parse_csv(raw: bytes, lo_ms: int, hi_ms: int, interval_ms: int = C.INTERVAL_MS):
+def parse_csv(raw: bytes, lo_ms: int, hi_ms: int, interval_ms: int = C.INTERVAL_MS, positive_prices: bool = True):
     """Validate and parse a kline CSV (any interval; default 15m).  Returns (candles, ts_unit, duplicates)."""
     try:
         text = raw.decode("utf-8")
@@ -224,7 +224,10 @@ def parse_csv(raw: bytes, lo_ms: int, hi_ms: int, interval_ms: int = C.INTERVAL_
         if prev is not None and ot < prev:
             raise ArchiveError(BAD_CSV, f"row {i}: rows not in ascending time order")
         prev = ot
-        bad = validate_candle(c, interval_ms)
+        if positive_prices:
+            bad = validate_candle(c, interval_ms)
+        else:                                       # premiumIndexKlines: değerler negatif olabilir (prim)
+            bad = [] if (c.l <= min(c.o, c.c) <= max(c.o, c.c) <= c.h) else [C.OHLC_INVALID]
         if bad:
             raise ArchiveError(BAD_CSV, f"row {i}: {bad}")
         if ot in out:
