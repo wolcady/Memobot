@@ -66,17 +66,15 @@ P95 < 1 sn, close->karar P95 < 3 sn), DATA-002 kesin sayıları (--raw), DATA-00
 değilse sonraki fazların anlamı yok.
 
 ## Taşıma kararı (kullanıcı, 15.12.2026)
-Hedef PC bu hafta geliyor. **Laptoptaki piyasa verisi taşınmaz; sıfırdan başlanır** (laptoptaki kopukluklar yüzünden
-güven yok). Uygulama:
-- Geçmiş mum/funding/metrics: Binance arşivinden sağlama toplamıyla yeniden indir (python -m data_agent.bulk, sonra
-  --verify-only), göl Parquet'i yeniden kur. Bot ilk açılıştan ÖNCE bu yapılır (strateji ısınması yerel mumdan beslenir).
-- Yalnız canlı akıştan gelenler (derinlik, bookTicker, aggTrade, likidasyon, ham WS kaydı) yeni PC'de ilk günden birikir;
-  DATA-001/007/008 kabul ölçümleri bu temiz veriyle yapılır.
-- Veri DEĞİL, taşınabilir (kullanıcı kararı): data/*.json ayarları (risk_limits, trailing_stop, strategy_settings,
-  entry_guards, gates, news_hub_settings, universe).  API anahtarları DPAPI ile bu Windows kullanıcısına bağlı:
-  yeni PC'de Binance Bağlantısı sayfasından yeniden girilir.
-- İşlem/rapor geçmişi (exec.db, testnet_exec.db, reports.db, news.db): canlıya yüklenmez; istenirse USB'ye arşiv kopyası.
-- Taşımadan önce Demo hesaptaki açık pozisyonlar kapatılır (ya da yeni bot ilk açılışta mutabakatla devralır).
+Hedef PC 2-3 gün içinde hazır. **Laptoptan HİÇBİR ŞEY taşınmaz; her şey sıfırdan** (piyasa verisi, ayar JSON'ları,
+veritabanları, geçmiş). Laptoptaki kopukluklar yüzünden güven yok. Laptopta yeni iş yapılmaz; devam hedef PC'de.
+Hedef PC'de ilk kurulum sırası:
+1. Temiz Windows + Python 3.12, repo (mqtp), disk yolları (MQTP_DONANIM "Disk rolleri").
+2. Geçmiş mum/funding/metrics: python -m data_agent.bulk, sonra --verify-only; göl Parquet'i kur.  Bot bundan ÖNCE açılmaz
+   (strateji ısınması yerel mumdan beslenir).
+3. Binance API anahtarlarını Binance Bağlantısı sayfasından gir (DPAPI kullanıcıya bağlı, zaten taşınamaz).
+4. Ayarlar varsayılandan başlar.  Demo hesaptaki açık pozisyonlar: ilk açılışta mutabakatla görülür (ya da önceden kapat).
+5. Sonra DATA-011/012 ve hedef PC doğrulamaları (aşağıdaki liste) bu temiz veriyle.
 
 ## Sıradaki
 **DATA-011**: EventBus ile tek veri alımı ve bütün ajanlara dağıtım (çok süreçli, hedef PC 20 çekirdek / RAM bütçesi).
