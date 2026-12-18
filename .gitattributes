@@ -1,0 +1,6 @@
+# Dosyalar depodaki baytlarla aynen çıkar (Windows core.autocrlf=true olsa bile).
+# Kaynak özeti (sha256) testleri ve ham veri/JSON referansları satır sonu dönüşümüne dayanamaz.
+* -text
+# Windows toplu dosyaları cmd için CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
