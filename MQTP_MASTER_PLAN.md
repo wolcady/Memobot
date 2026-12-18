@@ -20,6 +20,10 @@ Kaynak plan: `MemoBot_Quant_Transformation_Master_Plan_V1.pdf` (08.12.2026). Gö
 Her görevde önce botta ne olduğu kaynak koddan tespit edilir, sonra karar verilir:
 `TUT` (zaten yapıyor) · `GELİŞTİR` · `DEĞİŞTİR` · `SİL` · `YENİ` · `ERTELE`.
 Karar, mevcut durum, sonuç, commit ve testler görev kaydına yazılır.
+- **Devir (19.12.2026):** bir görevde ertelenen ya da başka göreve atılan iş, kaynak görevin kaydına
+  `deferred_to: [{task, item}]` olarak yazılır. `MQTP_DEVIR.md` (araç: `python -m tools.mqtp_devir`) bunları ve
+  kayıt/belge metnindeki çapraz göndermeleri **hedef göreve göre** toplar. **Her görev başında o görevin bölümü okunur**;
+  iş yapılınca ya da reddedilince hedef görevin kaydına yazılır. Dizin güncel değilse CI kırılır.
 
 ## Test ve token düzeni
 - Yerelde yalnız hedefli test; tüm testler GitHub Actions'ta (`.github/workflows/ci.yml`): Python 3.12

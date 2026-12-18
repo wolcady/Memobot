@@ -24,7 +24,6 @@ import os
 import time
 
 from backtest.engine import run_one
-from memobot.backtest_service import validate_params
 from strategy_agent.suite.strategies import CLASSES
 
 from . import perf
@@ -43,6 +42,13 @@ def make_raw(sid: str, symbols: list[str], start: str, end: str, capital: float 
             "include_funding": include_funding, "proof_desk": False, "opt004_report": False}
 
 
+def _validate_params(*a, **k):
+    """memobot.backtest_service.validate_params, fonksiyon içinde yüklenir: modül başında memobot'a bağlanınca
+    memobot.tuner -> optimizer.gates ile paket düzeyi döngü oluşuyordu (AUD-005 T2, MQTP RES-001)."""
+    from memobot.backtest_service import validate_params
+    return validate_params(*a, **k)
+
+
 def make_evaluate_fn(cfg, settings, clock_ms: int, sid: str, raw: dict, candles: dict, filters: dict,
                      funding: dict | None, trial_results: list, extra=None):
     """Döner: evaluate(params: dict) -> {"objective": float|None, "metrics": ..., "qs": ..., "trades": [...]}.
@@ -53,7 +59,7 @@ def make_evaluate_fn(cfg, settings, clock_ms: int, sid: str, raw: dict, candles:
     def evaluate(params: dict) -> dict:
         # extra = doğrulanmış ilk 100 evreni: run_optimization'daki ilk doğrulamayla AYNI olmalı (yoksa BTC/ETH
         # dışındaki her sembolde HER deneme "semboller ..." hatasıyla düşer ve koşu anında, sonuçsuz biterdi)
-        v, err = validate_params(raw, cfg, settings, clock_ms, extra, overrides={sid: {"params": params}})
+        v, err = _validate_params(raw, cfg, settings, clock_ms, extra, overrides={sid: {"params": params}})
         if err:
             trial_results.append({"error": err})
             return {"objective": None, "error": err}
@@ -124,7 +130,7 @@ async def run_optimization(svc, sid: str, symbols: list[str], start: str, end: s
     kullanıcının kendi makinesinde (gerçek veri + `pip install optuna` sonrası) çalıştırılabilir - bu sandbox'ta
     ne gerçek Binance verisine ne de optuna'ya erişim vardı, bu yüzden bu fonksiyon burada ÇALIŞTIRILAMADI."""
     raw = make_raw(sid, symbols, start, end)
-    v, err = validate_params(raw, svc.cfg, svc.settings, svc.clock(), svc.universe() if svc.universe else None)
+    v, err = _validate_params(raw, svc.cfg, svc.settings, svc.clock(), svc.universe() if svc.universe else None)
     if err:
         return {"error": err}
     loaded = await svc.load_for_optimizer(v)

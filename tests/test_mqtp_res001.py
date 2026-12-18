@@ -135,3 +135,13 @@ def test_inventory_exposes_contract():
     assert set(d["output_contract"]["statuses"]) == set(STATUSES)
     for m in d["models"]:
         assert m["headline"]["field"] and m["sample_basis"]
+
+
+def test_no_eager_memobot_optimizer_cycle():
+    """AUD-005 T2 (RES-001'e atanmıştı): memobot.tuner -> optimizer.gates varken optimizer modül başında memobot'a
+    bağlanmaz (optimizer.runner validate_params'ı fonksiyon içinde yükler)."""
+    from pathlib import Path
+
+    from tools.system_map import scan
+    cycles = scan(Path(__file__).resolve().parents[1])["package_cycles_eager"]
+    assert ["memobot", "optimizer"] not in cycles and ["optimizer", "memobot"] not in cycles

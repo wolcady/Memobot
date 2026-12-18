@@ -1,0 +1,214 @@
+# MQTP devir dizini (otomatik: `python -m tools.mqtp_devir`; elle düzenleme)
+
+Bir görevde ertelenen ya da başka göreve atılan işler, **hedef göreve** göre. Her görev başında o görevin
+bölümü okunur; iş yapılınca ya da reddedilince hedef görevin kaydına yazılır (kaynak satır kalır = iz).
+Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` eklenir.
+
+## AUD-002 — 35 istatistiksel modelin formül, girdi, çıktı, test ve gölge mod envanteri.  ·  durum: Tamamlandı
+- `MQTP_AUD005_REFERANS.md:58` (belge): | T4 | 23 istatistik modeli çalışma zamanında kullanılmıyor (yalnız motor + test) | AUD-002 | VOL/REG/PROB fazları |
+
+## AUD-005 — Referans performansı ve Git commit’ini sabitleme; hata ve teknik borç listesi. listesi.  ·  durum: Tamamlandı
+- `AUD-001` (kayıt (result)): modül başı 2 paket çevrimi (data_agent.minute->strategy_agent.leadlag, memobot.tuner<->optimizer) -> AUD-005 teknik borç;
+- `AUD-002` (kayıt (result)): backtest/proof.py'de SM25/SM31 mükerrer kopyaları -> AUD-005.
+- `AUD-003` (kayıt (result)): (3) LEGACY motor kalıntısı (config s1/s2/s4, strategy_agent/strategies.py) SUITE10 temel sınıfı üzerinden hâlâ yükleniyor -> AUD-005;
+- `AUD-004` (kayıt (result)): AUD-005'e: BTC/ETH RISK_REJECTED ACCOUNT_STATE_UNKNOWN+DATA_NOT_READY, openInterestHist HTTP 400 (-1130), tarayıcı demo'da işlemsiz coin seçiyor, news.db 1,5 GB, CI'da Python 3.12 yok, bilinmeyen 2 python süreci.
+- `RES-001` (kayıt (result)): Sonradan eklendi (19.12, kullanıcı sorusu üzerine yapılan devir taraması): AUD-005 T2 memobot.tuner <-> optimizer paket döngüsü RES-001'e atanmıştı, ilk turda atlanmıştı;
+- `MQTP_AUD005_REFERANS.md:69` (belge): | T15 | Giriş korumaları kapalı (kullanıcı bilerek kapattı) | AUD-005 | — |
+- `MQTP_DEVAM.md:42` (belge): - AUD-001 tamam (YENİ): `tools/system_map.py` -> `MQTP_SYSTEM_MAP.json` + `MQTP_SYSTEM_MAP.md`. Teknik borç (AUD-005'e):
+- `MQTP_MODEL_INVENTORY.md:32` (belge): ## Mükerrer kod (teknik borç → AUD-005 / VAL-004–005)
+- `MQTP_SYSTEM_MAP.md:54` (belge): - `data_agent.minute → strategy_agent.leadlag` (veri katmanı strateji koduna bağlı) — teknik borç (AUD-005).
+- `MQTP_SYSTEM_MAP.md:55` (belge): - `memobot.tuner → optimizer` ↔ `optimizer.runner → memobot.backtest_service` — teknik borç (AUD-005).
+
+## DATA-001 — REST/WebSocket altyapısı ve BTC/ETH hatalarının incelenmesi.  ·  durum: Tamamlandı (kabul ölçümü taşınmada)
+- `AUD-004` (kayıt (result)): Rapor: MQTP_AUD004_OLCUM.md (mevcut ölçümler, eksikler hedef görev kodlarıyla: INFRA-005, DATA-006, DATA-012/DATA-001, INFRA-002, INFRA-001, DATA-003).
+- `AUD-005` (kayıt (result)): risk reddi mekanizması DATA-001/RISK-005;
+- `DATA-002` (kayıt (result)): SONUÇ: çerçeve kütüphanesine (ccxt/cryptofeed/SDK) geçiş yok: hiçbiri hızlı değil, ccxt 5 kat yavaş, SDK defter tutmuyor, hepsi kendi veri modeline bağlıyor ve kopma/tanı mantığımızı (DATA-001) kaybettirir.
+- `DATA-003` (kayıt (existing)): Sorun (DATA-001): coin seti değişince grubun iki bağlantısı da kapatılıp açılıyordu -> 19 coinin defteri yeniden senkron;
+- `DATA-008` (kayıt (existing)): SORUN (DATA-001): geri çekilme her başarılı bağlanışta 1 sn'ye dönüyordu -> 1-10 sn ayakta kalan bağlantılar hızlı döngüde art arda kopuyordu;
+- `DATA-012` (kayıt (result)): memobot/health.py + GET /api/health + Sistem sekmesinde 'Sistem sağlığı' tablosu: saat (Binance sapması, tek ölçümün ±RTT/2 belirsizliğiyle), çekirdek/tarama WebSocket, karar gecikmesi (DATA-001 kabul eşikleri), olay döngüsü + GC, sembol h…
+- `MQTP_AUD004_OLCUM.md:23` (belge): | Uçtan uca **mum kapanışı → karar** gecikmesi (P95) | DATA kabul kriteri "kapalı mum gecikmesi P95 < 1 sn" bugün tek sayı olarak yok; parçaları (WS gecikmesi, ajan süreleri) ayrı ölçülüyor | `DATA-012` (sağlık paneli) — `DATA-001`'de bu ö…
+- `MQTP_AUD004_OLCUM.md:74` (belge): | Eylem kuyruğu bekleme (onarım/REST eylemleri) | ort. 11,4 sn, p95 22,7 sn | `not_before` ertelemesi dahil olabilir — DATA-001'de ayrıştırılacak |
+- `MQTP_AUD004_OLCUM.md:92` (belge): döngü duraklamaları giderilmeden güvenilir değil. Uçtan uca mum→karar ölçüsü yok → `DATA-001/DATA-012`.
+- `MQTP_AUD005_REFERANS.md:62` (belge): | T8 | Uçtan uca mum kapanışı → karar gecikmesi ölçülmüyor | AUD-004 | DATA-001/012 |
+- `MQTP_AUD005_REFERANS.md:67` (belge): | T13 | Tek bayat fiyat tüm girişleri durduruyor (`ACCOUNT_STATE_UNKNOWN`) — 7 günde 2 red, düşük öncelik | AUD-005 | DATA-001 (BTC/ETH hataları) + RISK-005 |
+- `MQTP_AUD005_REFERANS.md:78` (belge): WLFIUSDT + HYPEUSDT (açık pozisyonlar). Mekanizma doğrulandı ama etkisi küçük → T13 düşük öncelik (DATA-001'de ele alınır).
+- `MQTP_DONANIM.md:54` (belge): | WS olay→işlenme p95 713 ms, en uzun 16,8 sn | Büyük kısmı GC/sayfa dosyası kaynaklı → düşmeli | DATA-001 referansı taşınmadan sonra yeniden alınır |
+- `MQTP_DONANIM.md:77` (belge): | DATA-007 / 008 | Donanımdan bağımsız mantık; DATA-001 kopma geçmişi girdisi. |
+
+## DATA-002 — Native Binance WebSocket, CCXT Pro, CryptoFeed ve Binance SDK benchmark. benchmark.  ·  durum: Tamamlandı (kesin sayılar hedef PC'de tekrar)
+- `DATA-003` (kayıt (result)): Ağ süreci sayısı (en çok 3) ve orjson/picows kararı hedef PC'de 100+ coin mesaj hızı ölçülünce (DATA-002 eşiği).
+- `MQTP_DEVAM.md:65` (belge): P95 < 1 sn, close->karar P95 < 3 sn), DATA-002 kesin sayıları (--raw), DATA-003..012 kabul ölçütleri. Veri doğru
+
+## DATA-003 — 100+ coin için asenkron bağlantı havuzu ve abonelik yönetimi.  ·  durum: Geliştirildi (doğrulama hedef PC'de)
+- `AUD-004` (kayıt (result)): Rapor: MQTP_AUD004_OLCUM.md (mevcut ölçümler, eksikler hedef görev kodlarıyla: INFRA-005, DATA-006, DATA-012/DATA-001, INFRA-002, INFRA-001, DATA-003).
+- `DATA-001` (kayıt (result)): Yeniden bağlanma/backoff ayrıntısı DATA-008, abonelik havuzu DATA-003.
+- `DATA-002` (kayıt (result)): Adaylar (DATA-003, 100+ coin ~15-20k msg/sn olunca ölçülerek): orjson (isteğe bağlı, yoksa json;
+- `DATA-002` (kayıt (decision)): TUT (native istemci) + aday iyileştirmeler DATA-003'e
+- `MQTP_AUD004_OLCUM.md:26` (belge): | Ağ bayt sayacı (gelen MB/sn) | 100+ coin abonelik maliyeti | `DATA-003` |
+- `MQTP_DEVAM.md:65` (belge): P95 < 1 sn, close->karar P95 < 3 sn), DATA-002 kesin sayıları (--raw), DATA-003..012 kabul ölçütleri. Veri doğru
+- `MQTP_DONANIM.md:78` (belge): | DATA-009 / 010 | aggTrades + CVD + derinlik 100+ coin için en ağır akış: DATA-003 süreç bölmesine dahil, açılmadan önce RAM/CPU ölçülür (kural 3). Ham tick kaydı önce SSD; eskiyen kısmı WD Green'e taşınırken yedeği harici diskte de olmal…
+
+## DATA-006 — RAM cache, ring buffer, Parquet ve DuckDB.  ·  durum: Geliştirildi (disk yolları ve ölçüm hedef PC'de)
+- `AUD-004` (kayıt (result)): Rapor: MQTP_AUD004_OLCUM.md (mevcut ölçümler, eksikler hedef görev kodlarıyla: INFRA-005, DATA-006, DATA-012/DATA-001, INFRA-002, INFRA-001, DATA-003).
+- `AUD-005` (kayıt (result)): news.db budama DATA-006).
+- `DATA-002` (kayıt (result)): asıl yük GC (çok sayıda Decimal/dict nesnesi) ve RAM (DATA-006/INFRA).
+- `DATA-005` (kayıt (result)): 1m tabanlı canlı akış ihtiyacı DATA-006/010 ile birlikte değerlendirilecek.
+- `MQTP_AUD004_OLCUM.md:22` (belge): | `data\` disk kullanımı (klasör / .db kırılımı, ~70 GB) | Parquet/DuckDB geçişi ve saklama kararı | **Şimdi:** probe · kalıcı → `DATA-006` |
+- `MQTP_AUD004_OLCUM.md:101` (belge): - `news.db` 1,5 GB (haber için büyük) → saklama politikası `DATA-006`.
+- `MQTP_AUD005_REFERANS.md:66` (belge): | T12 | `news.retention_days` uygulanmıyor | AUD-005 | DATA-006 |
+- `MQTP_AUD005_REFERANS.md:71` (belge): | T17 | `news.db contexts` satır başı ~103 KB, günde ~150 MB | AUD-005 DB | DATA-006 / NEWS |
+- `MQTP_AUD005_REFERANS.md:72` (belge): | T18 | Ham veri tek klasörde (52 GB, büyüyor); hedef PC'de sıcak veri ≤ 200 GB SSD → soğuk katman HDD/Drive | DONANIM | DATA-006 |
+- `MQTP_AUD005_REFERANS.md:87` (belge): kopyalanıyor olabilir) → DATA-006 + NEWS fazı.
+- `MQTP_DONANIM.md:57` (belge): | `data\` 56,7 GB (raw 51,9 GB, `news.db` ~150 MB/gün) tek klasörde (T12, T17) | Sıcak veri ≤ 200 GB (464 GB SATA SSD, hisse botuyla paylaşımlı); 1,8 TB HDD arşiv, 931 GB harici soğuk yedek | DATA-006: ham veri katmanı (sıcak SSD → soğuk H…
+- `MQTP_DONANIM.md:89` (belge): | **G:** WD20EZRX 2 TB (WD Green) | İki botun arşivi: Binance Public Data zip'leri (DATA-004 `archive.cache_dir`), türetilmiş eski Parquet (göl), 14 günü geçen ham kayıt (`storage.raw_cold_dir`) | Canlı yol ASLA burada değil. Yeri doldurul…
+
+## DATA-007 — Eksik, gecikmiş, tekrarlanmış ve hatalı veri tespiti.  ·  durum: Geliştirildi (gerçek veriyle ölçüm hedef PC'de)
+- `DATA-010` (kayıt (existing)): aggTrade akışı + kline ile birebir mutabakat (DATA-007), quote + bar spread'i (spread_bar, kapsama >= %90), defter bantları 10/25 bps ve bant başına book_imbalance (book_bands), kline'dan taker_imbalance;
+- `MQTP_MODEL_INVENTORY.md:77` (belge): | SM34 | Mahalanobis Distance / Anomaly Detection | bar | — | 1 | DATA-007 |
+
+## DATA-008 — Reconnect, backfill, exponential backoff, rate-limit, REST fallback.  ·  durum: Geliştirildi (gerçek kopmalarla doğrulama hedef PC'de)
+- `DATA-001` (kayıt (result)): Yeniden bağlanma/backoff ayrıntısı DATA-008, abonelik havuzu DATA-003.
+
+## DATA-011 — EventBus ile tek veri alımı ve bütün ajanlara dağıtım.  ·  durum: Geliştiriliyor (1. dilim: mqtp-data011 dalı; 24 saatlik hedef PC referansı bitince mqtp'ye)
+- `MQTP_AUD004_OLCUM.md:33` (belge): - Motorun ayrı sürece bölünmesi yapılmadı (`engine.syms` 13 modülde 75 noktada okunuyor) → DATA-011 / INFRA-002 adayı.
+- `MQTP_AUD004_OLCUM.md:90` (belge): `strategy.on_news` (93 ms/çağrı). → `INFRA-002`, `DATA-011`.
+- `MQTP_AUD005_REFERANS.md:55` (belge): | T1 | `data_agent.minute → strategy_agent.leadlag` modül başı bağımlılık (veri katmanı strateji koduna bağlı) | AUD-001 | DATA-011 (EventBus) |
+
+## DATA-012 — Sağlık paneli, zaman senkronizasyonu, kesinti ve geçiş testleri.  ·  durum: Geliştiriliyor (1. dilim: mqtp-data011 dalı; hedef PC kesinti/geçiş testleri sonra)
+- `AUD-004` (kayıt (result)): Rapor: MQTP_AUD004_OLCUM.md (mevcut ölçümler, eksikler hedef görev kodlarıyla: INFRA-005, DATA-006, DATA-012/DATA-001, INFRA-002, INFRA-001, DATA-003).
+- `MQTP_AUD004_OLCUM.md:23` (belge): | Uçtan uca **mum kapanışı → karar** gecikmesi (P95) | DATA kabul kriteri "kapalı mum gecikmesi P95 < 1 sn" bugün tek sayı olarak yok; parçaları (WS gecikmesi, ajan süreleri) ayrı ölçülüyor | `DATA-012` (sağlık paneli) — `DATA-001`'de bu ö…
+- `MQTP_AUD004_OLCUM.md:92` (belge): döngü duraklamaları giderilmeden güvenilir değil. Uçtan uca mum→karar ölçüsü yok → `DATA-001/DATA-012`.
+
+## RES-001 — 35 model için standart arayüz ve merkezi envanter.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
+- `MQTP_AUD005_REFERANS.md:56` (belge): | T2 | `memobot.tuner ↔ optimizer` karşılıklı import | AUD-001 | RES-001 |
+- `MQTP_SYSTEM_MAP.md:57` (belge): strategy_agent S17/regime/optfilters); kendisi hiçbir iç pakete bağlı değil → RES-001 için iyi temel.
+
+## RES-004 — Gölge mod alternatif sinyal, boyut ve risk kararları.  ·  durum: Planlandı
+- `RES-001` (kayıt (açık)): Motoru atlayan doğrudan çağıranlar (orchestrator/stat_shadow, coordinator/scoring canlı; S17/S19/optfilters kapalı) StatEngine.run sözleşmesine ve çalıştırma kaydına geçmiyor. Canlı yol değiştirilmeden: gölge mod çağrıları motor üzerinden yapılacak; canlı çağıranların geçişi ayrıca kullanıcı onayıyla.
+- `RES-002` (kayıt (açık)): Aynı iş (RES-001'den): doğrudan çağıranlar çalıştırma kaydına düşmüyor; karar snapshot'ındaki model_versions/model_config_hashes alanları boş kalıyor.
+- `MQTP_MODEL_INVENTORY.md:92` (belge): (kapılarla kapalı); sözleşme onlara uygulanmaz -> RES-004 (MQTP_DEVIR.md).
+- `MQTP_MODEL_INVENTORY.md:109` (belge): canlı yolda) kaydedilmez. Canlı koda dokunulmadı (araştırma kodu canlıyı değiştiremez) -> RES-004 gölge mod çağrıları
+
+## VAL-004 — PBO, DSR, PSR ve çoklu hipotez düzeltmeleri.  ·  durum: Planlandı
+- `MQTP_AUD005_REFERANS.md:57` (belge): | T3 | `backtest/proof.py` Monte Carlo + Deflated Sharpe kopyaları (SM25/SM31'in eşi) | AUD-002 | VAL-004/005 |
+- `MQTP_MODEL_INVENTORY.md:32` (belge): ## Mükerrer kod (teknik borç → AUD-005 / VAL-004–005)
+- `MQTP_MODEL_INVENTORY.md:74` (belge): | SM31 | Deflated Sharpe Ratio | bar | validate | 1 | VAL-004 |
+- `MQTP_MODEL_INVENTORY.md:75` (belge): | SM32 | Probability of Backtest Overfitting | çevrimdışı | validate | 2 | VAL-004 |
+
+## VAL-005 — Monte Carlo, Block Bootstrap ve güven aralıkları.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:69` (belge): | SM26 | Block Bootstrap | bar | — | 1 | VAL-005 |
+
+## VOL-002 — ATR, EWMA, GARCH, EGARCH, GJR-GARCH karşılaştırması.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:56` (belge): | SM13 | Historical Volatility | bar | — | 4 | VOL-002 |
+- `MQTP_MODEL_INVENTORY.md:57` (belge): | SM14 | EWMA Volatility | bar | — | 1 | VOL-002 |
+- `MQTP_MODEL_INVENTORY.md:70` (belge): | SM27 | GARCH Volatility | bar | — | 2 | VOL-002 |
+
+## REG-001 — Mevcut HMM’nin matematiksel ve ekonomik performansı.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:61` (belge): | SM18 | Market Regime Detection | bar | proof | 2 | REG-001 |
+- `MQTP_MODEL_INVENTORY.md:71` (belge): | SM28 | Hidden Markov Model | bar | — | 1 | REG-001 |
+
+## REG-002 — HMM, GMM, Markov Switching ve kural tabanlı modeller.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:49` (belge): | SM06 | Regression Slope & R² | bar | optfilters | 1 | REG-002 |
+
+## PROB-001 — Sinyal, piyasa koşulu ve işlem sonucunun standardizasyonu.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:62` (belge): | SM19 | Conditional Probability | bar | — | 1 | PROB-001 |
+
+## PROB-002 — Logistic ve Isotonic Calibration karşılaştırması.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:65` (belge): | SM22 | Logistic Probability Calibration | bar | — | 1 | PROB-002 |
+- `MQTP_MODEL_INVENTORY.md:66` (belge): | SM23 | Isotonic Probability Calibration | bar | — | 1 | PROB-002 |
+
+## PROB-005 — Bayesian Probability ve belirsizlik aralıkları.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:63` (belge): | SM20 | Bayesian Shrinkage | bar | scoring, stat_shadow | 1 | PROB-005 |
+- `MQTP_MODEL_INVENTORY.md:64` (belge): | SM21 | Confidence Interval Estimation | bar | scoring, stat_shadow | 1 | PROB-005 |
+
+## RISK-001 — Ledoit-Wolf, EWMA ve klasik kovaryans.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:58` (belge): | SM15 | Covariance Matrix | bar | — | 1 | RISK-001 |
+- `MQTP_MODEL_INVENTORY.md:59` (belge): | SM16 | Ledoit-Wolf Covariance | bar | stat_shadow | 2 | RISK-001 |
+
+## RISK-002 — Dinamik korelasyon, kümeler ve yoğunlaşma riski.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:50` (belge): | SM07 | Pearson Correlation | bar | — | 1 | RISK-002 |
+- `MQTP_MODEL_INVENTORY.md:78` (belge): | SM35 | Portfolio Risk Contribution | bar | stat_shadow | 1 | RISK-002 |
+
+## RISK-004 — Monte Carlo ve Block Bootstrap sermaye riski.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:68` (belge): | SM25 | Monte Carlo Risk Simulation | çevrimdışı | — | 1 | RISK-004 |
+
+## RISK-005 — Fractional Kelly, risk bütçesi ve toplam pozisyon limitleri.  ·  durum: Planlandı
+- `AUD-005` (kayıt (result)): risk reddi mekanizması DATA-001/RISK-005;
+- `DATA-001` (kayıt (result)): T13 kural değişikliği RISK-005'te (kanıtla).
+- `MQTP_AUD005_REFERANS.md:67` (belge): | T13 | Tek bayat fiyat tüm girişleri durduruyor (`ACCOUNT_STATE_UNKNOWN`) — 7 günde 2 red, düşük öncelik | AUD-005 | DATA-001 (BTC/ETH hataları) + RISK-005 |
+- `MQTP_AUD005_REFERANS.md:68` (belge): | T14 | Toplam risk %1 / işlem %0,25 → `max_positions: 20` fiilen 4 | AUD-005 | RISK-005 (kullanıcıyla) |
+- `MQTP_AUD005_REFERANS.md:70` (belge): | T16 | Azaltılmış risk bütçesi asgari miktarın altında: 7 günde 186 sinyal emre dönüşemedi | AUD-005 DB | RISK-005 |
+- `MQTP_AUD005_REFERANS.md:82` (belge): altında kalıyor → sinyal var, emir açılamıyor. → RISK-005 (risk bütçesi / asgari miktar).
+- `MQTP_AUD005_REFERANS.md:83` (belge): - `TOTAL_RISK_LIMIT` 115 red + 394 küçültme: %1 toplam risk sınırı dolu. → RISK-005.
+
+## RISK-006 — BTC/ETH beta, funding, liquidation distance ve stres.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:60` (belge): | SM17 | BTC Beta | bar | — | 1 | RISK-006 |
+
+## RISK-007 — CUSUM, drawdown, drift ve otomatik risk azaltma.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:76` (belge): | SM33 | CUSUM / Change Point Detection | bar | — | 1 | RISK-007 |
+
+## ALPHA-004 — Standardizasyon, winsorization, neutralization ve korelasyon.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:44` (belge): | SM01 | Rolling Mean & Standard Deviation | bar | — | 1 | ALPHA-004 |
+- `MQTP_MODEL_INVENTORY.md:46` (belge): | SM03 | Robust Z-score & MAD | bar | — | 1 | ALPHA-004 |
+- `MQTP_MODEL_INVENTORY.md:47` (belge): | SM04 | Percentile Analysis | bar | — | 1 | ALPHA-004 |
+
+## ALPHA-005 — IC, Rank IC, ICIR, decay, turnover.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:51` (belge): | SM08 | Spearman Correlation | bar | — | 1 | ALPHA-005 |
+
+## ALPHA-007 — Multi-Factor Alpha Score ve SM24 karşılaştırması.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:67` (belge): | SM24 | Cross-Sectional Ranking | bar | s17_19 | 1 | ALPHA-007 |
+
+## STAT-001 — S17 ve S19 matematiksel ve ekonomik denetimi.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:45` (belge): | SM02 | Standard Z-score | bar | optfilters, s17_19 | 1 | STAT-001 |
+- `MQTP_MODEL_INVENTORY.md:53` (belge): | SM10 | Engle-Granger Cointegration | bar | pairs_s17, s17_19 | 2 | STAT-001 |
+
+## STAT-002 — Engle-Granger, Johansen, ADF, KPSS, half-life ile çift seçimi.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:52` (belge): | SM09 | Cross-Correlation & Lead-Lag | bar | — | 1 | STAT-002 |
+- `MQTP_MODEL_INVENTORY.md:54` (belge): | SM11 | ADF Stationarity Test | bar | — | 1 | STAT-002 |
+- `MQTP_MODEL_INVENTORY.md:55` (belge): | SM12 | AR(1) & Half-life | bar | pairs_s17 | 1 | STAT-002 |
+- `MQTP_MODEL_INVENTORY.md:72` (belge): | SM29 | VAR | çevrimdışı | — | 1 | STAT-002 |
+- `MQTP_MODEL_INVENTORY.md:73` (belge): | SM30 | Granger Causality | çevrimdışı | — | 1 | STAT-002 |
+
+## STAT-003 — Kalman Filter ve Rolling OLS ile dinamik hedge ratio.  ·  durum: Planlandı
+- `MQTP_MODEL_INVENTORY.md:48` (belge): | SM05 | OLS Rolling Regression | bar | — | 1 | STAT-003 |
+
+## ORCH-001 — Mevcut ve Quant orkestratör karşılaştırması.  ·  durum: Planlandı
+- `AUD-003` (kayıt (result)): (2) iki ayrı puan sistemi (sinyal puanı + koordinatör strateji puanı) -> ORCH-001;
+- `MQTP_AUD005_REFERANS.md:60` (belge): | T6 | İki ayrı puan sistemi (sinyal puanı + koordinatör puanı) | AUD-003 | ORCH-001 |
+- `MQTP_AUD005_REFERANS.md:61` (belge): | T7 | LEGACY motor kalıntısı (`strategy_agent/strategies.py`, config s1/s2/s4) SUITE10 temel sınıfıyla bağlı | AUD-003 | ORCH-001 öncesi temizlik |
+
+## ORCH-002 — Teknik sinyal, faktör, rejim, olasılık, EV, haber, likidite birleştirme.  ·  durum: Planlandı
+- `AUD-003` (kayıt (result)): Bulgular: (1) S06, S11, S17–S21 signal_score rejim ailesinde yok -> rejim uyumu hep 50 (GELİŞTİR, ORCH-002);
+- `MQTP_AUD005_REFERANS.md:59` (belge): | T5 | 7 strateji sinyal puanı rejim ailesinde yok (rejim uyumu hep 50) | AUD-003 | ORCH-002 |
+
+## INFRA-001 — Yerel sunucu ve GitHub görev dağılımı.  ·  durum: Planlandı
+- `AUD-004` (kayıt (result)): Rapor: MQTP_AUD004_OLCUM.md (mevcut ölçümler, eksikler hedef görev kodlarıyla: INFRA-005, DATA-006, DATA-012/DATA-001, INFRA-002, INFRA-001, DATA-003).
+- `MQTP_AUD004_OLCUM.md:25` (belge): | Backtest / optimizer koşu süresi ve tepe RAM'i | Laptopu çökerten Otomatik Backtest; neyin bulutta koşacağı | `INFRA-001` |
+
+## INFRA-002 — NumPy, Numba, Polars, multiprocessing, async benchmark.  ·  durum: Planlandı
+- `AUD-004` (kayıt (result)): Rapor: MQTP_AUD004_OLCUM.md (mevcut ölçümler, eksikler hedef görev kodlarıyla: INFRA-005, DATA-006, DATA-012/DATA-001, INFRA-002, INFRA-001, DATA-003).
+- `MQTP_AUD004_OLCUM.md:24` (belge): | Strateji başına / istatistik modeli başına hesap süresi kırılımı | Hangi strateji/model CPU yiyor; INFRA-002 hızlandırma önceliği | `INFRA-002` |
+- `MQTP_AUD004_OLCUM.md:33` (belge): - Motorun ayrı sürece bölünmesi yapılmadı (`engine.syms` 13 modülde 75 noktada okunuyor) → DATA-011 / INFRA-002 adayı.
+- `MQTP_AUD004_OLCUM.md:90` (belge): `strategy.on_news` (93 ms/çağrı). → `INFRA-002`, `DATA-011`.
+- `MQTP_AUD005_REFERANS.md:45` (belge): ## 4. RAM planı → `INFRA-005`, `INFRA-002` (güncellendi 08.12: hedef masaüstü PC)
+- `MQTP_AUD005_REFERANS.md:64` (belge): | T10 | `strategy.on_news` 93 ms/çağrı; BTC/ETH bookTicker duvar saatinin %17,6'sı | AUD-004 | INFRA-002 |
+- `MQTP_AUD005_REFERANS.md:65` (belge): | T11 | `/api/strategies` 1,1 sn | AUD-004 | INFRA-002 |
+- `MQTP_DONANIM.md:51` (belge): | RAM %90, sayfa dosyasına taşma, tam GC 610 ms (T9) | 32 GB, canlı bütçe ≤ 4 GB → taşma beklenmez; GC ~200 ms'ye inmeli (30.11 değeri). GC süresi nesne sayısıyla da büyür → hâlâ izlenir | RAM azaltma artık "birinci iş" **değil**; INFRA-00…
+- `MQTP_DONANIM.md:53` (belge): | Ana döngü tepe %100, ort. %55–65; bookTicker BTC/ETH %17,6; `on_news` 93 ms (T10) | i7-14700F P çekirdeği laptoptan belirgin hızlı (Zen 2 → Raptor Cove, 5,4 GHz) → yük düşer, ama kod maliyeti aynı | INFRA-002 kalır (öncelik orta); **taşı…
+- `MQTP_DONANIM.md:59` (belge): | Hibrit çekirdek (P/E): canlı ana döngü E çekirdeğine düşerse gecikme artar | Yeni donanımla geldi | Ağır işçiler `BELOW_NORMAL` (Windows zaten ağır işi E çekirdeğe yöneltir); canlı süreç yüksek öncelik. Taşınınca p95 gecikme ölçülür (INF…
+
+## INFRA-004 — GitHub Actions CI/CD, test, dependency pinning, model artifact.  ·  durum: Geliştiriliyor
+- `MQTP_AUD004_OLCUM.md:102` (belge): - CI Windows Python 3.15, laptop 3.12.10 → CI'ya 3.12 eklenmeli (`INFRA-004`).
+
+## INFRA-005 — Watchdog, secrets, yedekleme, rollback, kaynak limitleri ve kesinti.  ·  durum: Planlandı
+- `AUD-004` (kayıt (result)): Rapor: MQTP_AUD004_OLCUM.md (mevcut ölçümler, eksikler hedef görev kodlarıyla: INFRA-005, DATA-006, DATA-012/DATA-001, INFRA-002, INFRA-001, DATA-003).
+- `AUD-005` (kayıt (result)): RAM planı INFRA-005/002;
+- `DATA-001` (kayıt (result)): Karar: kök neden RAM -> INFRA-005/002 öncelik;
+- `MQTP_AUD004_OLCUM.md:21` (belge): | Süreç RAM'i (working set), makine RAM'i | 8 GB laptop; GARCH/HMM/ML yükü buna göre yerel/bulut ayrılacak | **Şimdi:** `tools/aud004_probe.py` (dışarıdan ölçer) · kalıcı panel → `INFRA-005` |
+- `MQTP_AUD005_REFERANS.md:45` (belge): ## 4. RAM planı → `INFRA-005`, `INFRA-002` (güncellendi 08.12: hedef masaüstü PC)
+- `MQTP_AUD005_REFERANS.md:63` (belge): | T9 | RAM %90, GC 610 ms, döngü tepe %100 (laptop; hedef PC'de yeniden ölçülecek) | AUD-004 | INFRA-005/002 |
+- `MQTP_AUD005_REFERANS.md:74` (belge): | T20 | İki bot aynı makinede: port ve zamanlanmış iş çakışma tablosu yok | DONANIM | INFRA-005 |
+- `MQTP_DONANIM.md:51` (belge): | RAM %90, sayfa dosyasına taşma, tam GC 610 ms (T9) | 32 GB, canlı bütçe ≤ 4 GB → taşma beklenmez; GC ~200 ms'ye inmeli (30.11 değeri). GC süresi nesne sayısıyla da büyür → hâlâ izlenir | RAM azaltma artık "birinci iş" **değil**; INFRA-00…
+- `MQTP_DONANIM.md:55` (belge): | `backtest_workers: "auto"` = çekirdek−1 (hedef PC'de 27) | Kural 1 ile çelişir (iki bot + günlük kullanım) | **Düzeltildi:** `auto` en çok 4 (`AUTO_WORKER_CAP`); elle sayı korunur. 28 iş parçacığı limiti gevşetebilir ama **ölçmeden artır…
+- `MQTP_DONANIM.md:58` (belge): | `aud004_probe` python süreçlerini ayıramıyordu (PID 20096/22988 belirsiz) | İki bot aynı makinede → ayrım şart | **Düzeltildi:** probe 1.1 python.exe yolunu yazar; her bot kendi venv'inde çalışmalı (INFRA-005) |
+- `MQTP_DONANIM.md:60` (belge): | Port 8787, bulut senk. 01:17 UTC, günlük rapor/e-posta saatleri | Hisse botuyla çakışmamalı (kural 5) | INFRA-005: iki botun port + zamanlanmış iş tablosu |

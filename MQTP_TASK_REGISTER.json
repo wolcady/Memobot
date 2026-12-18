@@ -300,7 +300,7 @@
    "status": "Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)",
    "decision": "TUT (registry SM01-SM35, StatEngine ayar/önbellek/sağlık/test, model_inventory) + GELİŞTİR (çıktı sözleşmesi, merkezi min örneklem zorlaması)",
    "existing": "statlib/registry.py 35 model (3 ayrı durum alanı, yetenekler, minimum_sample_size), statlib/engine.py StatEngine (OFF/OBSERVE/SHADOW, karar modları kilitli, önbellek, sağlık, test ekranı), tools/model_inventory.py -> MQTP_MODEL_INVENTORY.json. Eksikler: (1) HATA: run() kayıttaki minimum_sample_size'ı zorlamıyordu; fonksiyonların kendi gevşek eşikleri geçerliydi -> SM07/SM08 (min 10, fonksiyon 3) ve SM16 (min 10, fonksiyon 3) 3 gözlemle OK; (2) ortak çıktı sözleşmesi yoktu: MODEL_OFF/NOT_IMPLEMENTED/UNKNOWN sonuçlarında kimlik alanları eksik, başlık çıktı yok, OK olmayan sonuçlarda sayı kalabiliyordu (ör. SM19 INSUFFICIENT_SAMPLE ile p_win), durum kümesi tanımsızdı. run() canlı yolda çağrılmıyor (yalnız test ekranı/testler); S17/S19/optfilters fonksiyonları doğrudan çağırıyor.",
-   "result": "Sözleşme statlib-output-1: STATUSES (9 durum), IDENTITY_FIELDS (model_id, model_version, config_hash, mode, latency_ms), contract, headline_field/headline (registry HEADLINE, 35 model), sample_size/minimum_sample_size (registry SAMPLE_BASIS: args_min_len/arg1_value/arg1_rows/dict_len/none). Minimum örneklem motorda fonksiyondan önce zorlanır (min_samples ayarı varsa o); ölçülemeyen girdi INVALID_INPUT. OK değilse yalnız status/reason/error/note + kimlik/örneklem. Bilinmeyen fonksiyon durumu -> ERROR. statlib-1.2.0, model_inventory 1.1.0 (output_contract + model başına headline/sample_basis). Canlı davranış değişmedi (run canlıda çağrılmıyor; tüm modeller varsayılan KAPALI). Ertelenen: doğrudan çağıranların (S17/S19/optfilters, stat_shadow, scoring) sözleşmeye geçişi -> RES-002 ve ilgili strateji görevleri.",
+   "result": "Sözleşme statlib-output-1: STATUSES (9 durum), IDENTITY_FIELDS (model_id, model_version, config_hash, mode, latency_ms), contract, headline_field/headline (registry HEADLINE, 35 model), sample_size/minimum_sample_size (registry SAMPLE_BASIS: args_min_len/arg1_value/arg1_rows/dict_len/none). Minimum örneklem motorda fonksiyondan önce zorlanır (min_samples ayarı varsa o); ölçülemeyen girdi INVALID_INPUT. OK değilse yalnız status/reason/error/note + kimlik/örneklem. Bilinmeyen fonksiyon durumu -> ERROR. statlib-1.2.0, model_inventory 1.1.0 (output_contract + model başına headline/sample_basis). Canlı davranış değişmedi (run canlıda çağrılmıyor; tüm modeller varsayılan KAPALI). Ertelenen: motoru atlayıp fonksiyonu doğrudan çağıranların (S17/S19/optfilters kapalı; stat_shadow, coordinator/scoring canlı yolda) sözleşmeye geçişi (deferred_to). Sonradan eklendi (19.12, kullanıcı sorusu üzerine yapılan devir taraması): AUD-005 T2 memobot.tuner <-> optimizer paket döngüsü RES-001'e atanmıştı, ilk turda atlanmıştı; optimizer.runner validate_params'ı fonksiyon içinde yükler, eager paket döngüsü kalktı (MQTP_SYSTEM_MAP.json yenilendi), test_no_eager_memobot_optimizer_cycle.",
    "commits": [
     "6f9d123 testler (önce kırmızı)",
     "894df6e sözleşme + min örneklem zorlaması"
@@ -309,6 +309,12 @@
     "tests/test_mqtp_res001.py (113: 3 hata kanıtı + sınır/ayar + özel örneklem + 35x kayıt + 35x OK sözleşmesi + 35x OK-değil sözleşmesi + kimlik + bilinmeyen durum + envanter)",
     "hedefli: test_opt003_statlib, test_opt0031_registry, test_opt0031_models, test_mqtp_aud002_model_inventory, test_decision_explain, test_opt004_t15/t31, test_opt0031_s17, test_opt003_optfilters yeşil",
     "tam paket CI run 50405095758: linux 1331 yeşil, windows 1329 yeşil (+1 xfail)"
+   ],
+   "deferred_to": [
+    {
+     "task": "RES-004",
+     "item": "Motoru atlayan doğrudan çağıranlar (orchestrator/stat_shadow, coordinator/scoring canlı; S17/S19/optfilters kapalı) StatEngine.run sözleşmesine ve çalıştırma kaydına geçmiyor. Canlı yol değiştirilmeden: gölge mod çağrıları motor üzerinden yapılacak; canlı çağıranların geçişi ayrıca kullanıcı onayıyla."
+    }
    ]
   },
   {
@@ -327,6 +333,12 @@
     "tests/test_mqtp_res002.py (12)",
     "hedefli: res001, opt003_statlib, opt0031_registry/models, aud002, decision_explain, aud001 yeşil (3.12 ve 3.13)",
     "tam paket CI run 50406919459: linux 1343 yeşil, windows 1341 yeşil (+1 xfail)"
+   ],
+   "deferred_to": [
+    {
+     "task": "RES-004",
+     "item": "Aynı iş (RES-001'den): doğrudan çağıranlar çalıştırma kaydına düşmüyor; karar snapshot'ındaki model_versions/model_config_hashes alanları boş kalıyor."
+    }
    ]
   },
   {

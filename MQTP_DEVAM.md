@@ -71,6 +71,7 @@ DATA fazı hedef PC'de doğrulamalar bitmeden **KAPANMAZ** (değişmedi). Yeni: 
 - Dal: `mqtp-res` (`mqtp-data011` üzerinden açıldı; DATA-011/012 1. dilimleri içinde). Yalnız orada çalışılır.
 - `mqtp`'ye kod gönderilmez (referans koşusu, bkz. aşağı). CI elle: `gh workflow run ci.yml --ref mqtp-res`.
 - Birleştirme sırası (rapor sonrası, kullanıcı onayıyla): `mqtp-data011` -> `mqtp`, sonra `mqtp-res` -> `mqtp`.
+- Her görev başında `MQTP_DEVIR.md`'de görev kodunun bölümü okunur (ertelenen/atanan işler).
 - RES görevleri de görev akışına uyar; her görev sonunda kullanıcıya özet, "devam" gelmeden sonraki göreve geçilmez.
 
 ## Taşıma kararı (kullanıcı, 15.12.2026)

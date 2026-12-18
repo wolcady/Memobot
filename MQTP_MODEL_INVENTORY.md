@@ -89,7 +89,7 @@ Her `StatEngine.run` sonucu (OK, yetersiz örneklem, kapalı, hata, bilinmeyen m
 - `status` OK değilse tahmin sayısı yok: yalnız `status` / `reason` / `error` / `note` + kimlik ve örneklem alanları.
 - Test: `tests/test_mqtp_res001.py` (35 modelin tamamı). Envanter JSON'unda `output_contract` ve model başına
   `headline` / `sample_basis`. Not: S17/S19/optfilters modelleri motoru atlayıp fonksiyonu doğrudan çağırıyor
-  (kapılarla kapalı); sözleşme onlara uygulanmaz -> RES-002 / ilgili strateji görevinde ele alınacak.
+  (kapılarla kapalı); sözleşme onlara uygulanmaz -> RES-004 (MQTP_DEVIR.md).
 
 ## RES-002 girdi / çıktı / parametre / sürüm kayıtları (19.12.2026)
 - **Sürüm:** `registry.code_hash(mid)` = modelin fonksiyonu + aynı modüldeki yardımcılarının anlamsal kaynağı (yorum,
