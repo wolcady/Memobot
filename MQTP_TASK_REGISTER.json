@@ -283,12 +283,15 @@
    "code": "DATA-012",
    "phase": "DATA",
    "title": "Sağlık paneli, zaman senkronizasyonu, kesinti ve geçiş testleri.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "Geliştiriliyor (1. dilim: mqtp-data011 dalı; hedef PC kesinti/geçiş testleri sonra)",
+   "decision": "TUT (ayrıntılı /api/metrics) + EKLE (tek bakış sağlık özeti)",
+   "existing": "/api/metrics çok ayrıntılı (bağlantılar, REST ağırlığı, döngü gecikmesi, GC, e2e gecikme, mutabakat, disk katmanı) ama tek bir 'sağlıklı mı' cevabı yoktu; saat sapması paket kalitesine giriyordu (CLOCK_SKEW) ama panelde görünmüyordu; süreç belleği ölçülmüyordu.",
+   "result": "memobot/health.py + GET /api/health + Sistem sekmesinde 'Sistem sağlığı' tablosu: saat (Binance sapması, tek ölçümün ±RTT/2 belirsizliğiyle), çekirdek/tarama WebSocket, karar gecikmesi (DATA-001 kabul eşikleri), olay döngüsü + GC, sembol hazır/geride, işlem mutabakatı (>= 100 bar, %99,9), EventBus abone hatası/dolan kuyruk, canlı süreç belleği (psutil; bütçe 4 GB), disk boş alanı (canlı/soğuk/yedek; yedek klasörü yoksa uyarı). OK/WARN/FAIL/UNKNOWN; ölçülmeyen 0 sayılmaz. Salt okunur. requirements.txt: psutil. Kalan: kesinti ve geçiş testleri (ağ kesintisi, USB yedek diski yok, yeniden başlatma, dal güncellemesi) hedef PC'de.",
    "commits": [],
-   "tests": []
+   "tests": [
+    "tests/test_mqtp_data012.py (7)",
+    "tam paket 1218 yeşil"
+   ]
   },
   {
    "code": "RES-001",

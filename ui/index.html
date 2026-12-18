@@ -2864,7 +2864,8 @@ function loadRpCards(){get('/api/strategy-performance').then(function(d){
 /* ================================================================ SİSTEM / PERFORMANS */
 var SY={d:null};
 function initSys(){$('sysOnlyBad').onchange=function(){if(SY.d)renderSys()};$('dpOnlyBad').onchange=function(){if(SY.p)renderPipe()};every(loadSys,5000)}
-function loadSys(){get('/api/metrics').then(function(d){SY.d=d;$('sysErr').innerHTML='';renderSys()}).catch(function(e){$('sysErr').innerHTML=errBox(e)+(SY.d?'<div class="note">son başarılı ölçüm gösteriliyor ('+fts(SY.d.now_ms)+')</div>':'')});
+function loadHealth(){get('/api/health').then(function(h){if(!$('sysHealth')){var e=document.createElement('div');e.id='sysHealth';var se=$('sysErr');se.parentNode.insertBefore(e,se)}var cls={OK:'up',WARN:'warn',FAIL:'down',UNKNOWN:'faint'},tr={OK:'sağlıklı',WARN:'uyarı',FAIL:'sorun',UNKNOWN:'ölçülmedi'};$('sysHealth').innerHTML='<div class="card"><div class="kv"><b>Sistem sağlığı: <span class="'+cls[h.state]+'">'+tr[h.state]+'</span></b></div>'+'<table class="tbl"><tbody>'+h.checks.map(function(c){return '<tr><td>'+esc(c.name)+'</td><td class="'+cls[c.state]+'">'+tr[c.state]+'</td><td class="faint">'+esc(c.detail||'')+'</td></tr>'}).join('')+'</tbody></table><div class="note">'+esc(h.note)+'</div></div>'}).catch(function(){})}
+function loadSys(){loadHealth();get('/api/metrics').then(function(d){SY.d=d;$('sysErr').innerHTML='';renderSys()}).catch(function(e){$('sysErr').innerHTML=errBox(e)+(SY.d?'<div class="note">son başarılı ölçüm gösteriliyor ('+fts(SY.d.now_ms)+')</div>':'')});
   get('/api/data/pipeline').then(function(p){SY.p=p;$('dpErr').innerHTML='';renderPipe()}).catch(function(e){$('dpErr').innerHTML=errBox(e)})}
 function NA(v,f){return v==null?'<span class="faint">N/A</span>':(f?f(v):esc(String(v)))}
 var DSC={READY:'g',DEGRADED:'y',STALE:'r',SOURCE_UNAVAILABLE:'r',UNSUPPORTED_IN_ENVIRONMENT:'m',INSUFFICIENT_HISTORY:'c'};

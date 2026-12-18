@@ -1132,6 +1132,10 @@ async def handle(ctx, method, path, q, body, t):
         if path == "/api/metrics":
             from memobot.metrics_view import system_metrics
             return 200, system_metrics(ctx, t)
+        if path == "/api/health":                       # DATA-012: tek bakışta sağlık (salt okunur)
+            from memobot.health import health
+            from memobot.metrics_view import system_metrics
+            return 200, health(system_metrics(ctx, t), ctx.engine, ctx.cfg)
         if path == "/api/data/pipeline":
             from memobot.pipeline_view import pipeline_view
             return 200, pipeline_view(ctx, t)
