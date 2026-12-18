@@ -269,12 +269,15 @@
    "code": "DATA-011",
    "phase": "DATA",
    "title": "EventBus ile tek veri alımı ve bütün ajanlara dağıtım.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
+   "status": "Geliştiriliyor (1. dilim: mqtp-data011 dalı; 24 saatlik hedef PC referansı bitince mqtp'ye)",
+   "decision": "TUT (tek alım + doğrudan karar yolu) + GELİŞTİR (yan tüketiciler için veri yolu)",
+   "existing": "Veri zaten tek yerden alınıyor (runner/feedproc -> Pipeline -> Engine); karar zinciri Engine -> Orkestratör -> ajanlar doğrudan çağrı. Yan tüketiciler tek bir 'listener' zinciriyle besleniyordu (arayüz + bildirim aynı fonksiyonda; biri hata verirse diğeri de atlanıyordu, hata sessizce yutuluyordu).",
+   "result": "1. dilim: data_agent/eventbus.py - adlı aboneler, event_type filtresi, sync / thread kipleri (thread abone kendi sınırsız kuyruğunda; yayıncıyı bekletmez), hiçbir kayıt düşürülmez (yüksek su uyarısı), sıra korunur, abone hatası yalıtılır ve sayılır; metrics_view 'eventbus'. Pipeline yayınları veri yoluna gider; pipeline.listener geriye uyumlu. Arayüz ve bildirim ayrı aboneler. Karar yolu bilinçli olarak veri yolunun dışında (gecikme). Sonraki dilim: süreçler arası yayın (ayrı analiz/ML süreçleri, hisse botundan bağımsız) ve kayıt (persist) aboneliği - hedef PC ölçümüne göre.",
    "commits": [],
-   "tests": []
+   "tests": [
+    "tests/test_mqtp_data011.py (4)",
+    "tam paket 1211 yeşil"
+   ]
   },
   {
    "code": "DATA-012",

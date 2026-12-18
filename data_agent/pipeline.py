@@ -29,7 +29,10 @@ class Pipeline:
         self.strategy = None                           # optional strategy_agent.agent.StrategyAgent
         self.execution = None                          # optional execution_agent.agent.ExecutionAgent
         self.orchestrator = None                       # optional orchestrator.Orchestrator (owns agent calls)
-        self.listener = listener                       # callable(packet) for UI push
+        from .eventbus import EventBus                 # DATA-011: every record -> all subscribers (UI, notify, ...)
+        self.bus = EventBus()
+        self._listener = None
+        self.listener = listener                       # geriye uyum: tek dinleyici = "listener" adlı sync abone
         self.last_seq = 0
         self.persist_errors = 0
 
@@ -186,14 +189,20 @@ class Pipeline:
         self._notify(out)
         return out
 
+    @property
+    def listener(self):
+        return self._listener
+
+    @listener.setter
+    def listener(self, fn):
+        """Eski arayüz: pipeline.listener = f  ->  veri yolunda "listener" adlı tek sync abone (değiştirilebilir)."""
+        self.bus.unsubscribe("listener")
+        self._listener = fn
+        if fn is not None:
+            self.bus.subscribe("listener", fn)
+
     def _notify(self, pkts):
-        if self.listener is None:
-            return
-        for p in pkts:
-            try:
-                self.listener(p)
-            except Exception:
-                pass
+        self.bus.publish(pkts)
 
     def _storage_state(self, now_ms: int, ok: bool, detail: str = "") -> None:
         if ok == (not self.engine.storage_failed):

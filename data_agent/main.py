@@ -76,12 +76,11 @@ async def run_live(cfg, serve: bool) -> None:
         from notify.chart_source import make_source      # decision charts: recorded data only, worker thread
         ui.notify.chart_source = make_source(lambda: getattr(runner, "orchestrator", None),
                                              getattr(runner, "execution", None), runner.storage)
-        _ui_listener = ui.on_packet
-
-        def _tee(p, _a=_ui_listener, _n=ui.notify.on_record):
-            _a(p)
-            _n(p)
-        runner.pipeline.listener = _tee
+        # DATA-011: arayüz ve bildirim veri yolunda ayrı aboneler - biri hata verirse öteki yine alır (eskiden tek
+        # dinleyici zinciri: arayüz hatası bildirimi de atlatıyordu)
+        runner.pipeline.listener = None
+        runner.pipeline.bus.subscribe("ui", ui.on_packet)
+        runner.pipeline.bus.subscribe("notify", ui.notify.on_record)
         if ui.link is not None and getattr(ui.link, "testnet", None) is not None:
             ui.link.testnet.listener = ui.notify.on_testnet
         if ui.risk is not None and getattr(ui.risk, "guards", None) is not None:   # OPT-003: guard block starts
