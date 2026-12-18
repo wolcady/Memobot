@@ -313,7 +313,7 @@
    "deferred_to": [
     {
      "task": "RES-004",
-     "item": "Motoru atlayan doğrudan çağıranlar (orchestrator/stat_shadow, coordinator/scoring canlı; S17/S19/optfilters kapalı) StatEngine.run sözleşmesine ve çalıştırma kaydına geçmiyor. Canlı yol değiştirilmeden: gölge mod çağrıları motor üzerinden yapılacak; canlı çağıranların geçişi ayrıca kullanıcı onayıyla."
+     "item": "Motoru atlayan doğrudan çağıranlar (coordinator/scoring canlı; S17/S19/optfilters kapalı; orchestrator/stat_shadow kullanılmıyor) StatEngine.run sözleşmesine ve çalıştırma kaydına geçmiyor. Gölge çağrıları motor üzerinden; canlı çağıranın geçişi kullanıcı onayıyla. (Düzeltme 19.12, RES-004 incelemesi: orchestrator/stat_shadow.py hiçbir yerden çağrılmıyor, yalnız testlerde; canlı yolda doğrudan çağıran yalnız coordinator/scoring (SM20/SM21).)"
     }
    ]
   },
@@ -337,7 +337,7 @@
    "deferred_to": [
     {
      "task": "RES-004",
-     "item": "Aynı iş (RES-001'den): doğrudan çağıranlar çalıştırma kaydına düşmüyor; karar snapshot'ındaki model_versions/model_config_hashes alanları boş kalıyor."
+     "item": "Aynı iş (RES-001'den): doğrudan çağıranlar çalıştırma kaydına düşmüyor; karar snapshot'ındaki model_versions/model_config_hashes alanları boş kalıyor. (Düzeltme 19.12, RES-004 incelemesi: orchestrator/stat_shadow.py hiçbir yerden çağrılmıyor, yalnız testlerde; canlı yolda doğrudan çağıran yalnız coordinator/scoring (SM20/SM21).)"
     }
    ]
   },
@@ -376,12 +376,48 @@
    "code": "RES-004",
    "phase": "RES",
    "title": "Gölge mod alternatif sinyal, boyut ve risk kararları.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
-   "commits": [],
-   "tests": []
+   "status": "Geliştirildi (mqtp-res; CI bekleniyor)",
+   "decision": "TUT (karar anı gölge kayıtları: signal_score momentum/regime/economic_observe, FinBERT duygu gölgesi) + YENİ (karar kayıtları üzerinde gölge politika çerçevesi + eşli değerlendirme; canlı döngüye kanca YOK)",
+   "existing": "Gölge kayıtlar karar anında yazılıyor: sinyal puanı detayında momentum_observe, regime_observe, economic_observe (would_block) ve FinBERT haber duygu gölgesi (isabet ölçümü + rapor bölüm 6). Karar kaydı (decision_snapshot, orchestrator.db, risk reddi dahil) değiştirilemez ve zengin: puanlar, risk/boyut, ayrılmış risk, özsermaye. Gerçekleşen R trade_ledger.db cycles.r_multiple (signal_id). Eksikler: (1) bu gölge değerlerin 'uygulansaydı ne olurdu' ekonomik değerlendirmesi yok (would_block kaydediliyor ama sonuca bağlanmıyor); (2) alternatif boyut ve risk kuralı denemek için bir çerçeve yok; (3) orchestrator/stat_shadow.py (bileşik gölge puanı, portföy riski, oynaklığa göre boyut önerisi) yazılmış ama hiçbir yerden çağrılmıyor; (4) RES-001/002 devri: gölge model çağrıları motor üzerinden olmalı.",
+   "result": "research/shadow.py: Policy (signal TAKE/SKIP, size size_factor, risk TAKE/SKIP), Ctx.model -> StatEngine.run(source='shadow') (sözleşme + çalıştırma kaydı; model kapalı -> UNRATED). Hazır politikalar yalnız kayıttaki değerlerle: econ_filter (H04 would_block), min_signal_score 60/70, risk_pct_cap 0.15 (boyut, hiç büyütmez), total_risk_cap 0.75 (risk). evaluate(): kaydın kopyası, politika hatası izole (ERROR), çıktı doğrulanır, (karar, politika) başına deterministik kayıt, applied_to_decision=false. paired_series(): şampiyon = gerçek R, aday = TAKE ise R / SKIP 0 / R×size_factor; yalnız alınmış + kapanmış + OK; reddedilen sinyalin karşı-olgusalı uydurulmaz (sayılır). compare_policies(): politika başına ve birlikte RES-003 compare (SPA/StepM). tools/res_shadow.py: orchestrator.db + trade_ledger.db SQLite mode=ro (bot çalışırken güvenli; bot dosyaları değişmez - testle), çıktı data/research/shadow/*.jsonl + shadow_summary.json. Elle çalıştırılır; zamanlanmış değil. Canlı kod değişmedi.",
+   "commits": [
+    "c2a00f7 testler",
+    "569c013 shadow.py + res_shadow.py"
+   ],
+   "tests": [
+    "tests/test_mqtp_res004.py (9): kayıt değişmez/gölge işaretli/deterministik, hazır politikalar + UNRATED, hata izolasyonu + çıktı doğrulama, eşli seri sayımları + karşı-olgusal yok, yararlı filtreyi bulur ve terfi yok, model çağrısı motor + run_log source=shadow, MODEL_OFF->UNRATED, yükleyici salt-okunur (bot DB özetleri aynı), DB yok",
+    "tam paket: CI (mqtp-res)"
+   ],
+   "deferred_to": [
+    {
+     "task": "ORCH-001",
+     "item": "coordinator/scoring SM20/SM21'i (beta_binomial_shrink, wilson_interval) doğrudan çağırıyor - canlı karar yolunda; StatEngine sözleşmesine/çalıştırma kaydına geçişi canlı kodu değiştirir -> kullanıcı onayıyla."
+    },
+    {
+     "task": "ORCH-006",
+     "item": "decision_snapshot.statistics.model_versions / model_config_hashes canlıda boş: bugün karar yolunda model yok, boş olması doğru. Bir model karara girdiğinde (karar modu) bu alanlar code_hash + config_hash ile doldurulmalı (RES-002)."
+    },
+    {
+     "task": "LIVE-002",
+     "item": "Gölge değerlendirmede reddedilen / alınmayan sinyallerin karşı-olgusal sonucu yok (yalnız alınan işlemler eşleniyor; 'daha çok al' türü politikalar ölçülemiyor). Mum yolundan stop/hedef replay simülasyonu ile tamamlanmalı (RES-005 A/B ile aynı altyapı)."
+    },
+    {
+     "task": "RES-008",
+     "item": "tools/res_shadow.py elle çalışıyor; düzenli koşu (ör. günlük, düşük öncelik) ve günlük rapora gölge bölümü (politika başına eşli sayı, hüküm, ortalama R farkı) RES-008'de."
+    },
+    {
+     "task": "PROB-005",
+     "item": "orchestrator/stat_shadow.composite_shadow + conditional_performance kullanılmıyor; koşullu geçmiş performans girdisi karar kaydında yok. Gölge politika olarak bağlanacaksa geçmiş işlem defterinden koşul (strateji x rejim x yön) serisi gerekir."
+    },
+    {
+     "task": "RISK-002",
+     "item": "orchestrator/stat_shadow.portfolio_stats (Ledoit-Wolf + risk katkısı) kullanılmıyor; sembol getiri serileri karar kaydında yok. Risk gölge politikası olarak bağlanmalı (Ctx.model üzerinden SM16/SM35)."
+    },
+    {
+     "task": "VOL-002",
+     "item": "orchestrator/stat_shadow.vol_scaled_size_suggestion kullanılmıyor; anlık/hedef oynaklık karar kaydında yok. Boyut gölge politikası olarak bağlanmalı (Ctx.model üzerinden SM13/SM14/SM27)."
+    }
+   ]
   },
   {
    "code": "RES-005",

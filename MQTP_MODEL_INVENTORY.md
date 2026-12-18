@@ -105,6 +105,6 @@ Her `StatEngine.run` sonucu (OK, yetersiz örneklem, kapalı, hata, bilinmeyen m
   (NVMe yazma ömrü). Önbellekten dönen sonuç yeniden yazılmaz; test ekranı `source: test`. Yazma hatası çalıştırmayı bozmaz.
 - **Parametre değişiklikleri:** zaten vardı (TUT): `stat_models_audit.jsonl` (kim, ne zaman, değişiklik, önce/sonra hash);
   `run_log` değişiklikleri de buraya düşer.
-- **Ertelenen:** motoru atlayan doğrudan çağıranlar (S17/S19/optfilters canlıda KAPALI; `stat_shadow`, `coordinator/scoring`
-  canlı yolda) kaydedilmez. Canlı koda dokunulmadı (araştırma kodu canlıyı değiştiremez) -> RES-004 gölge mod çağrıları
+- **Ertelenen:** motoru atlayan doğrudan çağıranlar (S17/S19/optfilters canlıda KAPALI; `coordinator/scoring` canlı yolda;
+  `orchestrator/stat_shadow` hiçbir yerden çağrılmıyor - 19.12 düzeltmesi) kaydedilmez. Canlı koda dokunulmadı (araştırma kodu canlıyı değiştiremez) -> RES-004 gölge mod çağrıları
   motor üzerinden yapılacak.

@@ -80,20 +80,27 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `MQTP_AUD004_OLCUM.md:92` (belge): döngü duraklamaları giderilmeden güvenilir değil. Uçtan uca mum→karar ölçüsü yok → `DATA-001/DATA-012`.
 
 ## RES-001 — 35 model için standart arayüz ve merkezi envanter.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
+- `RES-004` (kayıt (existing)): (4) RES-001/002 devri: gölge model çağrıları motor üzerinden olmalı.
 - `MQTP_AUD005_REFERANS.md:56` (belge): | T2 | `memobot.tuner ↔ optimizer` karşılıklı import | AUD-001 | RES-001 |
 - `MQTP_SYSTEM_MAP.md:57` (belge): strategy_agent S17/regime/optfilters); kendisi hiçbir iç pakete bağlı değil → RES-001 için iyi temel.
 
-## RES-004 — Gölge mod alternatif sinyal, boyut ve risk kararları.  ·  durum: Planlandı
-- `RES-001` (kayıt (açık)): Motoru atlayan doğrudan çağıranlar (orchestrator/stat_shadow, coordinator/scoring canlı; S17/S19/optfilters kapalı) StatEngine.run sözleşmesine ve çalıştırma kaydına geçmiyor. Canlı yol değiştirilmeden: gölge mod çağrıları motor üzerinden yapılacak; canlı çağıranların geçişi ayrıca kullanıcı onayıyla.
-- `RES-002` (kayıt (açık)): Aynı iş (RES-001'den): doğrudan çağıranlar çalıştırma kaydına düşmüyor; karar snapshot'ındaki model_versions/model_config_hashes alanları boş kalıyor.
+## RES-003 — Champion–Challenger karşılaştırma altyapısı.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
+- `RES-004` (kayıt (result)): compare_policies(): politika başına ve birlikte RES-003 compare (SPA/StepM).
+
+## RES-004 — Gölge mod alternatif sinyal, boyut ve risk kararları.  ·  durum: Geliştirildi (mqtp-res; CI bekleniyor)
+- `RES-001` (kayıt (açık)): Motoru atlayan doğrudan çağıranlar (coordinator/scoring canlı; S17/S19/optfilters kapalı; orchestrator/stat_shadow kullanılmıyor) StatEngine.run sözleşmesine ve çalıştırma kaydına geçmiyor. Gölge çağrıları motor üzerinden; canlı çağıranın geçişi kullanıcı onayıyla. (Düzeltme 19.12, RES-004 incelemesi: orchestrator/stat_shadow.py hiçbir yerden çağrılmıyor, yalnız testlerde; canlı yolda doğrudan çağıran yalnız coordinator/scoring (SM20/SM21).)
+- `RES-002` (kayıt (açık)): Aynı iş (RES-001'den): doğrudan çağıranlar çalıştırma kaydına düşmüyor; karar snapshot'ındaki model_versions/model_config_hashes alanları boş kalıyor. (Düzeltme 19.12, RES-004 incelemesi: orchestrator/stat_shadow.py hiçbir yerden çağrılmıyor, yalnız testlerde; canlı yolda doğrudan çağıran yalnız coordinator/scoring (SM20/SM21).)
 - `MQTP_MODEL_INVENTORY.md:92` (belge): (kapılarla kapalı); sözleşme onlara uygulanmaz -> RES-004 (MQTP_DEVIR.md).
-- `MQTP_MODEL_INVENTORY.md:109` (belge): canlı yolda) kaydedilmez. Canlı koda dokunulmadı (araştırma kodu canlıyı değiştiremez) -> RES-004 gölge mod çağrıları
+- `MQTP_MODEL_INVENTORY.md:109` (belge): `orchestrator/stat_shadow` hiçbir yerden çağrılmıyor - 19.12 düzeltmesi) kaydedilmez. Canlı koda dokunulmadı (araştırma kodu canlıyı değiştiremez) -> RES-004 gölge mod çağrıları
 
 ## RES-005 — Aynı veri ve koşullarda kontrollü A/B deneyleri.  ·  durum: Planlandı
 - `RES-003` (kayıt (açık)): A/B deneyleri karşılaştırmayı research.champion.compare ile yapacak (aynı veri kuralı: alignment/min_coverage).
 
 ## RES-007 — Aktivasyon, devre dışı bırakma, sürüm ve rollback.  ·  durum: Planlandı
 - `RES-003` (kayıt (açık)): compare() 'promotion: NONE' döner; terfi / devreden çıkarma / geri alma akışı ve kullanıcı onayı RES-007'de.
+
+## RES-008 — Araştırma paneli ve otomatik rapor.  ·  durum: Planlandı
+- `RES-004` (kayıt (açık)): tools/res_shadow.py elle çalışıyor; düzenli koşu (ör. günlük, düşük öncelik) ve günlük rapora gölge bölümü (politika başına eşli sayı, hüküm, ortalama R farkı) RES-008'de.
 
 ## VAL-004 — PBO, DSR, PSR ve çoklu hipotez düzeltmeleri.  ·  durum: Planlandı
 - `RES-003` (kayıt (açık)): optimizer/gates.py 'beats_baseline' ve holdout kontrolleri nokta tahmini (Sharpe farkı); research.champion.compare ile aynı günlerde eşli test + çoklu aday düzeltmesi kapı olarak eklenebilir. Önce optimizer/perf daily_returns'a gün anahtarı eklenmeli (bugün tarihsiz liste). Kapılar canlı ayar önerisini etkilediği için kullanıcı onayıyla.
@@ -106,6 +113,7 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `MQTP_MODEL_INVENTORY.md:69` (belge): | SM26 | Block Bootstrap | bar | — | 1 | VAL-005 |
 
 ## VOL-002 — ATR, EWMA, GARCH, EGARCH, GJR-GARCH karşılaştırması.  ·  durum: Planlandı
+- `RES-004` (kayıt (açık)): orchestrator/stat_shadow.vol_scaled_size_suggestion kullanılmıyor; anlık/hedef oynaklık karar kaydında yok. Boyut gölge politikası olarak bağlanmalı (Ctx.model üzerinden SM13/SM14/SM27).
 - `MQTP_MODEL_INVENTORY.md:56` (belge): | SM13 | Historical Volatility | bar | — | 4 | VOL-002 |
 - `MQTP_MODEL_INVENTORY.md:57` (belge): | SM14 | EWMA Volatility | bar | — | 1 | VOL-002 |
 - `MQTP_MODEL_INVENTORY.md:70` (belge): | SM27 | GARCH Volatility | bar | — | 2 | VOL-002 |
@@ -125,6 +133,7 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `MQTP_MODEL_INVENTORY.md:66` (belge): | SM23 | Isotonic Probability Calibration | bar | — | 1 | PROB-002 |
 
 ## PROB-005 — Bayesian Probability ve belirsizlik aralıkları.  ·  durum: Planlandı
+- `RES-004` (kayıt (açık)): orchestrator/stat_shadow.composite_shadow + conditional_performance kullanılmıyor; koşullu geçmiş performans girdisi karar kaydında yok. Gölge politika olarak bağlanacaksa geçmiş işlem defterinden koşul (strateji x rejim x yön) serisi gerekir.
 - `MQTP_MODEL_INVENTORY.md:63` (belge): | SM20 | Bayesian Shrinkage | bar | scoring, stat_shadow | 1 | PROB-005 |
 - `MQTP_MODEL_INVENTORY.md:64` (belge): | SM21 | Confidence Interval Estimation | bar | scoring, stat_shadow | 1 | PROB-005 |
 
@@ -133,6 +142,7 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `MQTP_MODEL_INVENTORY.md:59` (belge): | SM16 | Ledoit-Wolf Covariance | bar | stat_shadow | 2 | RISK-001 |
 
 ## RISK-002 — Dinamik korelasyon, kümeler ve yoğunlaşma riski.  ·  durum: Planlandı
+- `RES-004` (kayıt (açık)): orchestrator/stat_shadow.portfolio_stats (Ledoit-Wolf + risk katkısı) kullanılmıyor; sembol getiri serileri karar kaydında yok. Risk gölge politikası olarak bağlanmalı (Ctx.model üzerinden SM16/SM35).
 - `MQTP_MODEL_INVENTORY.md:50` (belge): | SM07 | Pearson Correlation | bar | — | 1 | RISK-002 |
 - `MQTP_MODEL_INVENTORY.md:78` (belge): | SM35 | Portfolio Risk Contribution | bar | stat_shadow | 1 | RISK-002 |
 
@@ -181,12 +191,16 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 
 ## ORCH-001 — Mevcut ve Quant orkestratör karşılaştırması.  ·  durum: Planlandı
 - `AUD-003` (kayıt (result)): (2) iki ayrı puan sistemi (sinyal puanı + koordinatör strateji puanı) -> ORCH-001;
+- `RES-004` (kayıt (açık)): coordinator/scoring SM20/SM21'i (beta_binomial_shrink, wilson_interval) doğrudan çağırıyor - canlı karar yolunda; StatEngine sözleşmesine/çalıştırma kaydına geçişi canlı kodu değiştirir -> kullanıcı onayıyla.
 - `MQTP_AUD005_REFERANS.md:60` (belge): | T6 | İki ayrı puan sistemi (sinyal puanı + koordinatör puanı) | AUD-003 | ORCH-001 |
 - `MQTP_AUD005_REFERANS.md:61` (belge): | T7 | LEGACY motor kalıntısı (`strategy_agent/strategies.py`, config s1/s2/s4) SUITE10 temel sınıfıyla bağlı | AUD-003 | ORCH-001 öncesi temizlik |
 
 ## ORCH-002 — Teknik sinyal, faktör, rejim, olasılık, EV, haber, likidite birleştirme.  ·  durum: Planlandı
 - `AUD-003` (kayıt (result)): Bulgular: (1) S06, S11, S17–S21 signal_score rejim ailesinde yok -> rejim uyumu hep 50 (GELİŞTİR, ORCH-002);
 - `MQTP_AUD005_REFERANS.md:59` (belge): | T5 | 7 strateji sinyal puanı rejim ailesinde yok (rejim uyumu hep 50) | AUD-003 | ORCH-002 |
+
+## ORCH-006 — Karar açıklaması, veto, model katkısı ve fallback.  ·  durum: Planlandı
+- `RES-004` (kayıt (açık)): decision_snapshot.statistics.model_versions / model_config_hashes canlıda boş: bugün karar yolunda model yok, boş olması doğru. Bir model karara girdiğinde (karar modu) bu alanlar code_hash + config_hash ile doldurulmalı (RES-002).
 
 ## INFRA-001 — Yerel sunucu ve GitHub görev dağılımı.  ·  durum: Planlandı
 - `AUD-004` (kayıt (result)): Rapor: MQTP_AUD004_OLCUM.md (mevcut ölçümler, eksikler hedef görev kodlarıyla: INFRA-005, DATA-006, DATA-012/DATA-001, INFRA-002, INFRA-001, DATA-003).
@@ -219,3 +233,6 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `MQTP_DONANIM.md:55` (belge): | `backtest_workers: "auto"` = çekirdek−1 (hedef PC'de 27) | Kural 1 ile çelişir (iki bot + günlük kullanım) | **Düzeltildi:** `auto` en çok 4 (`AUTO_WORKER_CAP`); elle sayı korunur. 28 iş parçacığı limiti gevşetebilir ama **ölçmeden artır…
 - `MQTP_DONANIM.md:58` (belge): | `aud004_probe` python süreçlerini ayıramıyordu (PID 20096/22988 belirsiz) | İki bot aynı makinede → ayrım şart | **Düzeltildi:** probe 1.1 python.exe yolunu yazar; her bot kendi venv'inde çalışmalı (INFRA-005) |
 - `MQTP_DONANIM.md:60` (belge): | Port 8787, bulut senk. 01:17 UTC, günlük rapor/e-posta saatleri | Hisse botuyla çakışmamalı (kural 5) | INFRA-005: iki botun port + zamanlanmış iş tablosu |
+
+## LIVE-002 — Tarihsel replay, gölge mod ve alternatif portföy simülasyonu.  ·  durum: Planlandı
+- `RES-004` (kayıt (açık)): Gölge değerlendirmede reddedilen / alınmayan sinyallerin karşı-olgusal sonucu yok (yalnız alınan işlemler eşleniyor; 'daha çok al' türü politikalar ölçülemiyor). Mum yolundan stop/hedef replay simülasyonu ile tamamlanmalı (RES-005 A/B ile aynı altyapı).
