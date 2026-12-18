@@ -52,6 +52,31 @@ def _next_month(p: str) -> str:
     return f"{y + (m == 12):04d}-{m % 12 + 1:02d}"
 
 
+# Binance'in KENDİ dosyaları arasındaki tutarsızlıklar (hedef PC ölçümü 18.12.2026, 2024-01..2026-12): 1m dosyalarının
+# toplamı Binance'in 15m dosyasıyla bu bar açılışlarında uyuşmuyor; BTCUSDT ve ETHUSDT'de AYNI anlarda -> borsa geneli
+# olay (bakım/olay sonrası düzeltme), bizim türetmemiz değil (diğer 103.866 bar birebir, eksik dakika yok).
+# Kural: canlı ve backtest 15m için Binance'in 15m kline'ını kullanır; 1m'den türetilen değer bu anlarda referans DEĞİL.
+KNOWN_EXCHANGE_ANOMALIES = {
+    1730133000000,   # 2024-10-28 16:30 UTC
+    1730149200000,   # 2024-10-28 21:00 UTC
+    1736861400000,   # 2025-01-14 13:30 UTC
+    1736866800000,   # 2025-01-14 15:00 UTC (yalnız BTC)
+    1738114200000,   # 2025-01-29 01:30 UTC
+    1756449000000,   # 2025-08-29 06:30 UTC
+}
+
+
+def verdict(tf_reports: dict) -> str:
+    compared = [v for v in tf_reports.values() if v.get("reference")]
+    if not compared or any(v["gap_buckets"] for v in tf_reports.values()):
+        return "FARK VAR / EKSİK - ayrıntıya bak"
+    bad = [m for v in compared for m in v.get("mismatches", []) if m["open_ms"] not in KNOWN_EXCHANGE_ANOMALIES]
+    known = sum(1 for v in compared for m in v.get("mismatches", []) if m["open_ms"] in KNOWN_EXCHANGE_ANOMALIES)
+    if bad or any(v.get("only_derived") or v.get("only_reference") for v in compared):
+        return "FARK VAR / EKSİK - ayrıntıya bak"
+    return "BİREBİR" if not known else f"BİREBİR (bilinen Binance arşiv istisnası hariç: {known})"
+
+
 def check(dest: str, symbol: str, start_ms: int, end_ms: int, now_ms: int | None = None, tfs=R.DERIVED) -> dict:
     now_ms = now_ms if now_ms is not None else int(time.time() * 1000)
     minutes, p1 = load_local(dest, symbol, "1m", start_ms, end_ms, now_ms)
@@ -60,11 +85,13 @@ def check(dest: str, symbol: str, start_ms: int, end_ms: int, now_ms: int | None
     for tf in tfs:
         derived, gaps = R.resample(minutes, tf)
         ref, p2 = load_local(dest, symbol, tf, start_ms, end_ms, now_ms)
-        cmp = R.compare(derived, ref) if ref else {"note": "Binance referansı yerelde yok (bulk ile klines:" + tf + ")"}
+        if ref:
+            cmp = R.compare(derived, ref)
+        else:                                       # bu aralık hiç indirilmemiş: dosya listesi yerine tek not
+            cmp, p2 = {"note": "karşılaştırılmadı: Binance referansı indirilmemiş (bulk ile klines:" + tf + ")"}, []
         rep["tf"][tf] = {"derived": len(derived), "gap_buckets": len(gaps), "gaps_first": gaps[:10],
                          "reference": len(ref), "reference_files": p2, **cmp}
-    rep["verdict"] = ("BİREBİR" if all(v.get("mismatched", 1) == 0 and v.get("reference") for v in rep["tf"].values())
-                      else "FARK VAR / EKSİK - ayrıntıya bak")
+    rep["verdict"] = verdict(rep["tf"])
     return rep
 
 
@@ -83,7 +110,7 @@ def main(argv=None) -> int:
         print(f"{tf:4} türetilen {v['derived']:6}  referans {v['reference']:6}  eşleşen {v.get('matched', '-')}  "
               f"fark {v.get('mismatched', '-')}  eksik kova {v['gap_buckets']}")
     print(rep["verdict"], "->", out)
-    return 0 if rep["verdict"] == "BİREBİR" else 1
+    return 0 if rep["verdict"].startswith("BİREBİR") else 1
 
 
 if __name__ == "__main__":

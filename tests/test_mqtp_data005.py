@@ -110,8 +110,21 @@ def test_check_tool_end_to_end(tmp_path):
     assert rep["minutes"] == 1440
     t15 = rep["tf"]["15m"]
     assert t15["matched"] == 95 and t15["mismatched"] == 1 and set(t15["mismatches"][0]["diff"]) == {"h"}
-    assert rep["tf"]["1h"]["reference"] == 0 and "referansı yerelde yok" in rep["tf"]["1h"]["note"]
-    assert rep["verdict"] != "BİREBİR"
+    assert rep["tf"]["1h"]["reference"] == 0 and "indirilmemiş" in rep["tf"]["1h"]["note"]
+    assert rep["tf"]["1h"]["reference_files"] == []            # not downloaded: one note, not a file list
+    assert rep["verdict"].startswith("FARK")
+
+
+def test_verdict_known_exchange_anomalies_and_uncompared_tfs():
+    known = next(iter(K.KNOWN_EXCHANGE_ANOMALIES))
+    ok = {"15m": {"reference": 5, "gap_buckets": 0, "mismatches": [], "only_derived": [], "only_reference": 0},
+          "1h": {"reference": 0, "gap_buckets": 0}}
+    assert K.verdict(ok) == "BİREBİR"                              # un-downloaded 1h does not fail the check
+    ok["15m"]["mismatches"] = [{"open_ms": known, "diff": {"o": ["1", "2"]}}]
+    assert K.verdict(ok).startswith("BİREBİR (bilinen")
+    ok["15m"]["mismatches"].append({"open_ms": known + 900_000, "diff": {"o": ["1", "2"]}})
+    assert K.verdict(ok).startswith("FARK")
+    assert K.verdict({"1h": {"reference": 0, "gap_buckets": 0}}).startswith("FARK")   # nothing compared
 
 
 def test_parse_csv_accepts_other_intervals():
