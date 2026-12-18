@@ -76,3 +76,17 @@ SM01, 03, 04, 05, 07, 08, 09, 11, 13, 14, 15, 17, 19, 22, 23, 25, 26, 27, 28, 29
 | SM33 | CUSUM / Change Point Detection | bar | — | 1 | RISK-007 |
 | SM34 | Mahalanobis Distance / Anomaly Detection | bar | — | 1 | DATA-007 |
 | SM35 | Portfolio Risk Contribution | bar | stat_shadow | 1 | RISK-002 |
+
+## RES-001 çıktı sözleşmesi (`statlib-output-1`, 19.12.2026)
+Her `StatEngine.run` sonucu (OK, yetersiz örneklem, kapalı, hata, bilinmeyen model dahil) aynı biçimdedir:
+- `status` ∈ {OK, INSUFFICIENT_SAMPLE, INVALID_INPUT, FIT_FAILED, ERROR, MODEL_OFF, NOT_IMPLEMENTED, UNKNOWN_MODEL,
+  RESOURCE_POLICY_BLOCKED}; fonksiyon bunun dışında bir durum dönerse `ERROR` (`UNKNOWN_STATUS:...`).
+- Kimlik: `model_id`, `model_version`, `config_hash`, `mode`, `latency_ms` (+ `contract`).
+- Tek başlık çıktı: `headline_field` → `headline` (kayıtta `HEADLINE`; ör. SM07 `r`, SM18 `market_regime`,
+  SM22/23 `test.brier`, SM27 `forecast_vol.0`).
+- Örneklem: `sample_size` (kayıtta `sample_basis`) ve `minimum_sample_size`; eşik **motorda, fonksiyondan önce**
+  zorlanır (`min_samples` ayarı olan modelde ayardaki değer). Düzeltilen hata: SM07/SM08/SM16 (min 10) 3 gözlemle OK.
+- `status` OK değilse tahmin sayısı yok: yalnız `status` / `reason` / `error` / `note` + kimlik ve örneklem alanları.
+- Test: `tests/test_mqtp_res001.py` (35 modelin tamamı). Envanter JSON'unda `output_contract` ve model başına
+  `headline` / `sample_basis`. Not: S17/S19/optfilters modelleri motoru atlayıp fonksiyonu doğrudan çağırıyor
+  (kapılarla kapalı); sözleşme onlara uygulanmaz -> RES-002 / ilgili strateji görevinde ele alınacak.
