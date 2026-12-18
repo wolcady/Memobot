@@ -2,12 +2,13 @@
  "generator": "tools/system_map.py 1.0.0",
  "scope": "tests/ hariç tüm .py (statik AST, kod çalıştırılmadı)",
  "totals": {
-  "modules": 207,
-  "loc": 57984,
-  "packages": 17
+  "modules": 209,
+  "loc": 58171,
+  "packages": 18
  },
  "external_libraries": [
   "aiohttp",
+  "arch",
   "binance_sdk_derivatives_trading_usds_futures",
   "ccxt",
   "cryptofeed",
@@ -440,6 +441,18 @@
     "data_agent",
     "memobot"
    ]
+  },
+  "research": {
+   "modules": 2,
+   "loc": 187,
+   "external": [
+    "arch",
+    "numpy"
+   ],
+   "entry_points": [],
+   "depends_on": [],
+   "depends_on_eager": [],
+   "used_by": []
   },
   "risk_agent": {
    "modules": 8,
@@ -2894,6 +2907,27 @@
    "classes": [
     "ReportStore"
    ]
+  },
+  "research": {
+   "path": "research/__init__.py",
+   "loc": 7,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
+  },
+  "research.champion": {
+   "path": "research/champion.py",
+   "loc": 180,
+   "imports_internal": [],
+   "imports_internal_lazy": [],
+   "imports_external": [
+    "arch",
+    "numpy"
+   ],
+   "entry_point": false,
+   "classes": []
   },
   "risk_agent": {
    "path": "risk_agent/__init__.py",

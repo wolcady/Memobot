@@ -238,11 +238,12 @@
    "name": "ARCH",
    "github": "bashtage/arch",
    "phases": [
-    "VOL"
+    "VOL",
+    "RES"
    ],
    "priority": "P1",
    "recommendation": "AL",
-   "note": null,
+   "note": " | RES-003 (19.12.2026): bağlandı - arch.bootstrap SPA/StepM/StationaryBootstrap/optimal_block_length, research/champion.py.",
    "decision": null,
    "license": null,
    "benchmark": null

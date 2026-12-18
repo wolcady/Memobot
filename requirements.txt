@@ -11,3 +11,5 @@ cryptography>=42     # Bulut backtest sonuçları AES-256-GCM ile şifreli (tool
 matplotlib>=3.7     # Telegram karar grafikleri (yoksa bildirim metin olarak gider, hata sayılır ve UI'da görünür)
 # isteğe bağlı (Windows'ta gerekmez, DPAPI kullanılır): pip install cryptography  -> MEMOBOT_SECRET_KEY ile AES-GCM saklama
 psutil>=5.9            # DATA-012 sağlık: canlı süreç belleği (yoksa ölçülmedi döner)
+arch>=7.0            # MQTP RES-003 Champion-Challenger: SPA / StepM / durağan bootstrap (research/champion.py,
+                     # yalnız araştırma; geç import - yoksa LIBRARY_MISSING döner, canlı akış etkilenmez). REPO-018 öneri AL
