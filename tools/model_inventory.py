@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"                                  # 1.1.0: RES-001 çıktı sözleşmesi alanları
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = {"tests", "statlib", ".git", ".github", "__pycache__", "data", "ui", "tools"}
 # doğrudan çağıranın türü (paket -> etiket)
@@ -87,6 +87,7 @@ def build(root: Path = ROOT) -> dict:
             "compatible_strategies": m["compatible_strategies"], "cost": m["resource_cost_class"],
             "schedule": m["run_schedule"], "capabilities": m["capabilities"],
             "implementation_status": m["implementation_status"], "economic_validation": m["economic_validation"],
+            "headline": {"field": m["headline_field"], "kind": m["headline_kind"]}, "sample_basis": m["sample_basis"],
             "academic_basis": m["academic_basis"],
             "engine_default": {"enabled": dc["enabled"], "mode": dc["mode"]},
             "direct_callers": callers, "tests": tfiles, "plan_task": PLAN_TASK.get(m["model_id"]),
@@ -100,6 +101,11 @@ def build(root: Path = ROOT) -> dict:
         "engine": {"modes": list(E.MODES), "link_modes": list(E.LINK_MODES),
                    "decision_modes": list(E.DECISION_MODES), "wired_decision_modes": list(E.WIRED_DECISION_MODES),
                    "global_enabled_default": defaults.get("global_enabled")},
+        "output_contract": {"version": E.OUTPUT_CONTRACT, "statuses": list(E.STATUSES),
+                            "identity_fields": list(E.IDENTITY_FIELDS),
+                            "rules": ["minimum_sample_size motor tarafından zorlanır (min_samples ayarı varsa o)",
+                                      "status OK değilse tahmin sayısı yok: yalnız status/reason/error/note + kimlik",
+                                      "her modelin tek başlık çıktısı: headline_field -> headline"]},
         "totals": {
             "models": len(models),
             "implementation_status": _count(x["implementation_status"] for x in models),

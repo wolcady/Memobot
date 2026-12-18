@@ -28,7 +28,7 @@ CHANGES = [
 ]
 
 # component versions written next to the app version (daily report software section)
-COMPONENTS = {"statlib": "statlib-1.1.0", "optfilters": "optfilters-1.1.0",
+COMPONENTS = {"statlib": "statlib-1.2.0", "optfilters": "optfilters-1.1.0",
               "s17": "s17-1.0.1 (Demo adaptörüne bağlı, strateji KAPALI, backtest olumsuz)", "s18": "1.0.0",
               "s19": "s19-1.0.1 (Demo adaptörüne bağlı, strateji KAPALI, backtest olumsuz)",
               "multileg": "group-engine-1.0.1 + demo-adapter-1.0.0 (multileg.enabled KAPALI)",

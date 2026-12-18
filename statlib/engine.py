@@ -30,6 +30,55 @@ WIRED_DECISION_MODES: tuple = ()                    # none wired into the tradin
 _LEGACY = {"OFF": "DISABLED", "OBSERVE": "OBSERVE_ONLY", "SHADOW": "SHADOW_SCORE"}
 SCHEMA = "stat_models-1"
 
+# MQTP RES-001: one output contract for all 35 models (every StatEngine.run result, whatever the outcome)
+OUTPUT_CONTRACT = "statlib-output-1"
+STATUSES = ("OK", "INSUFFICIENT_SAMPLE", "INVALID_INPUT", "FIT_FAILED", "ERROR", "MODEL_OFF", "NOT_IMPLEMENTED",
+            "UNKNOWN_MODEL", "RESOURCE_POLICY_BLOCKED")
+IDENTITY_FIELDS = ("model_id", "model_version", "config_hash", "mode", "latency_ms")
+# a non-OK result carries only these (no estimate numbers): identity + diagnostics
+_NON_OK_KEYS = ("status", "reason", "error", "note")
+
+
+def _first_len(a):
+    if isinstance(a, (str, bytes, dict)) or a is None or isinstance(a, (bool, int, float)):
+        return None
+    try:
+        import numpy as np
+        arr = np.asarray(a, dtype=object)
+    except Exception:                                         # noqa: BLE001 - unmeasurable input
+        return None
+    return int(arr.shape[0]) if arr.ndim >= 1 else None
+
+
+def sample_size(m, args):
+    """n of a call according to the model's sample_basis (registry); None = not measured / not measurable."""
+    b = m["sample_basis"]
+    if b == "none":
+        return None
+    try:
+        if b == "arg1_value":
+            return int(args[1])
+        if b == "arg1_rows":
+            return _first_len(args[1])
+        if b == "dict_len":
+            return len(args[0]) if isinstance(args[0], dict) else None
+    except (IndexError, TypeError, ValueError):
+        return None
+    lens = [n for n in (_first_len(a) for a in args) if n is not None]
+    return min(lens) if lens else None
+
+
+def _headline(res, path):
+    v = res
+    for part in path.split("."):
+        if isinstance(v, dict):
+            v = v.get(part)
+        elif isinstance(v, list) and part.isdigit():
+            v = v[int(part)] if int(part) < len(v) else None
+        else:
+            return None
+    return v
+
 
 def _now_ms():
     return int(time.time() * 1000)
@@ -332,16 +381,21 @@ class StatEngine:
     def run(self, mid, *args, strategy=None, cache_key=None, force=False, **kw) -> dict:
         """Run a model.  When it is not running (global / model / strategy link off) the result is
         {"status": "MODEL_OFF"} unless force=True (the model test screen).  Results are cached by
-        (model, config hash, strategy, cache_key) - cache_key = (symbol, timeframe, candle cutoff, data version)."""
+        (model, config hash, strategy, cache_key) - cache_key = (symbol, timeframe, candle cutoff, data version).
+
+        RES-001 output contract (OUTPUT_CONTRACT): every result has `status` in STATUSES, the IDENTITY_FIELDS,
+        `contract`, `headline_field` / `headline` (one compact output per model, registry HEADLINE), `sample_size`
+        and `minimum_sample_size`.  The registry minimum (or the model's `min_samples` setting) is enforced HERE,
+        before the model function runs.  A non-OK result carries no estimate numbers - only status / reason."""
         m = R.BY_ID.get(mid)
         if m is None:
-            return {"status": "UNKNOWN_MODEL"}
+            return self._envelope(mid, None, {"status": "UNKNOWN_MODEL"})
         if m["implementation_status"] == R.NI:
-            return {"status": "NOT_IMPLEMENTED", "model_id": mid}
+            return self._envelope(mid, m, {"status": "NOT_IMPLEMENTED"})
         if not force and not self.is_running(mid, strategy):
-            return {"status": "MODEL_OFF", "model_id": mid}
+            return self._envelope(mid, m, {"status": "MODEL_OFF"}, strategy=strategy)
         if m["resource_cost_class"] == "HIGH" and not self.cfg["resource"].get("allow_high_cost") and not force:
-            return {"status": "RESOURCE_POLICY_BLOCKED", "model_id": mid}
+            return self._envelope(mid, m, {"status": "RESOURCE_POLICY_BLOCKED"}, strategy=strategy)
         params = self.effective_params(mid, strategy)
         chash = self.model_config_hash(mid, strategy)
         key = (mid, chash, strategy, cache_key) if cache_key is not None else None
@@ -351,28 +405,50 @@ class StatEngine:
             return self.cache[key]
         self.cache_misses += 1
         h = self.health[mid]
+        min_n = params.get("min_samples", m["minimum_sample_size"])
+        n = sample_size(m, args)
         t0 = time.perf_counter()
-        try:
-            res = m["fn"](*args, **{**_call_params(mid, params), **kw})
-            res = {k: v for k, v in res.items() if k != "residuals"}
-            h["last_status"] = res.get("status")
-            h["last_success_ms"] = self.clock()
-        except Exception as e:                                   # noqa: BLE001 - a model error never breaks the caller
-            h["errors"] += 1
-            h["last_error"] = f"{type(e).__name__}: {e}"[:200]
-            h["last_error_ms"] = self.clock()
-            res = {"status": "ERROR", "error": h["last_error"]}
+        if m["sample_basis"] != "none" and n is None:
+            res = {"status": "INVALID_INPUT", "reason": "SAMPLE_UNMEASURABLE"}
+        elif min_n and n is not None and n < min_n:
+            res = {"status": "INSUFFICIENT_SAMPLE", "reason": "BELOW_MINIMUM_SAMPLE"}
+        else:
+            try:
+                res = m["fn"](*args, **{**_call_params(mid, params), **kw})
+                res = {k: v for k, v in res.items() if k != "residuals"}
+                h["last_success_ms"] = self.clock()
+            except Exception as e:                               # noqa: BLE001 - a model error never breaks the caller
+                h["errors"] += 1
+                h["last_error"] = f"{type(e).__name__}: {e}"[:200]
+                h["last_error_ms"] = self.clock()
+                res = {"status": "ERROR", "error": h["last_error"]}
+        if res.get("status") not in STATUSES:
+            res = {"status": "ERROR", "reason": f"UNKNOWN_STATUS:{res.get('status')}"[:80]}
+        h["last_status"] = res["status"]
         dt = (time.perf_counter() - t0) * 1000
         h["calls"] += 1
         h["last_inference_ms"] = self.clock()
         h["avg_latency_ms"] = dt if h["avg_latency_ms"] is None else 0.9 * h["avg_latency_ms"] + 0.1 * dt
-        out = {**res, "model_id": mid, "model_version": m["version"], "config_hash": chash,
-               "mode": self.cfg["models"][mid]["mode"], "latency_ms": round(dt, 3)}
+        out = self._envelope(mid, m, res, chash=chash, latency_ms=round(dt, 3), n=n, min_n=min_n)
         if key is not None:
             self.cache[key] = out
             while len(self.cache) > int(self.cfg["resource"].get("max_cache_entries") or 2000):
                 self.cache.popitem(last=False)
         return out
+
+    def _envelope(self, mid, m, res, strategy=None, chash=None, latency_ms=None, n=None, min_n=None) -> dict:
+        """RES-001: one shape for every outcome.  Non-OK -> only status / reason / error / note (no numbers)."""
+        ok = res.get("status") == "OK"
+        body = res if ok else {k: res[k] for k in _NON_OK_KEYS if k in res}
+        if m is not None and chash is None:
+            chash = self.model_config_hash(mid, strategy)
+        hf = m["headline_field"] if m else None
+        return {**body, "contract": OUTPUT_CONTRACT, "model_id": mid,
+                "model_version": m["version"] if m else None, "config_hash": chash,
+                "mode": self.cfg["models"][mid]["mode"] if m else None, "latency_ms": latency_ms,
+                "headline_field": hf, "headline": _headline(res, hf) if (ok and hf) else None,
+                "sample_size": n, "minimum_sample_size": min_n if min_n is not None else (
+                    m["minimum_sample_size"] if m else None)}
 
     def test(self, mid, seed: int = 11) -> dict:
         """Model test screen: run on deterministic synthetic data (documented generator), never on live orders."""

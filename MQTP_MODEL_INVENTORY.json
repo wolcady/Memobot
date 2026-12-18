@@ -1,6 +1,6 @@
 {
- "generator": "tools/model_inventory.py 1.0.0",
- "registry_version": "statlib-1.1.0",
+ "generator": "tools/model_inventory.py 1.1.0",
+ "registry_version": "statlib-1.2.0",
  "engine": {
   "modes": [
    "OFF",
@@ -28,6 +28,32 @@
   ],
   "wired_decision_modes": [],
   "global_enabled_default": false
+ },
+ "output_contract": {
+  "version": "statlib-output-1",
+  "statuses": [
+   "OK",
+   "INSUFFICIENT_SAMPLE",
+   "INVALID_INPUT",
+   "FIT_FAILED",
+   "ERROR",
+   "MODEL_OFF",
+   "NOT_IMPLEMENTED",
+   "UNKNOWN_MODEL",
+   "RESOURCE_POLICY_BLOCKED"
+  ],
+  "identity_fields": [
+   "model_id",
+   "model_version",
+   "config_hash",
+   "mode",
+   "latency_ms"
+  ],
+  "rules": [
+   "minimum_sample_size motor tarafından zorlanır (min_samples ayarı varsa o)",
+   "status OK değilse tahmin sayısı yok: yalnız status/reason/error/note + kimlik",
+   "her modelin tek başlık çıktısı: headline_field -> headline"
+  ]
  },
  "totals": {
   "models": 35,
@@ -134,6 +160,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "mean",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -187,6 +218,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "z",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -203,6 +239,8 @@
     }
    ],
    "tests": [
+    "tests/test_mqtp_aud002_model_inventory.py",
+    "tests/test_mqtp_res001.py",
     "tests/test_opt003_statlib.py"
    ],
    "plan_task": "STAT-001"
@@ -246,6 +284,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "robust_z",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -292,6 +335,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "percentile",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -348,6 +396,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "r2",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -405,6 +458,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "slope_pct_per_bar",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -460,6 +518,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "r",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -467,6 +530,7 @@
    },
    "direct_callers": [],
    "tests": [
+    "tests/test_mqtp_res001.py",
     "tests/test_opt003_statlib.py"
    ],
    "plan_task": "RISK-002"
@@ -507,6 +571,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "rho",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -514,6 +583,7 @@
    },
    "direct_callers": [],
    "tests": [
+    "tests/test_mqtp_res001.py",
     "tests/test_opt003_statlib.py"
    ],
    "plan_task": "ALPHA-005"
@@ -556,6 +626,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "best_lag",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -609,6 +684,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "adf_stat",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "Engle & Granger (1987); MacKinnon (2010)",
    "engine_default": {
     "enabled": false,
@@ -625,6 +705,7 @@
     }
    ],
    "tests": [
+    "tests/test_mqtp_aud002_model_inventory.py",
     "tests/test_opt0031_group_engine.py",
     "tests/test_opt003_statlib.py"
    ],
@@ -671,6 +752,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "adf_stat",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "Dickey & Fuller (1979); MacKinnon (2010)",
    "engine_default": {
     "enabled": false,
@@ -716,6 +802,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "phi",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -769,6 +860,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "vol",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -776,6 +872,7 @@
    },
    "direct_callers": [],
    "tests": [
+    "tests/test_mqtp_res001.py",
     "tests/test_opt0031_registry.py",
     "tests/test_opt0031_snapshot_fields.py",
     "tests/test_opt003_statlib.py",
@@ -818,6 +915,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "vol",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "J.P. Morgan RiskMetrics (1996)",
    "engine_default": {
     "enabled": false,
@@ -867,6 +969,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "cov",
+    "kind": "matrix"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -915,6 +1022,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "shrinkage",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "Ledoit & Wolf (2004)",
    "engine_default": {
     "enabled": false,
@@ -927,6 +1039,7 @@
     }
    ],
    "tests": [
+    "tests/test_mqtp_res001.py",
     "tests/test_opt0031_registry.py",
     "tests/test_opt003_statlib.py"
    ],
@@ -974,6 +1087,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "beta",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -981,6 +1099,7 @@
    },
    "direct_callers": [],
    "tests": [
+    "tests/test_mqtp_aud002_model_inventory.py",
     "tests/test_opt003_statlib.py"
    ],
    "plan_task": "RISK-006"
@@ -1032,6 +1151,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "market_regime",
+    "kind": "label"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -1079,6 +1203,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "p_win_given",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -1129,6 +1258,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "shrunk",
+    "kind": "number"
+   },
+   "sample_basis": "none",
    "academic_basis": "Efron & Morris (1975)",
    "engine_default": {
     "enabled": false,
@@ -1145,6 +1279,7 @@
     }
    ],
    "tests": [
+    "tests/test_mqtp_res001.py",
     "tests/test_opt003_statlib.py"
    ],
    "plan_task": "PROB-005"
@@ -1180,6 +1315,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "p",
+    "kind": "number"
+   },
+   "sample_basis": "arg1_value",
    "academic_basis": "Wilson (1927)",
    "engine_default": {
     "enabled": false,
@@ -1196,6 +1336,7 @@
     }
    ],
    "tests": [
+    "tests/test_mqtp_res001.py",
     "tests/test_opt003_statlib.py"
    ],
    "plan_task": "PROB-005"
@@ -1248,6 +1389,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "test.brier",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "Platt (1999)",
    "engine_default": {
     "enabled": false,
@@ -1255,6 +1401,7 @@
    },
    "direct_callers": [],
    "tests": [
+    "tests/test_mqtp_res001.py",
     "tests/test_opt0031_models.py"
    ],
    "plan_task": "PROB-002"
@@ -1302,6 +1449,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "test.brier",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "Zadrozny & Elkan (2002)",
    "engine_default": {
     "enabled": false,
@@ -1344,6 +1496,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "ranks",
+    "kind": "map"
+   },
+   "sample_basis": "dict_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -1356,6 +1513,7 @@
     }
    ],
    "tests": [
+    "tests/test_mqtp_res001.py",
     "tests/test_opt003_statlib.py"
    ],
    "plan_task": "ALPHA-007"
@@ -1416,6 +1574,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "prob_ruin",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -1467,6 +1630,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "mean",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "Künsch (1989)",
    "engine_default": {
     "enabled": false,
@@ -1521,6 +1689,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "forecast_vol.0",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "Bollerslev (1986)",
    "engine_default": {
     "enabled": false,
@@ -1579,6 +1752,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "state_now",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "Rabiner (1989); Hamilton (1989)",
    "engine_default": {
     "enabled": false,
@@ -1627,6 +1805,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "lag",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "Sims (1980)",
    "engine_default": {
     "enabled": false,
@@ -1676,6 +1859,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "any_significant",
+    "kind": "bool"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "Granger (1969); Benjamini & Hochberg (1995)",
    "engine_default": {
     "enabled": false,
@@ -1722,6 +1910,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "dsr",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "Bailey & López de Prado (2014)",
    "engine_default": {
     "enabled": false,
@@ -1773,6 +1966,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "pbo",
+    "kind": "number"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "Bailey, Borwein, López de Prado & Zhu (2016)",
    "engine_default": {
     "enabled": false,
@@ -1785,6 +1983,7 @@
     }
    ],
    "tests": [
+    "tests/test_mqtp_aud002_model_inventory.py",
     "tests/test_opt0031_models.py",
     "tests/test_opt0031_registry.py"
    ],
@@ -1832,6 +2031,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "alarms",
+    "kind": "list"
+   },
+   "sample_basis": "args_min_len",
    "academic_basis": "Page (1954)",
    "engine_default": {
     "enabled": false,
@@ -1873,6 +2077,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "distance",
+    "kind": "number"
+   },
+   "sample_basis": "arg1_rows",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -1880,6 +2089,7 @@
    },
    "direct_callers": [],
    "tests": [
+    "tests/test_mqtp_res001.py",
     "tests/test_opt003_statlib.py"
    ],
    "plan_task": "DATA-007"
@@ -1916,6 +2126,11 @@
    ],
    "implementation_status": "MATHEMATICALLY_VALIDATED",
    "economic_validation": "NOT_EVALUATED",
+   "headline": {
+    "field": "portfolio_vol",
+    "kind": "number"
+   },
+   "sample_basis": "none",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -1928,6 +2143,7 @@
     }
    ],
    "tests": [
+    "tests/test_mqtp_aud002_model_inventory.py",
     "tests/test_opt003_statlib.py"
    ],
    "plan_task": "RISK-002"

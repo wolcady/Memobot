@@ -11,7 +11,8 @@ from __future__ import annotations
 from . import core as K
 from . import core2 as K2
 
-VERSION = "statlib-1.1.0"                 # 1.1.0: OPT-003.1 - SM22/23/25/27/28/29/30/32 implemented; 3 status fields
+VERSION = "statlib-1.2.0"                 # 1.2.0: MQTP RES-001 - output contract (headline, sample basis, enforced min n)
+                                          # 1.1.0: OPT-003.1 - SM22/23/25/27/28/29/30/32 implemented; 3 status fields
 
 CATEGORIES = ("Descriptive Statistics", "Trend & Regression", "Mean Reversion & Stationarity",
               "Correlation & Dependence", "Volatility Forecasting", "Probability & Calibration", "Market Regime",
@@ -32,6 +33,29 @@ CONNECTION_MODES = ("DISABLED", "REQUIRED", "OBSERVE_ONLY", "SHADOW_SCORE", "SCO
                     "EXIT_ASSIST", "RISK_ASSIST")
 BAR_CAPS = ("REQUIRED", "OBSERVE_ONLY", "SHADOW_SCORE", "SCORE_MODIFIER", "ENTRY_FILTER", "EXIT_ASSIST")
 OFFLINE_CAPS = ("OBSERVE_ONLY",)                            # research / validation models: never per-bar filters
+
+# MQTP RES-001: how StatEngine.run measures the sample size n of a call (checked against minimum_sample_size)
+#   args_min_len  min first-dimension length of the positional array arguments (rows for a matrix)
+#   arg1_value    the 2nd positional argument is the count itself (SM21 wins, n)
+#   arg1_rows     rows of the 2nd positional argument (SM34 vector, history_matrix)
+#   dict_len      number of keys of the 1st positional argument (SM24 values_by_symbol)
+#   none          not measured (minimum_sample_size is None or 0)
+SAMPLE_BASES = ("args_min_len", "arg1_value", "arg1_rows", "dict_len", "none")
+HEADLINE_KINDS = ("number", "bool", "label", "list", "map", "matrix")
+# one headline output per model: (field path, kind).  "a.b" = nested field, "a.0" = first list item.  Shown alone in compact views.
+HEADLINE = {"SM01": ("mean", "number"), "SM02": ("z", "number"), "SM03": ("robust_z", "number"),
+            "SM04": ("percentile", "number"), "SM05": ("r2", "number"), "SM06": ("slope_pct_per_bar", "number"),
+            "SM07": ("r", "number"), "SM08": ("rho", "number"), "SM09": ("best_lag", "number"),
+            "SM10": ("adf_stat", "number"), "SM11": ("adf_stat", "number"), "SM12": ("phi", "number"),
+            "SM13": ("vol", "number"), "SM14": ("vol", "number"), "SM15": ("cov", "matrix"),
+            "SM16": ("shrinkage", "number"), "SM17": ("beta", "number"), "SM18": ("market_regime", "label"),
+            "SM19": ("p_win_given", "number"), "SM20": ("shrunk", "number"), "SM21": ("p", "number"),
+            "SM22": ("test.brier", "number"), "SM23": ("test.brier", "number"), "SM24": ("ranks", "map"),
+            "SM25": ("prob_ruin", "number"), "SM26": ("mean", "number"), "SM27": ("forecast_vol.0", "number"),
+            "SM28": ("state_now", "number"), "SM29": ("lag", "number"), "SM30": ("any_significant", "bool"),
+            "SM31": ("dsr", "number"), "SM32": ("pbo", "number"), "SM33": ("alarms", "list"),
+            "SM34": ("distance", "number"), "SM35": ("portfolio_vol", "number")}
+SAMPLE_BASIS = {"SM20": "none", "SM21": "arg1_value", "SM24": "dict_len", "SM34": "arg1_rows", "SM35": "none"}
 
 
 def _m(mid, name, cats, status, fn=None, formula="", interp="", params=None, deps=(), strategies=(), min_n=None,
@@ -165,6 +189,11 @@ MODELS = [
 
 BY_ID = {m["model_id"]: m for m in MODELS}
 assert len(BY_ID) == 35
+for _x in MODELS:                                         # RES-001 contract fields (one table, checked at import)
+    _x["headline_field"], _x["headline_kind"] = HEADLINE[_x["model_id"]]
+    _x["sample_basis"] = SAMPLE_BASIS.get(_x["model_id"], "args_min_len")
+    assert _x["headline_kind"] in HEADLINE_KINDS and _x["sample_basis"] in SAMPLE_BASES
+    assert (_x["sample_basis"] == "none") == (not _x["minimum_sample_size"]), _x["model_id"]
 
 
 def counts() -> dict:
