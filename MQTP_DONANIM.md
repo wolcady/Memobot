@@ -1,18 +1,18 @@
 # MQTP — Hedef donanım ve kaynak bütçesi (her görevde geçerli)
 
-Kaynak: kullanıcı, 08.12.2026; donanım 09.12.2026'da güncellendi (i7-14700F, 750 W PSU, 4 disk). Memobot ve hisse botu (MemoBot-Hisse, BIST; o da quant oluyor) **aynı makinede**
+Kaynak: kullanıcı, 08.12.2026; donanım 09.12.2026'da güncellendi; **18.12.2026: PC kuruldu, gerçekleşen değerler aşağıda** (kaynak: kullanıcının devir özeti MQTP_YENI_PC_DONANIM_DEVIR_2026-12-18, OCCT/HWiNFO ve PowerShell çıktıları). Memobot ve hisse botu (MemoBot-Hisse, BIST; o da quant oluyor) **aynı makinede**
 birlikte çalışacak. Her tasarım kararı bu makineye ve bu paylaşıma göre verilir.
 
-## Hedef makine (evdeki masaüstü PC; laptoptan taşınacak)
+## Hedef makine (evdeki masaüstü PC; 18.12.2026'da kuruldu)
 | Parça | Değer |
 |---|---|
-| İşlemci | Intel Core i7-14700F — 20 çekirdek / 28 iş parçacığı (8 P + 12 E), 5,4 GHz'e kadar, 65 W TDP. BIOS: **güncel mikrokod/BIOS şart** (13/14. nesil kararsızlık yaması), 7/24 için PL1=65 W, PL2 makul sınır (örn. 125 W) önerilir |
-| Soğutucu | Thermalright Peerless Assassin 120 Digital White (çift kule, 6×6 mm ısı borusu) |
+| İşlemci | Intel Core i7-14700F — 20 çekirdek / 28 iş parçacığı (8 P + 12 E), 5,4 GHz'e kadar, 65 W TDP. BIOS **F18**. OCCT 20 dk 0 hata, en sıcak çekirdek ~79 °C, paket tepe ~225 W (kart güç sınırı açık). 7/24 sessizlik için Intel varsayılan güç profili / PL1 sınırı önerilir (zorunlu değil; botlar tüm çekirdekleri yüklemez) |
+| Soğutucu | Scythe Mugen 6 Dual Fan Black Edition (planlanan Peerless Assassin yerine) |
 | Anakart | Gigabyte B760 Gaming X AX — LGA 1700, DDR5, ATX, Wi-Fi 6E, 2.5GbE |
-| RAM | 32 GB DDR5 — 2×16 GB Kingston Fury Beast KF560C40-16 (6000 MT/s CL40; şu an 4800'de. XMP açılabilir ama 7/24 için önce bellek testi; hata varsa 4800'de kalır) |
-| Ekran kartı | NVIDIA RTX 3060 Ti, 8 GB **GDDR6X** (19 Gbps, NVIDIA raporu; aygıt 10DE 24C9), CUDA (sürücü 621.14) |
-| Disk | **223 GB SSD (Windows + sistem)** · **464 GB SATA SSD (botlar + veritabanları/DuckDB, aktif çalışma alanı)** · 1,8 TB **eski WD Green** HDD (yavaş; yalnız yeniden indirilebilir arşiv) · 931 GB USB 3.0 harici (daha hızlı; yedek) — rolleri aşağıdaki 'Disk rolleri' bölümünde |
-| İşletim sistemi | **Yalnız Windows 11 Pro** (temiz kurulum yapılacak), Python 3.12. Linux/Ubuntu'ya geçiş **planlanmıyor** (kullanıcı, 12.12.2026). Linux yalnız GitHub bulut işlerinde var (bulut backtest/optimizasyon `ubuntu-latest`). |
+| RAM | 32 GB DDR5 — 2×16 GB Kingston Fury Beast KF560C40-16 — **XMP açık, 6000 MT/s 40-40-40-80, 1,35 V**; OCCT bellek 30 dk 0 hata |
+| Ekran kartı | NVIDIA RTX 3060 Ti, 8 GB **GDDR6X** (19 Gbps, NVIDIA raporu; aygıt 10DE 24C9), CUDA. OCCT 3D 10 dk + VRAM 10 dk 0 hata, yükte ~80-82 °C. Yeni sürücü/CUDA sürümü henüz kaydedilmedi (`nvidia-smi`) |
+| Disk (18.12 gerçekleşen) | **C:** MLD M300 NVMe 500 GB (Windows + **Memobot**) · **F:** Kingston A400 SATA SSD 240 GB (**hisse botu**) · **G:** WD20EZRX 2 TB HDD (WD Green; arşiv) · **H:** WD Elements 1 TB USB (yedek). Hepsi temiz/boş, Healthy. Rolleri 'Disk rolleri' bölümünde |
+| İşletim sistemi | **Yalnız Windows 11 Pro** (temiz kurulum yapılacak), Python 3.12. Linux/Ubuntu'ya geçiş **planlanmıyor** (kullanıcı, 12.12.2026). Linux yalnız GitHub bulut işlerinde var (bulut backtest/optimizasyon `ubuntu-latest`). 18.12: temiz kurulum yapıldı; sürücüler ve güncellemeler tamam, sorunlu aygıt yok. Build/edition henüz kaydedilmedi. |
 | Güç / kasa | MSI MAG A750GL PCIE5 750 W 80+ Gold, tam modüler (ATX 3.0) · Antec NX416L beyaz ATX orta kule, file (2×160 mm + 1×120 mm ARGB fan). 7/24 açık, sessiz olmalı. |
 | Ağ | Ev bağlantısı; uzaktan erişim Tailscale (iPhone + iş laptopu) |
 | Kullanım | Kullanıcının **günlük kullandığı PC** (oyun Xbox'ta; Ableton ara sıra). Botlar ön plandaki kullanımı boğmamalı. |
@@ -27,7 +27,7 @@ laptopta (Ryzen 5 4600H, 8 GB, %90 RAM) `main`'den çalışır; taşınana kadar
 | RAM (32 GB) | 5 GB (kullanıcı: günlük kullanım bunu bile doldurmuyor) | **≤ 12 GB** (canlı ≤ 4 GB, yerel backtest/ML ≤ 8 GB) | ≤ 12 GB | 3 GB boş |
 | İşlemci (28 iş parçacığı: 8 P + 12 E) | 2 | canlı: ana döngü 1 + ağ süreci 1 (P çekirdeğinde kalmalı) · ağır iş: şimdilik en çok 4 işçi (taşınınca ölçüp 6'ya çıkarma adayı) | aynı | ≥ 12 iş parçacığı boş |
 | GPU (8 GB VRAM) | oyun/ekran | ≤ 3 GB (FinBERT vb. çıkarım, küçük model eğitimi) | ≤ 3 GB | 2 GB |
-| Disk (464 GB SATA SSD; 223 GB SSD yalnız Windows) | — | ≤ 200 GB sıcak veri | ≤ 150 GB | geri kalanı; yeniden indirilebilir arşiv WD Green'e, yeri doldurulamaz verinin yedeği harici diske + Drive'a |
+| Disk | C: Windows | ≤ 200 GB sıcak veri (C: NVMe) | ≤ 150 GB (F: SATA SSD) | geri kalanı; yeniden indirilebilir arşiv WD Green'e, yeri doldurulamaz verinin yedeği harici diske + Drive'a |
 
 ## Kurallar
 1. **Canlı yol önce gelir.** Canlı veri → karar → emir zinciri hiçbir yerel ağır işle yarışmaz: ağır işler ayrı süreçte,
@@ -79,10 +79,17 @@ karşılaştırmalar o referansa göre yapılır.
 | DATA-011 | EventBus süreçler arası (multiprocessing) çalışmalı; tek süreç varsayımı yok. |
 | DATA-012 | Sağlık paneli: süreç başına CPU/RAM, hangi çekirdek türü (P/E) değil ama gecikme p95; Windows saat senkronu (w32time) kontrolü. |
 
-## Disk rolleri (09-13.12.2026; kullanıcı: 1,8 TB eski WD Green yavaş, USB 3.0 harici daha hızlı - kararı Claude verdi)
-| Disk | Rol | Neden |
+## Disk rolleri (18.12.2026 gerçekleşen disklere göre; önceki 09-13.12 tablosunun yerine)
+Laptoptan **hiçbir şey taşınmadı**, her şey sıfırdan (kullanıcı, 15.12.2026).
+
+| Disk | Rol | Not |
 |---|---|---|
-| 464 GB SATA SSD | **Canlı yol + sıcak veri**: botların veritabanları, son aylık ham kayıtlar, DuckDB/Parquet çalışma kümesi, backtest girdisi | Canlı yol ve sık rastgele erişim yalnız SSD'de |
-| 1,8 TB WD Green (eski, yavaş) | **Yalnız yeniden indirilebilir / yeniden üretilebilir veri**: Binance Public Data zip arşivi (DATA-004), arşivden türetilen eski Parquet | Yalnız büyük sıralı okuma/yazma (backtest arşivi okur, ~100 MB/sn yeter). Disk bozulursa kayıp yok: yeniden indirilir. Canlı yol ASLA burada değil; yeri doldurulamaz hiçbir verinin TEK kopyası burada olmaz. Kullanmadan önce SMART kontrolü (CrystalDiskInfo); "Dikkat/Kötü" ise kullanılmaz. |
-| 931 GB USB 3.0 harici (daha hızlı) | **Yedek**: yeri doldurulamaz veri - bot veritabanları (işlem/karar geçmişi), kendi ham akış kayıtlarımız (emir defteri vb.; Binance'te birebiri yok), ayarlar | Daha hızlı ve daha yeni; gece artımlı yedek. USB disk uyuyabilir / çıkarılabilir: canlı yol buna bağlı olmaz, yedek işi disk yoksa atlar ve raporlar. |
-| Google Drive (2 TB) | **Site dışı yedek**: kritik veritabanları ve sıkıştırılmış ham kayıt özeti | Ev dışı kopya (yangın, hırsızlık, iki diskin birden bozulması) |
+| **C:** MLD M300 NVMe 500 GB (418 GB boş) | Windows + **Memobot canlı yol ve sıcak veri** (≤ 200 GB): veritabanları, son 14 gün ham kayıt (raw_hot_days), DuckDB/Parquet çalışma kümesi | Kalan ömür ~%69 bildirildi → yazma hacmi izlenir (laptopta ham kayıt ~52 GB birikmişti). Ham kayıt 14 günden sonra G:'ye taşınır |
+| **F:** Kingston A400 240 GB | **Hisse botu** (≤ 150 GB) | Memobot buraya yazmaz. Kalan ömür ~%67 |
+| **G:** WD20EZRX 2 TB (WD Green) | İki botun arşivi: Binance Public Data zip'leri (DATA-004 `archive.cache_dir`), türetilmiş eski Parquet (göl), 14 günü geçen ham kayıt (`storage.raw_cold_dir`) | Canlı yol ASLA burada değil. Yeri doldurulamaz verinin TEK kopyası burada olmaz: ham kayıt yedeği olmadan taşınmaz (DATA-006 kuralı). **Kullanmadan önce SMART (05, C5, 09, sıcaklık) bakılmalı**; "Dikkat/Kötü" ise yalnız indirilebilir arşiv kalır |
+| **H:** WD Elements 1 TB USB | Yedek (`storage.backup_dir`): bot veritabanları, ham kayıtlar, ayarlar | USB uyuyabilir/çıkarılabilir: canlı yol buna bağlı değil; yedek işi disk yoksa atlar ve raporlar |
+| Google Drive (2 TB) | Site dışı yedek: kritik veritabanları | Ev dışı kopya |
+
+**Kurulumdan önce eksik (kullanıcıdan):** G: SMART değerleri (CrystalDiskInfo), Python 3.12 / git yolu, repo klasörü,
+`w32tm /query /status`, uyku kapalı + elektrik gelince açılma (BIOS AC Back), ağ türü (kablolu tercih) ve
+`ping fapi.binance.com`. CrystalDiskMark isteğe bağlı (G: sıralı okuma ≥ ~100 MB/sn yeterli).
