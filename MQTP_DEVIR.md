@@ -89,7 +89,14 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `MQTP_MODEL_INVENTORY.md:92` (belge): (kapılarla kapalı); sözleşme onlara uygulanmaz -> RES-004 (MQTP_DEVIR.md).
 - `MQTP_MODEL_INVENTORY.md:109` (belge): canlı yolda) kaydedilmez. Canlı koda dokunulmadı (araştırma kodu canlıyı değiştiremez) -> RES-004 gölge mod çağrıları
 
+## RES-005 — Aynı veri ve koşullarda kontrollü A/B deneyleri.  ·  durum: Planlandı
+- `RES-003` (kayıt (açık)): A/B deneyleri karşılaştırmayı research.champion.compare ile yapacak (aynı veri kuralı: alignment/min_coverage).
+
+## RES-007 — Aktivasyon, devre dışı bırakma, sürüm ve rollback.  ·  durum: Planlandı
+- `RES-003` (kayıt (açık)): compare() 'promotion: NONE' döner; terfi / devreden çıkarma / geri alma akışı ve kullanıcı onayı RES-007'de.
+
 ## VAL-004 — PBO, DSR, PSR ve çoklu hipotez düzeltmeleri.  ·  durum: Planlandı
+- `RES-003` (kayıt (açık)): optimizer/gates.py 'beats_baseline' ve holdout kontrolleri nokta tahmini (Sharpe farkı); research.champion.compare ile aynı günlerde eşli test + çoklu aday düzeltmesi kapı olarak eklenebilir. Önce optimizer/perf daily_returns'a gün anahtarı eklenmeli (bugün tarihsiz liste). Kapılar canlı ayar önerisini etkilediği için kullanıcı onayıyla.
 - `MQTP_AUD005_REFERANS.md:57` (belge): | T3 | `backtest/proof.py` Monte Carlo + Deflated Sharpe kopyaları (SM25/SM31'in eşi) | AUD-002 | VAL-004/005 |
 - `MQTP_MODEL_INVENTORY.md:32` (belge): ## Mükerrer kod (teknik borç → AUD-005 / VAL-004–005)
 - `MQTP_MODEL_INVENTORY.md:74` (belge): | SM31 | Deflated Sharpe Ratio | bar | validate | 1 | VAL-004 |

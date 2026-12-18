@@ -345,12 +345,32 @@
    "code": "RES-003",
    "phase": "RES",
    "title": "Champion–Challenger karşılaştırma altyapısı.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
-   "commits": [],
-   "tests": []
+   "status": "Geliştirildi (mqtp-res; CI bekleniyor)",
+   "decision": "TUT (optimizer/gates.py + memobot/tuner.py: strateji parametreleri için mevcut ayar = şampiyon, optimizasyon adayı = aday; kapılar + sürüm + kullanıcı onayı) + YENİ (genel, eşli, çoklu-test düzeltmeli karşılaştırma: research/champion.py, arch kütüphanesi)",
+   "existing": "Şampiyon-aday mantığı yalnız strateji parametre setleri için var (bulut optimizasyonu -> gates.evaluate -> tuner sürüm/onay). Karşılaştırma nokta tahmini: aday Sharpe >= mevcut Sharpe + min_sharpe_gain, holdout'ta net getiri/Sharpe kötü değil. Eksikler: (1) aynı günlerde eşli test yok (gürültü ayırt edilmiyor); (2) çok aday varken çoklu karşılaştırma düzeltmesi yok (PBO/DSR tek en iyi aday için); (3) model, gölge sinyal, boyut/risk kuralı gibi strateji dışı adaylar için genel bir karşılaştırıcı yok; (4) optimizer/perf daily_returns tarihsiz liste (eşleştirme anahtarı yok).",
+   "result": "research/ paketi (RES laboratuvarı; emir/canlı/risk paketlerini import etmez, testle denetlenir). research/champion.py compare(): anahtarlı serileri eşler (ortak oran < min_coverage 0.95 -> NOT_COMPARABLE, aynı veri kuralı), seri özetleri, aday başı eşli fark + durağan blok bootstrap GA (Politis-White blok boyu), Hansen SPA p-değerleri + Romano-Wolf StepM (aile hata oranı alpha). Hüküm CHALLENGER_BETTER yalnız StepM üstün VE GA alt sınırı > 0; CHAMPION_BETTER GA üst sınırı < 0; INCONCLUSIVE; IDENTICAL. Sabit farklı aday SPA/StepM dışı. returns/loss türleri. OK değilse sayı yok. Aynı girdi+ayar+seed -> aynı comparison_id ve sonuç. record() JSONL. promotion her zaman NONE (terfi RES-007 + kullanıcı onayı). arch>=7.0 requirements.txt (geç import, yoksa LIBRARY_MISSING). Hız: 3 aday x 500 gözlem ~1,4 sn. Canlı davranış değişmedi; hiçbir canlı yol çağırmıyor.",
+   "commits": [
+    "96ef19b testler",
+    "2c3e366 research/champion.py + arch"
+   ],
+   "tests": [
+    "tests/test_mqtp_res003.py (10): hükümler + çoklu karşılaştırma, 6 boş aday terfi etmez, loss yönü, determinizm, aynı veri kuralı, yetersiz/geçersiz/positional, kütüphane yok, JSONL, araştırma paketi emir/canlı koda erişemez, sabit fark",
+    "tam paket: CI (mqtp-res)"
+   ],
+   "deferred_to": [
+    {
+     "task": "VAL-004",
+     "item": "optimizer/gates.py 'beats_baseline' ve holdout kontrolleri nokta tahmini (Sharpe farkı); research.champion.compare ile aynı günlerde eşli test + çoklu aday düzeltmesi kapı olarak eklenebilir. Önce optimizer/perf daily_returns'a gün anahtarı eklenmeli (bugün tarihsiz liste). Kapılar canlı ayar önerisini etkilediği için kullanıcı onayıyla."
+    },
+    {
+     "task": "RES-005",
+     "item": "A/B deneyleri karşılaştırmayı research.champion.compare ile yapacak (aynı veri kuralı: alignment/min_coverage)."
+    },
+    {
+     "task": "RES-007",
+     "item": "compare() 'promotion: NONE' döner; terfi / devreden çıkarma / geri alma akışı ve kullanıcı onayı RES-007'de."
+    }
+   ]
   },
   {
    "code": "RES-004",
