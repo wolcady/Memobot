@@ -94,7 +94,7 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `MQTP_MODEL_INVENTORY.md:92` (belge): (kapılarla kapalı); sözleşme onlara uygulanmaz -> RES-004 (MQTP_DEVIR.md).
 - `MQTP_MODEL_INVENTORY.md:109` (belge): `orchestrator/stat_shadow` hiçbir yerden çağrılmıyor - 19.12 düzeltmesi) kaydedilmez. Canlı koda dokunulmadı (araştırma kodu canlıyı değiştiremez) -> RES-004 gölge mod çağrıları
 
-## RES-005 — Aynı veri ve koşullarda kontrollü A/B deneyleri.  ·  durum: Geliştirildi (mqtp-res; CI bekleniyor)
+## RES-005 — Aynı veri ve koşullarda kontrollü A/B deneyleri.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
 - `RES-003` (kayıt (açık)): A/B deneyleri karşılaştırmayı research.champion.compare ile yapacak (aynı veri kuralı: alignment/min_coverage).
 
 ## RES-007 — Aktivasyon, devre dışı bırakma, sürüm ve rollback.  ·  durum: Planlandı

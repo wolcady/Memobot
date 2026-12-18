@@ -423,7 +423,7 @@
    "code": "RES-005",
    "phase": "RES",
    "title": "Aynı veri ve koşullarda kontrollü A/B deneyleri.",
-   "status": "Geliştirildi (mqtp-res; CI bekleniyor)",
+   "status": "Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)",
    "decision": "TUT (backtest.engine.run_one / run_lab: aynı yüklenmiş veride çoklu koşu; optimizer 'veriyi bir kez yükle, ayar değiştir' düzeni) + YENİ (kontrollü A/B düzeneği: research/ab.py)",
    "existing": "Backtest Laboratuvarı aynı mumlarla strateji başına + portföy koşusu yapıyor; optimizer veriyi bir kez yükleyip her denemede run_one'ı farklı parametreyle çağırıyor (Backtest ayarı katmanı, validate_params overrides). Yani 'aynı veri' altyapısı var. Eksikler: (1) koşulların (pencere, ücret, kayma, funding, trailing, risk) kollar arasında aynı olduğunu garanti eden ve farkı kaydeden bir deney tanımı yok; (2) veri parmak izi / koşunun veriyi değiştirmediği kontrolü yok; (3) motorun aynı koşulda aynı sonucu verdiği (A/A) kontrol edilmiyor; (4) kollar eşli istatistikle karşılaştırılmıyor; günlük getiriler tarihsiz (optimizer/perf); (5) deney kimliği ve kaydı yok (MQTP_EXPERIMENT_REGISTER'da RES deneyi yok).",
    "result": "research/ab.py run_ab(): veri bir kez, kollar aynı nesnelerle; veri parmak izi koşu öncesi/sonrası (değişirse DATA_MUTATED); kollar yalnız active / entries / ilan edilmiş factor_keys (ör. trailing) ile ayrışır, ilan edilmemiş koşul farkı INVALID_DESIGN; A/A: kontrol kolu iki kez, özsermaye eğrisi + işlemlerin ekonomik içeriği (etiketten türeyen *_id hariç) birebir aynı değilse NON_DETERMINISTIC; kol başına metrikler; daily_returns_keyed (UTC gün anahtarlı günlük getiri) ile eşleme ve RES-003 compare (SPA/StepM); experiment_id = veri + koşul + kol tanımı + sürüm; kol farkı diff_vs_control olarak kayıtlı; record() JSONL; promotion NONE. Çalıştırıcı dışarıdan verilir (varsayılan backtest.engine.run_one). Gerçek motorda doğrulandı: sentetik 2600 mum, 15m vs 1h, A/A birebir aynı. Yan düzeltme: research/champion.py blok boyu sabit farklı kolda 0/0 uyarısı veriyordu -> yalnız değişken farklardan. Canlı davranış değişmedi.",
@@ -434,7 +434,7 @@
    "tests": [
     "tests/test_mqtp_res005.py (8): gün anahtarlı getiri + diff, OK akışı (aynı koşul/run_id, deterministik kimlik, hüküm), geçersiz tasarımlar, ilan edilmiş faktör, veri bozulması + belirsizlik sonucu engeller, motor hatası + kısa pencere, JSONL, gerçek backtest motoru A/B",
     "res003/res004 yeşil (-W error::RuntimeWarning)",
-    "tam paket: CI (mqtp-res)"
+    "tam paket CI run 50412893183: linux 1374 yeşil, windows 1372 yeşil (+1 xfail)"
    ],
    "deferred_to": [
     {
