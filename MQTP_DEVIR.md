@@ -87,7 +87,7 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 ## RES-003 — Champion–Challenger karşılaştırma altyapısı.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
 - `RES-004` (kayıt (result)): compare_policies(): politika başına ve birlikte RES-003 compare (SPA/StepM).
 
-## RES-004 — Gölge mod alternatif sinyal, boyut ve risk kararları.  ·  durum: Geliştirildi (mqtp-res; CI bekleniyor)
+## RES-004 — Gölge mod alternatif sinyal, boyut ve risk kararları.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
 - `RES-001` (kayıt (açık)): Motoru atlayan doğrudan çağıranlar (coordinator/scoring canlı; S17/S19/optfilters kapalı; orchestrator/stat_shadow kullanılmıyor) StatEngine.run sözleşmesine ve çalıştırma kaydına geçmiyor. Gölge çağrıları motor üzerinden; canlı çağıranın geçişi kullanıcı onayıyla. (Düzeltme 19.12, RES-004 incelemesi: orchestrator/stat_shadow.py hiçbir yerden çağrılmıyor, yalnız testlerde; canlı yolda doğrudan çağıran yalnız coordinator/scoring (SM20/SM21).)
 - `RES-002` (kayıt (açık)): Aynı iş (RES-001'den): doğrudan çağıranlar çalıştırma kaydına düşmüyor; karar snapshot'ındaki model_versions/model_config_hashes alanları boş kalıyor. (Düzeltme 19.12, RES-004 incelemesi: orchestrator/stat_shadow.py hiçbir yerden çağrılmıyor, yalnız testlerde; canlı yolda doğrudan çağıran yalnız coordinator/scoring (SM20/SM21).)
 - `MQTP_MODEL_INVENTORY.md:92` (belge): (kapılarla kapalı); sözleşme onlara uygulanmaz -> RES-004 (MQTP_DEVIR.md).

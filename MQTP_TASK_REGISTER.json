@@ -376,7 +376,7 @@
    "code": "RES-004",
    "phase": "RES",
    "title": "Gölge mod alternatif sinyal, boyut ve risk kararları.",
-   "status": "Geliştirildi (mqtp-res; CI bekleniyor)",
+   "status": "Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)",
    "decision": "TUT (karar anı gölge kayıtları: signal_score momentum/regime/economic_observe, FinBERT duygu gölgesi) + YENİ (karar kayıtları üzerinde gölge politika çerçevesi + eşli değerlendirme; canlı döngüye kanca YOK)",
    "existing": "Gölge kayıtlar karar anında yazılıyor: sinyal puanı detayında momentum_observe, regime_observe, economic_observe (would_block) ve FinBERT haber duygu gölgesi (isabet ölçümü + rapor bölüm 6). Karar kaydı (decision_snapshot, orchestrator.db, risk reddi dahil) değiştirilemez ve zengin: puanlar, risk/boyut, ayrılmış risk, özsermaye. Gerçekleşen R trade_ledger.db cycles.r_multiple (signal_id). Eksikler: (1) bu gölge değerlerin 'uygulansaydı ne olurdu' ekonomik değerlendirmesi yok (would_block kaydediliyor ama sonuca bağlanmıyor); (2) alternatif boyut ve risk kuralı denemek için bir çerçeve yok; (3) orchestrator/stat_shadow.py (bileşik gölge puanı, portföy riski, oynaklığa göre boyut önerisi) yazılmış ama hiçbir yerden çağrılmıyor; (4) RES-001/002 devri: gölge model çağrıları motor üzerinden olmalı.",
    "result": "research/shadow.py: Policy (signal TAKE/SKIP, size size_factor, risk TAKE/SKIP), Ctx.model -> StatEngine.run(source='shadow') (sözleşme + çalıştırma kaydı; model kapalı -> UNRATED). Hazır politikalar yalnız kayıttaki değerlerle: econ_filter (H04 would_block), min_signal_score 60/70, risk_pct_cap 0.15 (boyut, hiç büyütmez), total_risk_cap 0.75 (risk). evaluate(): kaydın kopyası, politika hatası izole (ERROR), çıktı doğrulanır, (karar, politika) başına deterministik kayıt, applied_to_decision=false. paired_series(): şampiyon = gerçek R, aday = TAKE ise R / SKIP 0 / R×size_factor; yalnız alınmış + kapanmış + OK; reddedilen sinyalin karşı-olgusalı uydurulmaz (sayılır). compare_policies(): politika başına ve birlikte RES-003 compare (SPA/StepM). tools/res_shadow.py: orchestrator.db + trade_ledger.db SQLite mode=ro (bot çalışırken güvenli; bot dosyaları değişmez - testle), çıktı data/research/shadow/*.jsonl + shadow_summary.json. Elle çalıştırılır; zamanlanmış değil. Canlı kod değişmedi.",
@@ -386,7 +386,7 @@
    ],
    "tests": [
     "tests/test_mqtp_res004.py (9): kayıt değişmez/gölge işaretli/deterministik, hazır politikalar + UNRATED, hata izolasyonu + çıktı doğrulama, eşli seri sayımları + karşı-olgusal yok, yararlı filtreyi bulur ve terfi yok, model çağrısı motor + run_log source=shadow, MODEL_OFF->UNRATED, yükleyici salt-okunur (bot DB özetleri aynı), DB yok",
-    "tam paket: CI (mqtp-res)"
+    "tam paket CI run 50411321194: linux 1366 yeşil, windows 1364 yeşil (+1 xfail)"
    ],
    "deferred_to": [
     {
