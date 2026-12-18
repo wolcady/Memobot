@@ -315,7 +315,7 @@
    "code": "RES-002",
    "phase": "RES",
    "title": "Girdi, çıktı, parametre ve sürüm kayıtları.",
-   "status": "Geliştirildi (mqtp-res; CI bekleniyor)",
+   "status": "Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)",
    "decision": "TUT (stat_models_audit.jsonl parametre/mod değişiklik kaydı) + YENİ (model çalıştırma kaydı, kod izi, sürüm defteri). MLflow: ALMA (REPO-012 önerisi; kendi JSONL kaydı)",
    "existing": "Parametre/mod değişiklikleri stat_models_audit.jsonl'de (kim, zaman, değişiklik, before/after hash) - yeterli. Eksikler: (1) model çalıştırmalarının girdi/çıktı kaydı yok; (2) model 'version' elle yazılan sabit (35'i de 1.0.0), kod değişince değişmesi için bir mekanizma yok - OPT-003.1'de kodu değişen modeller de 1.0.0 kaldı; config_hash yalnız version+param, kodu görmüyor; (3) karar snapshot'ında model_versions/model_config_hashes alanları var ama motoru atlayan çağıranlar doldurmuyor.",
    "result": "registry.code_hash (fonksiyon + aynı modül yardımcıları, ast tabanlı; yorum/docstring/CRLF etkisiz; 3.12 ve 3.13'te aynı). statlib/model_versions.json yalnız-ekle sürüm defteri + tools/model_versions.py (denetle / --add); CI testi: kod değişip sürüm aynıysa kırmızı. Sonuç zarfına code_hash. statlib/runlog.py: varsayılan KAPALI çalıştırma kaydı (JSONL, günlük UTC dosya, kimlik + params + input_ref + girdi şekli/hash + durum/başlık/örneklem + output_hash; isteğe bağlı tam çıktı tavanlı; ham girdi yok; gün tavanı 50 MB, 30 gün saklama; hata çalıştırmayı bozmaz). Ayar stat_models.json run_log (doğrulanır, kalıcı, denetim kaydına düşer); view() run_log durumu. Envanter 1.2.0: model başına version + code_hash. Canlı davranış değişmedi.",
@@ -326,7 +326,7 @@
    "tests": [
     "tests/test_mqtp_res002.py (12)",
     "hedefli: res001, opt003_statlib, opt0031_registry/models, aud002, decision_explain, aud001 yeşil (3.12 ve 3.13)",
-    "tam paket: CI (mqtp-res)"
+    "tam paket CI run 50406919459: linux 1343 yeşil, windows 1341 yeşil (+1 xfail)"
    ]
   },
   {
