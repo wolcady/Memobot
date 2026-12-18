@@ -345,7 +345,7 @@
    "code": "RES-003",
    "phase": "RES",
    "title": "Champion–Challenger karşılaştırma altyapısı.",
-   "status": "Geliştirildi (mqtp-res; CI bekleniyor)",
+   "status": "Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)",
    "decision": "TUT (optimizer/gates.py + memobot/tuner.py: strateji parametreleri için mevcut ayar = şampiyon, optimizasyon adayı = aday; kapılar + sürüm + kullanıcı onayı) + YENİ (genel, eşli, çoklu-test düzeltmeli karşılaştırma: research/champion.py, arch kütüphanesi)",
    "existing": "Şampiyon-aday mantığı yalnız strateji parametre setleri için var (bulut optimizasyonu -> gates.evaluate -> tuner sürüm/onay). Karşılaştırma nokta tahmini: aday Sharpe >= mevcut Sharpe + min_sharpe_gain, holdout'ta net getiri/Sharpe kötü değil. Eksikler: (1) aynı günlerde eşli test yok (gürültü ayırt edilmiyor); (2) çok aday varken çoklu karşılaştırma düzeltmesi yok (PBO/DSR tek en iyi aday için); (3) model, gölge sinyal, boyut/risk kuralı gibi strateji dışı adaylar için genel bir karşılaştırıcı yok; (4) optimizer/perf daily_returns tarihsiz liste (eşleştirme anahtarı yok).",
    "result": "research/ paketi (RES laboratuvarı; emir/canlı/risk paketlerini import etmez, testle denetlenir). research/champion.py compare(): anahtarlı serileri eşler (ortak oran < min_coverage 0.95 -> NOT_COMPARABLE, aynı veri kuralı), seri özetleri, aday başı eşli fark + durağan blok bootstrap GA (Politis-White blok boyu), Hansen SPA p-değerleri + Romano-Wolf StepM (aile hata oranı alpha). Hüküm CHALLENGER_BETTER yalnız StepM üstün VE GA alt sınırı > 0; CHAMPION_BETTER GA üst sınırı < 0; INCONCLUSIVE; IDENTICAL. Sabit farklı aday SPA/StepM dışı. returns/loss türleri. OK değilse sayı yok. Aynı girdi+ayar+seed -> aynı comparison_id ve sonuç. record() JSONL. promotion her zaman NONE (terfi RES-007 + kullanıcı onayı). arch>=7.0 requirements.txt (geç import, yoksa LIBRARY_MISSING). Hız: 3 aday x 500 gözlem ~1,4 sn. Canlı davranış değişmedi; hiçbir canlı yol çağırmıyor.",
@@ -355,7 +355,7 @@
    ],
    "tests": [
     "tests/test_mqtp_res003.py (10): hükümler + çoklu karşılaştırma, 6 boş aday terfi etmez, loss yönü, determinizm, aynı veri kuralı, yetersiz/geçersiz/positional, kütüphane yok, JSONL, araştırma paketi emir/canlı koda erişemez, sabit fark",
-    "tam paket: CI (mqtp-res)"
+    "tam paket CI run 50408928324: linux 1358 yeşil, windows 1356 yeşil (+1 xfail); devir dizini + T2 düzeltmesi aynı koşuda"
    ],
    "deferred_to": [
     {
