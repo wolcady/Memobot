@@ -18,6 +18,7 @@ import time
 from collections import OrderedDict
 
 from . import registry as R
+from . import runlog as RL
 
 MODES = ("OFF", "OBSERVE", "SHADOW")
 # OPT-003.1 G5: strategy-link connection modes.  Legacy OBSERVE / SHADOW are accepted as OBSERVE_ONLY / SHADOW_SCORE.
@@ -34,7 +35,7 @@ SCHEMA = "stat_models-1"
 OUTPUT_CONTRACT = "statlib-output-1"
 STATUSES = ("OK", "INSUFFICIENT_SAMPLE", "INVALID_INPUT", "FIT_FAILED", "ERROR", "MODEL_OFF", "NOT_IMPLEMENTED",
             "UNKNOWN_MODEL", "RESOURCE_POLICY_BLOCKED")
-IDENTITY_FIELDS = ("model_id", "model_version", "config_hash", "mode", "latency_ms")
+IDENTITY_FIELDS = ("model_id", "model_version", "code_hash", "config_hash", "mode", "latency_ms")   # code_hash: RES-002
 # a non-OK result carries only these (no estimate numbers): identity + diagnostics
 _NON_OK_KEYS = ("status", "reason", "error", "note")
 
@@ -93,7 +94,8 @@ def default_config() -> dict:
             "models": {m["model_id"]: {"enabled": False, "mode": "OFF",
                                        "params": {k: d for k, (d, _lo, _hi) in m["params"].items()}}
                        for m in R.MODELS},
-            "links": {}, "profiles": {}, "resource": {"max_cache_entries": 2000, "allow_high_cost": False}}
+            "links": {}, "profiles": {}, "resource": {"max_cache_entries": 2000, "allow_high_cost": False},
+            "run_log": dict(RL.DEFAULTS)}                            # RES-002: run records, OFF by default
 
 
 class StatEngine:
@@ -110,6 +112,7 @@ class StatEngine:
         self.health = {m["model_id"]: {"calls": 0, "errors": 0, "last_success_ms": None, "last_error": None,
                                        "last_inference_ms": None, "avg_latency_ms": None}
                        for m in R.MODELS}
+        self.runlog = RL.RunLog(os.path.join(data_dir, "stat_runs") if data_dir else None, clock)
         self._load()
 
     # ------------------------------------------------------------------ persistence
@@ -130,6 +133,8 @@ class StatEngine:
             for k in ("global_enabled", "links", "profiles", "resource"):
                 if k in d:
                     base[k] = d[k]
+            if isinstance(d.get("run_log"), dict):
+                base["run_log"] = {**RL.DEFAULTS, **d["run_log"]}
             self.cfg = base
         except (OSError, ValueError) as e:
             self.load_error = f"{type(e).__name__}: {e}"[:300]
@@ -183,6 +188,8 @@ class StatEngine:
             return ["biçim hatalı"]
         if not isinstance(d.get("global_enabled", False), bool):
             err.append("global_enabled true/false olmalı")
+        if "run_log" in d:
+            err += RL.validate(d["run_log"])
         for mid, mc in (d.get("models") or {}).items():
             if mid not in R.BY_ID:
                 err.append(f"bilinmeyen model {mid}")
@@ -254,6 +261,7 @@ class StatEngine:
                     "resource": {**self.cfg["resource"], "cache_entries": len(self.cache),
                                  "cache_hits": self.cache_hits, "cache_misses": self.cache_misses},
                     "counts": R.counts(), "link_modes": list(LINK_MODES[:8]),
+                    "run_log": self.runlog.status(self.cfg.get("run_log")),
                     "decision_modes_wired": list(WIRED_DECISION_MODES),
                     "summary": {"total": len(models), "implemented": len(models) - st.count(R.NI),
                                 "not_implemented": st.count(R.NI),
@@ -291,6 +299,10 @@ class StatEngine:
                 if not isinstance(body["global_enabled"], bool):
                     return 400, {"error": "global_enabled true/false olmalı"}
                 new["global_enabled"] = body["global_enabled"]
+            if "run_log" in body:
+                if not isinstance(body["run_log"], dict):
+                    return 400, {"error": "run_log biçim hatalı"}
+                new["run_log"] = {**RL.DEFAULTS, **new.get("run_log", {}), **body["run_log"]}
             for mid, ch in (body.get("models") or {}).items():
                 if mid not in R.BY_ID or not isinstance(ch, dict):
                     return 400, {"error": f"bilinmeyen model {mid}"}
@@ -330,7 +342,8 @@ class StatEngine:
                 return 500, {"error": f"ayar dosyası yazılamadı, hiçbir şey değişmedi: {type(e).__name__}"}
             self.cache.clear()
             rec = {"kind": "STAT_MODELS_CHANGED", "at_ms": self.clock(), "by": by,
-                   "change": {k: body[k] for k in ("global_enabled", "models", "links", "cascade") if k in body},
+                   "change": {k: body[k] for k in ("global_enabled", "models", "links", "cascade", "run_log")
+                              if k in body},
                    "before_hash": _hash(old), "after_hash": _hash(new)}
             self._audit(rec)
             return 200, {"ok": True, "record": rec, "library": self.view()}
@@ -378,7 +391,7 @@ class StatEngine:
                                      for s in set(c["links"]) | set(self.cfg["links"])}}, by=by)
 
     # ------------------------------------------------------------------ inference
-    def run(self, mid, *args, strategy=None, cache_key=None, force=False, **kw) -> dict:
+    def run(self, mid, *args, strategy=None, cache_key=None, force=False, source="run", **kw) -> dict:
         """Run a model.  When it is not running (global / model / strategy link off) the result is
         {"status": "MODEL_OFF"} unless force=True (the model test screen).  Results are cached by
         (model, config hash, strategy, cache_key) - cache_key = (symbol, timeframe, candle cutoff, data version).
@@ -386,7 +399,9 @@ class StatEngine:
         RES-001 output contract (OUTPUT_CONTRACT): every result has `status` in STATUSES, the IDENTITY_FIELDS,
         `contract`, `headline_field` / `headline` (one compact output per model, registry HEADLINE), `sample_size`
         and `minimum_sample_size`.  The registry minimum (or the model's `min_samples` setting) is enforced HERE,
-        before the model function runs.  A non-OK result carries no estimate numbers - only status / reason."""
+        before the model function runs.  A non-OK result carries no estimate numbers - only status / reason.
+        RES-002: when run_log is enabled every computed (not cached) result is recorded with its inputs' shape +
+        hash, params, versions and output (statlib/runlog.py); source = "run" | "test"."""
         m = R.BY_ID.get(mid)
         if m is None:
             return self._envelope(mid, None, {"status": "UNKNOWN_MODEL"})
@@ -430,11 +445,29 @@ class StatEngine:
         h["last_inference_ms"] = self.clock()
         h["avg_latency_ms"] = dt if h["avg_latency_ms"] is None else 0.9 * h["avg_latency_ms"] + 0.1 * dt
         out = self._envelope(mid, m, res, chash=chash, latency_ms=round(dt, 3), n=n, min_n=min_n)
+        rl = self.cfg.get("run_log") or {}
+        if rl.get("enabled"):
+            self._record_run(rl, out, params, args, strategy, cache_key, source)
         if key is not None:
             self.cache[key] = out
             while len(self.cache) > int(self.cfg["resource"].get("max_cache_entries") or 2000):
                 self.cache.popitem(last=False)
         return out
+
+    def _record_run(self, rl, out, params, args, strategy, cache_key, source):
+        inputs, ihash = RL.describe_inputs(args)
+        keep = ("status", "reason", "headline_field", "headline", "sample_size", "minimum_sample_size")
+        rec = {"schema": RL.SCHEMA, "at_ms": self.clock(), "source": source,
+               **{k: out[k] for k in IDENTITY_FIELDS}, "contract": out["contract"], "strategy": strategy,
+               "params": params, "input_ref": list(cache_key) if isinstance(cache_key, tuple) else cache_key,
+               "inputs": inputs, "input_hash": ihash, **{k: out.get(k) for k in keep},
+               "output_hash": RL.output_hash(out)}
+        if rl.get("store_output") == "full":
+            body = json.dumps(_jsonable(out), default=str)
+            cap = int(rl.get("max_full_output_kb") or RL.DEFAULTS["max_full_output_kb"]) * 1024
+            rec["output"] = _jsonable(out) if len(body) <= cap else None
+            rec["output_truncated"] = len(body) > cap
+        self.runlog.record(rl, rec)
 
     def _envelope(self, mid, m, res, strategy=None, chash=None, latency_ms=None, n=None, min_n=None) -> dict:
         """RES-001: one shape for every outcome.  Non-OK -> only status / reason / error / note (no numbers)."""
@@ -444,7 +477,8 @@ class StatEngine:
             chash = self.model_config_hash(mid, strategy)
         hf = m["headline_field"] if m else None
         return {**body, "contract": OUTPUT_CONTRACT, "model_id": mid,
-                "model_version": m["version"] if m else None, "config_hash": chash,
+                "model_version": m["version"] if m else None, "code_hash": R.code_hash(mid) if m else None,
+                "config_hash": chash,
                 "mode": self.cfg["models"][mid]["mode"] if m else None, "latency_ms": latency_ms,
                 "headline_field": hf, "headline": _headline(res, hf) if (ok and hf) else None,
                 "sample_size": n, "minimum_sample_size": min_n if min_n is not None else (
@@ -476,7 +510,7 @@ class StatEngine:
         inputs["SM23"] = inputs["SM22"]
         args = inputs.get(mid, (x,))
         return {"model_id": mid, "data": "sentetik (seed %d, n=%d) - canlı emir yok" % (seed, n),
-                "result": _jsonable(self.run(mid, *args, force=True))}
+                "result": _jsonable(self.run(mid, *args, force=True, source="test"))}
 
 
 def _garch_sim(rng, n, w=1e-5, a=0.1, b=0.85):

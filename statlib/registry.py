@@ -8,10 +8,17 @@ No model is VALIDATED: none may change a trading decision (ACTIVE mode is refuse
 """
 from __future__ import annotations
 
+import ast
+import hashlib
+import inspect
+import textwrap
+import types
+
 from . import core as K
 from . import core2 as K2
 
-VERSION = "statlib-1.2.0"                 # 1.2.0: MQTP RES-001 - output contract (headline, sample basis, enforced min n)
+VERSION = "statlib-1.2.0"                 # 1.2.0: MQTP RES-001 output contract (headline, sample basis, enforced min n)
+                                          #        + RES-002 code_hash, run log, version ledger
                                           # 1.1.0: OPT-003.1 - SM22/23/25/27/28/29/30/32 implemented; 3 status fields
 
 CATEGORIES = ("Descriptive Statistics", "Trend & Regression", "Mean Reversion & Stationarity",
@@ -196,6 +203,56 @@ for _x in MODELS:                                         # RES-001 contract fie
     assert (_x["sample_basis"] == "none") == (not _x["minimum_sample_size"]), _x["model_id"]
 
 
+_CODE_HASH: dict = {}
+
+
+def _fn_source_norm(fn) -> str:
+    """Semantic source of one function: docstrings removed, comments / spacing / line endings ignored (ast.unparse)."""
+    tree = ast.parse(textwrap.dedent(inspect.getsource(fn)).replace("\r\n", "\n"))
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.body \
+                and isinstance(node.body[0], ast.Expr) and isinstance(getattr(node.body[0], "value", None), ast.Constant) \
+                and isinstance(node.body[0].value.value, str):
+            node.body = node.body[1:] or [ast.Pass()]
+    return ast.unparse(tree)
+
+
+def _closure(fn) -> list:
+    """fn + every function of the same module it calls by name, recursively (helpers such as _check, ols)."""
+    seen, todo, out = set(), [fn], []
+    while todo:
+        f = todo.pop()
+        if f.__qualname__ in seen:
+            continue
+        seen.add(f.__qualname__)
+        out.append(f)
+        g = f.__globals__
+        names = set(f.__code__.co_names)
+        for c in f.__code__.co_consts:                       # nested functions / lambdas
+            if isinstance(c, types.CodeType):
+                names |= set(c.co_names)
+        for n in names:
+            v = g.get(n)
+            if isinstance(v, types.FunctionType) and v.__module__ == fn.__module__:
+                todo.append(v)
+    return sorted(out, key=lambda f: f.__qualname__)
+
+
+def code_hash(mid: str) -> str | None:
+    """MQTP RES-002: fingerprint of the code that computes a model (its function + same-module helpers).
+    Changes when the mathematics changes, not when a comment or docstring does.  Recorded per version in
+    statlib/model_versions.json: a version maps to exactly one code hash (tests/test_mqtp_res002.py)."""
+    if mid in _CODE_HASH:
+        return _CODE_HASH[mid]
+    fn = BY_ID[mid]["fn"]
+    h = None
+    if fn is not None:
+        src = "\n".join(f"# {f.__qualname__}\n{_fn_source_norm(f)}" for f in _closure(fn))
+        h = hashlib.sha256(src.encode("utf-8")).hexdigest()[:16]
+    _CODE_HASH[mid] = h
+    return h
+
+
 def counts() -> dict:
     """G1: counts are computed from the registry, never typed into a report."""
     out = {}
@@ -207,6 +264,6 @@ def counts() -> dict:
 
 def public(m) -> dict:
     """Registry entry without the function object (API / JSON)."""
-    return {k: v for k, v in m.items() if k != "fn"} | {
+    return {k: v for k, v in m.items() if k != "fn"} | {"code_hash": code_hash(m["model_id"]),
         "params": {k: {"default": d, "min": lo, "max": hi} for k, (d, lo, hi) in m["params"].items()},
         "dependents": [x["model_id"] for x in MODELS if m["model_id"] in x["dependencies"]]}

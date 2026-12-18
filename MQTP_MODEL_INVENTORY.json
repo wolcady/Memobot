@@ -1,5 +1,5 @@
 {
- "generator": "tools/model_inventory.py 1.1.0",
+ "generator": "tools/model_inventory.py 1.2.0",
  "registry_version": "statlib-1.2.0",
  "engine": {
   "modes": [
@@ -45,6 +45,7 @@
   "identity_fields": [
    "model_id",
    "model_version",
+   "code_hash",
    "config_hash",
    "mode",
    "latency_ms"
@@ -165,6 +166,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "30edd231c88f4c7c",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -172,6 +175,7 @@
    },
    "direct_callers": [],
    "tests": [
+    "tests/test_mqtp_res002.py",
     "tests/test_opt003_statlib.py"
    ],
    "plan_task": "ALPHA-004"
@@ -223,6 +227,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "1c557d6abf304b5a",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -289,6 +295,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "c67bf2400cd97343",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -340,6 +348,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "fa60742e8253597c",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -401,6 +411,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "6984a14235508f26",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -463,6 +475,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "4a371f00b999cf8c",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -523,6 +537,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "f26404ebce336371",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -576,6 +592,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "5d4b771a7d1897fe",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -631,6 +649,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "47161e50b7f0155f",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -689,6 +709,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "cd7043795414ce1e",
    "academic_basis": "Engle & Granger (1987); MacKinnon (2010)",
    "engine_default": {
     "enabled": false,
@@ -757,6 +779,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "42a060e15400c798",
    "academic_basis": "Dickey & Fuller (1979); MacKinnon (2010)",
    "engine_default": {
     "enabled": false,
@@ -807,6 +831,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "bcc536a5efee27ec",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -865,6 +891,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "496f3837159fd4b9",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -873,6 +901,7 @@
    "direct_callers": [],
    "tests": [
     "tests/test_mqtp_res001.py",
+    "tests/test_mqtp_res002.py",
     "tests/test_opt0031_registry.py",
     "tests/test_opt0031_snapshot_fields.py",
     "tests/test_opt003_statlib.py",
@@ -920,6 +949,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "281495bc8d0cde9f",
    "academic_basis": "J.P. Morgan RiskMetrics (1996)",
    "engine_default": {
     "enabled": false,
@@ -974,6 +1005,8 @@
     "kind": "matrix"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "762de134953c20b7",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -1027,6 +1060,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "77a5a0d86bd9fa9b",
    "academic_basis": "Ledoit & Wolf (2004)",
    "engine_default": {
     "enabled": false,
@@ -1092,6 +1127,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "5bf35015fd82e982",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -1156,6 +1193,8 @@
     "kind": "label"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "749d39c81fd54bb4",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -1208,6 +1247,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "c741334a5fe076f3",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -1263,6 +1304,8 @@
     "kind": "number"
    },
    "sample_basis": "none",
+   "version": "1.0.0",
+   "code_hash": "99f5fd4ef6c36167",
    "academic_basis": "Efron & Morris (1975)",
    "engine_default": {
     "enabled": false,
@@ -1320,6 +1363,8 @@
     "kind": "number"
    },
    "sample_basis": "arg1_value",
+   "version": "1.0.0",
+   "code_hash": "9004f7c8294e21d3",
    "academic_basis": "Wilson (1927)",
    "engine_default": {
     "enabled": false,
@@ -1394,6 +1439,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "9463be3aeedc1a25",
    "academic_basis": "Platt (1999)",
    "engine_default": {
     "enabled": false,
@@ -1454,6 +1501,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "2e90f6eac0cd13d8",
    "academic_basis": "Zadrozny & Elkan (2002)",
    "engine_default": {
     "enabled": false,
@@ -1501,6 +1550,8 @@
     "kind": "map"
    },
    "sample_basis": "dict_len",
+   "version": "1.0.0",
+   "code_hash": "b77bd2d7901e296a",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -1579,6 +1630,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "6ce9e0934d78934f",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -1635,6 +1688,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "464ff57caecf497c",
    "academic_basis": "Künsch (1989)",
    "engine_default": {
     "enabled": false,
@@ -1694,6 +1749,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "3b80faf31413ca37",
    "academic_basis": "Bollerslev (1986)",
    "engine_default": {
     "enabled": false,
@@ -1757,6 +1814,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "ff0526b5199730e6",
    "academic_basis": "Rabiner (1989); Hamilton (1989)",
    "engine_default": {
     "enabled": false,
@@ -1764,6 +1823,7 @@
    },
    "direct_callers": [],
    "tests": [
+    "tests/test_mqtp_res002.py",
     "tests/test_opt0031_models.py"
    ],
    "plan_task": "REG-001"
@@ -1810,6 +1870,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "61e2d558175fef57",
    "academic_basis": "Sims (1980)",
    "engine_default": {
     "enabled": false,
@@ -1864,6 +1926,8 @@
     "kind": "bool"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "a506e65e8d71ca4f",
    "academic_basis": "Granger (1969); Benjamini & Hochberg (1995)",
    "engine_default": {
     "enabled": false,
@@ -1915,6 +1979,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "356ba2446fc0c132",
    "academic_basis": "Bailey & López de Prado (2014)",
    "engine_default": {
     "enabled": false,
@@ -1971,6 +2037,8 @@
     "kind": "number"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "63d9369c4bfd9b65",
    "academic_basis": "Bailey, Borwein, López de Prado & Zhu (2016)",
    "engine_default": {
     "enabled": false,
@@ -2036,6 +2104,8 @@
     "kind": "list"
    },
    "sample_basis": "args_min_len",
+   "version": "1.0.0",
+   "code_hash": "e03112c143e2750b",
    "academic_basis": "Page (1954)",
    "engine_default": {
     "enabled": false,
@@ -2082,6 +2152,8 @@
     "kind": "number"
    },
    "sample_basis": "arg1_rows",
+   "version": "1.0.0",
+   "code_hash": "18a53624a199aa42",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,
@@ -2131,6 +2203,8 @@
     "kind": "number"
    },
    "sample_basis": "none",
+   "version": "1.0.0",
+   "code_hash": "d2d543fc40d474ea",
    "academic_basis": "",
    "engine_default": {
     "enabled": false,

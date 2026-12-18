@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-VERSION = "1.1.0"                                  # 1.1.0: RES-001 çıktı sözleşmesi alanları
+VERSION = "1.2.0"                                  # 1.2.0: RES-002 sürüm + kod izi; 1.1.0: RES-001 sözleşme
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = {"tests", "statlib", ".git", ".github", "__pycache__", "data", "ui", "tools"}
 # doğrudan çağıranın türü (paket -> etiket)
@@ -88,6 +88,7 @@ def build(root: Path = ROOT) -> dict:
             "schedule": m["run_schedule"], "capabilities": m["capabilities"],
             "implementation_status": m["implementation_status"], "economic_validation": m["economic_validation"],
             "headline": {"field": m["headline_field"], "kind": m["headline_kind"]}, "sample_basis": m["sample_basis"],
+            "version": m["version"], "code_hash": pub["code_hash"],
             "academic_basis": m["academic_basis"],
             "engine_default": {"enabled": dc["enabled"], "mode": dc["mode"]},
             "direct_callers": callers, "tests": tfiles, "plan_task": PLAN_TASK.get(m["model_id"]),
