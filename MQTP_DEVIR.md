@@ -86,6 +86,7 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 
 ## RES-003 — Champion–Challenger karşılaştırma altyapısı.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
 - `RES-004` (kayıt (result)): compare_policies(): politika başına ve birlikte RES-003 compare (SPA/StepM).
+- `RES-005` (kayıt (result)): daily_returns_keyed (UTC gün anahtarlı günlük getiri) ile eşleme ve RES-003 compare (SPA/StepM);
 
 ## RES-004 — Gölge mod alternatif sinyal, boyut ve risk kararları.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
 - `RES-001` (kayıt (açık)): Motoru atlayan doğrudan çağıranlar (coordinator/scoring canlı; S17/S19/optfilters kapalı; orchestrator/stat_shadow kullanılmıyor) StatEngine.run sözleşmesine ve çalıştırma kaydına geçmiyor. Gölge çağrıları motor üzerinden; canlı çağıranın geçişi kullanıcı onayıyla. (Düzeltme 19.12, RES-004 incelemesi: orchestrator/stat_shadow.py hiçbir yerden çağrılmıyor, yalnız testlerde; canlı yolda doğrudan çağıran yalnız coordinator/scoring (SM20/SM21).)
@@ -93,7 +94,7 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `MQTP_MODEL_INVENTORY.md:92` (belge): (kapılarla kapalı); sözleşme onlara uygulanmaz -> RES-004 (MQTP_DEVIR.md).
 - `MQTP_MODEL_INVENTORY.md:109` (belge): `orchestrator/stat_shadow` hiçbir yerden çağrılmıyor - 19.12 düzeltmesi) kaydedilmez. Canlı koda dokunulmadı (araştırma kodu canlıyı değiştiremez) -> RES-004 gölge mod çağrıları
 
-## RES-005 — Aynı veri ve koşullarda kontrollü A/B deneyleri.  ·  durum: Planlandı
+## RES-005 — Aynı veri ve koşullarda kontrollü A/B deneyleri.  ·  durum: Geliştirildi (mqtp-res; CI bekleniyor)
 - `RES-003` (kayıt (açık)): A/B deneyleri karşılaştırmayı research.champion.compare ile yapacak (aynı veri kuralı: alignment/min_coverage).
 
 ## RES-007 — Aktivasyon, devre dışı bırakma, sürüm ve rollback.  ·  durum: Planlandı
@@ -101,9 +102,11 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 
 ## RES-008 — Araştırma paneli ve otomatik rapor.  ·  durum: Planlandı
 - `RES-004` (kayıt (açık)): tools/res_shadow.py elle çalışıyor; düzenli koşu (ör. günlük, düşük öncelik) ve günlük rapora gölge bölümü (politika başına eşli sayı, hüküm, ortalama R farkı) RES-008'de.
+- `RES-005` (kayıt (açık)): A/B bugün yalnız programatik (run_ab). Gerçek veriyle başlatma: BacktestService.load_for_optimizer + validate_params(overrides) ile kol başına ayar, optimizer_service gibi arka plan işi + arayüz/rapor (deney listesi, hüküm). Uzun deneyler bulutta (GitHub Actions) koşabilir.
 
 ## VAL-004 — PBO, DSR, PSR ve çoklu hipotez düzeltmeleri.  ·  durum: Planlandı
 - `RES-003` (kayıt (açık)): optimizer/gates.py 'beats_baseline' ve holdout kontrolleri nokta tahmini (Sharpe farkı); research.champion.compare ile aynı günlerde eşli test + çoklu aday düzeltmesi kapı olarak eklenebilir. Önce optimizer/perf daily_returns'a gün anahtarı eklenmeli (bugün tarihsiz liste). Kapılar canlı ayar önerisini etkilediği için kullanıcı onayıyla.
+- `RES-005` (kayıt (açık)): research.ab.daily_returns_keyed gün anahtarlı günlük getiri üretiyor; optimizer kapılarında eşli test için perf.daily_returns yerine bu kullanılabilir (RES-003 devrine ek).
 - `MQTP_AUD005_REFERANS.md:57` (belge): | T3 | `backtest/proof.py` Monte Carlo + Deflated Sharpe kopyaları (SM25/SM31'in eşi) | AUD-002 | VAL-004/005 |
 - `MQTP_MODEL_INVENTORY.md:32` (belge): ## Mükerrer kod (teknik borç → AUD-005 / VAL-004–005)
 - `MQTP_MODEL_INVENTORY.md:74` (belge): | SM31 | Deflated Sharpe Ratio | bar | validate | 1 | VAL-004 |
