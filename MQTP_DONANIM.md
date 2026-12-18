@@ -96,6 +96,16 @@ Laptoptan **hiçbir şey taşınmadı**, her şey sıfırdan (kullanıcı, 15.12
 backup_dir `H:\BotBackup\Kripto`, archive.cache_dir `G:\BotArchive\Kripto\binance_zip`; toplu indirme
 `--dest G:\BotArchive\Kripto\binance_zip`, göl `G:\BotArchive\Kripto\lake`.
 
-**Kurulumdan önce eksik (kullanıcıdan):** G: SMART değerleri (CrystalDiskInfo), Python 3.12 / git yolu, repo klasörü,
-`w32tm /query /status`, uyku kapalı + elektrik gelince açılma (BIOS AC Back), ağ türü (kablolu tercih) ve
-`ping fapi.binance.com`. CrystalDiskMark isteğe bağlı (G: sıralı okuma ≥ ~100 MB/sn yeterli).
+**Ölçümler (kullanıcı, 18.12.2026 21:37; disk aracı sıcaklıkları °F):**
+- Python 3.12: `C:\Users\wolca\AppData\Local\Programs\Python\Python312\python.exe`. Git: henüz bildirilmedi.
+- Uyku kapalı; BIOS elektrik gelince açılma hazır.
+- Ağ: **Wi-Fi 5 GHz**; `ping fapi.binance.com` ort. 22 ms, kayıp 0. Kart 2.5GbE kablolu destekliyor → **kablolu önerilir**
+  (laptop kopmalarının tekrarlanmaması için; kablosuz kalırsa Wi-Fi güç tasarrufu kapatılmalı).
+- Saat: time.windows.com, stratum 5, yoklama 1024 sn, root dispersion 7,8 sn. Bot saat sapması sınırı 1000 ms →
+  daha sık senk + daha iyi kaynak önerildi (time.google.com / time.cloudflare.com).
+- Diskler: C: NVMe ort. okuma 1454 MiB/s, 9061 saat · F: A400 370 MiB/s · **G: WD20EZRX 166 MiB/s, 16,7 ms, 4801 güç
+  döngüsü, durum "operational (unreliable) — kritik olmayan parametreler tasarım sınırını aşmış"** · H: WD10SMZW 2,5"
+  USB 255 MiB/s.
+- **G: kararı:** yalnız yeniden indirilebilir/üretilebilir veri (Binance zip, göl) + yedeği H:'de olan ham kayıt
+  (DATA-006 yedeksiz taşımaz). Yeri doldurulamaz hiçbir verinin tek kopyası G:'de olmaz. Hangi SMART parametresinin
+  aştığı (05/C5/C6 ise risk yüksek) CrystalDiskInfo ile görülmeli; sektör sayaçları artıyorsa G: emekliye ayrılır.
