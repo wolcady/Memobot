@@ -112,13 +112,15 @@ def compare(champion, challengers: dict, **opts) -> dict:
 
     sign = 1.0 if o["kind"] == "returns" else -1.0          # d > 0 = aday daha iyi
     diff = sign * (chal - champ[:, None])
-    if o["block_size"]:
-        block = int(o["block_size"])
-    else:
-        bl = optimal_block_length(diff).loc[:, "stationary"].to_numpy()
-        block = max(1, int(math.ceil(float(np.nanmax(bl)) if np.isfinite(bl).any() else 1.0)))
     const = [j for j in range(len(names)) if float(diff[:, j].std()) <= 1e-15 * max(1.0, float(abs(diff[:, j]).max()))]
     var = [j for j in range(len(names)) if j not in const]
+    if o["block_size"]:
+        block = int(o["block_size"])
+    elif var:                                                # sabit farkta blok boyu tanımsız (0/0): yalnız değişkenler
+        bl = optimal_block_length(diff[:, var]).loc[:, "stationary"].to_numpy()
+        block = max(1, int(math.ceil(float(np.nanmax(bl)) if np.isfinite(bl).any() else 1.0)))
+    else:
+        block = 1
     losses_b = -sign * champ                                 # arch: kayıp, küçük iyi
     superior, pv = set(), None
     if var:
