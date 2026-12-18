@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51d, 08.12 20:46)** · Şu an: **DATA-010** (DATA-001..009 geliştirildi; doğrulama hedef PC'de, faz kapısı açık)
+Son güncelleme: 19.12.2026 · Faz: **DATA açık (hedef PC doğrulaması sürüyor)** + **RES paralel** (dal `mqtp-res`) · Şu an: **RES-001**
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -64,6 +64,14 @@ Son güncelleme: 08.12.2026 · Faz: **AUD bitti (5/5), `main`'e alındı (ea7c51
 eder; ama faz kapanışı için hedef PC'de gerçek Binance verisiyle tam doğrulama şart: DATA-001 kabulü (paket->karar
 P95 < 1 sn, close->karar P95 < 3 sn), DATA-002 kesin sayıları (--raw), DATA-003..012 kabul ölçütleri. Veri doğru
 değilse sonraki fazların anlamı yok.
+
+## Faz kapısı güncellemesi (kullanıcı kararı, 19.12.2026)
+DATA fazı hedef PC'de doğrulamalar bitmeden **KAPANMAZ** (değişmedi). Yeni: veri doğrulamasına bağlı olmayan fazlar
+**paralel** geliştirilebilir. İlk paralel faz **RES** (RES-001..008).
+- Dal: `mqtp-res` (`mqtp-data011` üzerinden açıldı; DATA-011/012 1. dilimleri içinde). Yalnız orada çalışılır.
+- `mqtp`'ye kod gönderilmez (referans koşusu, bkz. aşağı). CI elle: `gh workflow run ci.yml --ref mqtp-res`.
+- Birleştirme sırası (rapor sonrası, kullanıcı onayıyla): `mqtp-data011` -> `mqtp`, sonra `mqtp-res` -> `mqtp`.
+- RES görevleri de görev akışına uyar; her görev sonunda kullanıcıya özet, "devam" gelmeden sonraki göreve geçilmez.
 
 ## Taşıma kararı (kullanıcı, 15.12.2026)
 Hedef PC 2-3 gün içinde hazır. **Laptoptan HİÇBİR ŞEY taşınmaz; her şey sıfırdan** (piyasa verisi, ayar JSON'ları,

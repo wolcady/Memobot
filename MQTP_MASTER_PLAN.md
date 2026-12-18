@@ -7,7 +7,13 @@ Kaynak plan: `MemoBot_Quant_Transformation_Master_Plan_V1.pdf` (08.12.2026). Gö
 - Çalışma dalı: **`mqtp`**. Canlı bot `main`'i izler; `mqtp`'deki hiçbir şey laptopa otomatik inmez.
 - Kilometre taşında (MS-xx): `mqtp` → `main` birleştirme, kullanıcı onayıyla. CI yeşil olmadan birleştirme yok.
   **İstisna:** bot yeni masaüstü PC'ye taşınana kadar hiç birleştirme yapılmaz (`MQTP_DONANIM.md`).
-- **DATA fazı kapısı:** DATA, hedef PC'de gerçek veriyle tam doğrulanmadan kapanmaz; o zamana kadar başka faza geçilmez.
+- **DATA fazı kapısı (güncellendi 19.12.2026, kullanıcı kararı):** DATA, hedef PC'de gerçek veriyle tam doğrulanmadan
+  **KAPANMAZ**. Ama veri doğrulamasına bağlı olmayan fazlar paralel geliştirilebilir. İlk paralel faz **RES**
+  (dal `mqtp-res`, `mqtp-data011` üzerinden). Paralel faz canlı veri kabulüne dayanan bir sonucu "doğrulandı" saymaz.
+  (Önceki kural, 13.12.2026: DATA kapanmadan başka faza geçilmez.)
+- **Çalışan bot varken:** bekçi/güncelleyici botun o anki dalını izler; o dala gönderim botu yeniden başlatır.
+  Referans koşusu sürerken `mqtp`'ye kod gönderilmez; iş yan dallarda (`mqtp-data011`, `mqtp-res`). CI bu dallarda
+  elle: `gh workflow run ci.yml --ref <dal>`.
 - `main`'e acil hata düzeltmesi gelirse `mqtp`'ye geri alınır (merge main → mqtp).
 
 ## Görev akışı
