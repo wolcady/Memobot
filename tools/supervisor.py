@@ -126,17 +126,24 @@ def ensure_requirements(py) -> tuple[bool, str]:
 
 
 # ------------------------------------------------------------------ güncelleme
+def branch() -> str:
+    """Takip edilen dal = çalışma kopyasının o anki dalı (hedef PC'de mqtp); ayrık HEAD'de main."""
+    rc, b = git("rev-parse", "--abbrev-ref", "HEAD")
+    return b.strip() if rc == 0 and b.strip() and b.strip() != "HEAD" else "main"
+
+
 def do_update(st: dict, py) -> bool:
     """True: yeni sürüme geçildi (sağlık kontrolü bekliyor)."""
     rc, prev = git("rev-parse", "HEAD")
     if rc:
         event(st, "UPDATE_FAILED", reason=f"git rev-parse: {prev}")
         return False
-    rc, out = git("fetch", "--quiet", "origin", "main")
+    br = branch()
+    rc, out = git("fetch", "--quiet", "origin", br)
     if rc:
         event(st, "UPDATE_FAILED", reason=f"git fetch: {out[-300:]}")
         return False
-    _, target = git("rev-parse", "origin/main")
+    _, target = git("rev-parse", f"origin/{br}")
     if target == prev:
         event(st, "UPDATE_SKIPPED", reason="zaten güncel")
         return False
@@ -155,7 +162,7 @@ def do_update(st: dict, py) -> bool:
         event(st, "UPDATE_BLOCKED", reason="yerelde değiştirilmiş dosya var; güncelleme yapılmadı",
               files=dirty.splitlines()[:10])
         return False
-    rc, out = git("merge", "--ff-only", "origin/main")
+    rc, out = git("merge", "--ff-only", f"origin/{br}")
     if rc:
         event(st, "UPDATE_FAILED", reason=f"ileri sarma yapılamadı: {out[-300:]}")
         return False

@@ -15,7 +15,9 @@ set "PYTHONUTF8=1"
 set "PYTHONIOENCODING=utf-8"
 if not exist "data" mkdir "data"
 set "PY=python"
-%PY% --version >nul 2>&1 || set "PY=py -3"
+rem botun kendi ortami (.venv) varsa onu kullan
+if exist ".venv\Scripts\python.exe" set "PY=.venv\Scripts\python.exe"
+if not exist ".venv\Scripts\python.exe" %PY% --version >nul 2>&1 || set "PY=py -3"
 %PY% --version >nul 2>&1
 if errorlevel 1 (
   echo [HATA] Python bulunamadi.

@@ -74,7 +74,10 @@ class UpdateService:
     # ------------------------------------------------------------------ kontrol
     def check(self) -> dict:
         """Senkron (iş parçacığında çağrılır): git fetch + kaç commit geride."""
-        rc, _, err = self.git("fetch", "--quiet", "origin", "main")
+        rc_b, br, _ = self.git("rev-parse", "--abbrev-ref", "HEAD")
+        br = br.strip() if rc_b == 0 and br.strip() and br.strip() != "HEAD" else "main"   # o anki dal (mqtp)
+        self.info["branch"] = br
+        rc, _, err = self.git("fetch", "--quiet", "origin", br)
         self.info["last_fetch_ms"] = self.clock()
         if rc:
             self.info["fetch_error"] = err[-300:] or "git fetch başarısız"
@@ -82,9 +85,9 @@ class UpdateService:
         self.info["fetch_error"] = None
         _, head, _ = self.git("rev-parse", "HEAD")
         _, subj, _ = self.git("log", "-1", "--format=%s", "HEAD")
-        _, origin, _ = self.git("rev-parse", "origin/main")
-        _, cnt, _ = self.git("rev-list", "--count", "HEAD..origin/main")
-        _, lg, _ = self.git("log", "--format=%h%x09%ct%x09%s", "-20", "HEAD..origin/main")
+        _, origin, _ = self.git("rev-parse", f"origin/{br}")
+        _, cnt, _ = self.git("rev-list", "--count", f"HEAD..origin/{br}")
+        _, lg, _ = self.git("log", "--format=%h%x09%ct%x09%s", "-20", f"HEAD..origin/{br}")
         if origin != self.info.get("origin"):
             self.info["origin_seen_ms"] = self.clock()
         commits = []
