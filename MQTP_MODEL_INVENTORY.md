@@ -90,3 +90,21 @@ Her `StatEngine.run` sonucu (OK, yetersiz örneklem, kapalı, hata, bilinmeyen m
 - Test: `tests/test_mqtp_res001.py` (35 modelin tamamı). Envanter JSON'unda `output_contract` ve model başına
   `headline` / `sample_basis`. Not: S17/S19/optfilters modelleri motoru atlayıp fonksiyonu doğrudan çağırıyor
   (kapılarla kapalı); sözleşme onlara uygulanmaz -> RES-002 / ilgili strateji görevinde ele alınacak.
+
+## RES-002 girdi / çıktı / parametre / sürüm kayıtları (19.12.2026)
+- **Sürüm:** `registry.code_hash(mid)` = modelin fonksiyonu + aynı modüldeki yardımcılarının anlamsal kaynağı (yorum,
+  docstring, boşluk, satır sonu sayılmaz). Defter `statlib/model_versions.json` yalnız eklenir: {model: {sürüm: kod izi}}.
+  Kural: bir sürüm = bir kod izi. Matematik değişip sürüm yükseltilmezse CI kırılır (`tests/test_mqtp_res002.py`).
+  Yeni sürüm: registry'de `version` yükselt -> `python -m tools.model_versions --add`. Defter 19.12.2026'daki kodla başladı
+  (önceki 1.0.0 kodlarının izi yok).
+- **Sonuçta:** `code_hash` kimlik alanlarına eklendi (`model_id, model_version, code_hash, config_hash, mode, latency_ms`).
+- **Çalıştırma kaydı** (`statlib/runlog.py`, varsayılan KAPALI; `stat_models.json` -> `run_log`): her hesaplanan sonuç
+  bir JSONL satırı, `data/stat_runs/stat_runs_YYYYMMDD.jsonl` (UTC). Kimlik + `params` + `input_ref` (cache_key) +
+  girdi şekli/türü + `input_hash` + durum/başlık/örneklem + `output_hash`; `store_output: full` ise sonucun tamamı
+  (satır tavanı `max_full_output_kb`). **Ham girdi yazılmaz.** Gün tavanı `max_mb_per_day` (50), `keep_days` (30) sonrası silinir
+  (NVMe yazma ömrü). Önbellekten dönen sonuç yeniden yazılmaz; test ekranı `source: test`. Yazma hatası çalıştırmayı bozmaz.
+- **Parametre değişiklikleri:** zaten vardı (TUT): `stat_models_audit.jsonl` (kim, ne zaman, değişiklik, önce/sonra hash);
+  `run_log` değişiklikleri de buraya düşer.
+- **Ertelenen:** motoru atlayan doğrudan çağıranlar (S17/S19/optfilters canlıda KAPALI; `stat_shadow`, `coordinator/scoring`
+  canlı yolda) kaydedilmez. Canlı koda dokunulmadı (araştırma kodu canlıyı değiştiremez) -> RES-004 gölge mod çağrıları
+  motor üzerinden yapılacak.
