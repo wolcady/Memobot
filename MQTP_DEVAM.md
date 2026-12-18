@@ -76,10 +76,17 @@ Hedef PC'de ilk kurulum sırası:
 4. Ayarlar varsayılandan başlar.  Demo hesaptaki açık pozisyonlar: ilk açılışta mutabakatla görülür (ya da önceden kapat).
 5. Sonra DATA-011/012 ve hedef PC doğrulamaları (aşağıdaki liste) bu temiz veriyle.
 
-## Sıradaki
-**DATA-011**: EventBus ile tek veri alımı ve bütün ajanlara dağıtım (çok süreçli, hedef PC 20 çekirdek / RAM bütçesi).
-DATA-010 geliştirildi: pakette trade_flow (aggTrade delta + CVD, yalnız MATCH barlarda) ve liquidations (!forceOrder@arr, alt sınır).
-Hedef PC'de doğrulanacaklar (faz kapısı): DATA-001 kabulü, DATA-002 --raw, DATA-003 canlı SUBSCRIBE, DATA-004 gerçek toplu
-indirme + --verify-only, DATA-005 data005_check BİREBİR, DATA-006 disk yolları (raw_cold_dir=WD Green, backup_dir=USB,
-archive.cache_dir=WD Green) + WD Green SMART kontrolü + bir tur taşıma/yedek + GC ölçümü, DATA-007 trade_reconcile
-MATCH >= %99,9 (BTC/ETH), DATA-008 kopma sayısı ve host tanısı, DATA-009 fundingRate/metrics gerçek dosya sütunları (python -m data_agent.lake), DATA-010 trade_flow geçerlilik oranı ve likidasyon mesaj hızı, (yavaş okuyan istemci hipotezi), 100+ coin mesaj hızı.
+## Sıradaki (19.12.2026 01:40)
+**Durum:** Hedef PC kuruldu ve bot `mqtp` dalından Binance Demo'da çalışıyor (19.12.2026 ~00:55'ten beri, çok coin, tüm
+stratejiler açık). 24 saatlik referans koşusu sürüyor -> **20.12.2026 ~01:00'da** `python -m tools.data001_report`.
+Bu sürede `mqtp`'ye kod gönderilmez (bekçi/güncelleyici o anki dalı izler; gönderim = yeniden başlatma = yeni girişler
+kapanır = referans bozulur). Yeni iş `mqtp-data011` dalında.
+Hedef PC'de tamamlananlar: kurulum (C:\Bots\Memobot-Kripto, .venv, config.local.yaml), saat senkronu (google/cloudflare,
+900 sn; sapma ~27 ms), testler 1204 yeşil, DATA-004 (2650 dosya, 180 MB, hepsi OK), DATA-005 (15m 103.866/103.872
+birebir; 6 bar Binance arşiv istisnası), DATA-009 (göl hatasız, funding/metrics sütunları doğru).
+`mqtp-data011` dalında (CI yeşil, henüz mqtp'ye alınmadı): DATA-011 1. dilim (EventBus), DATA-012 1. dilim (/api/health).
+**Rapor gelince sırayla:** (1) rapordan DATA-001 gecikme, DATA-007 MATCH, DATA-008 kopma, saat, DATA-010 trade_flow,
+bellek/CPU -> MQTP_AUD004_OLCUM.md "Hedef PC referansı" + görev kaydı; (2) mqtp-data011 -> mqtp (kullanıcıya haber:
+bot yeniden başlar, yeni girişleri tekrar açsın); (3) DATA-011 2. dilim gerekli mi (CPU/gecikme sayısına göre);
+(4) DATA-012 kesinti/geçiş testleri (ağ kesintisi, USB yedek yok, yeniden başlatma, güncelleme); (5) DATA-006 ilk
+taşıma/yedek turu 14 gün sonra (~02.01.2027); (6) bütün kabul ölçütleri yeşilse DATA fazını kapat.
