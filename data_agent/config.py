@@ -3,6 +3,7 @@ value, not a scientifically optimised one."""
 from __future__ import annotations
 
 import copy
+import os
 from types import SimpleNamespace
 
 DEFAULTS = {
@@ -407,6 +408,11 @@ def load_config(path: str | None = None, overrides: dict | None = None) -> Simpl
         import yaml
         with open(path, "r", encoding="utf-8") as fh:
             data = _merge(data, yaml.safe_load(fh) or {})
+        # Makineye özel ayar (disk yolları vb.): config.yaml'ın yanındaki config.local.yaml, Git'e girmez.
+        local = os.path.join(os.path.dirname(os.path.abspath(path)), "config.local.yaml")
+        if os.path.isfile(local):
+            with open(local, "r", encoding="utf-8") as fh:
+                data = _merge(data, yaml.safe_load(fh) or {})
     if overrides:
         data = _merge(data, overrides)
     _check_perf(data)

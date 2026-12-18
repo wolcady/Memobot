@@ -90,6 +90,12 @@ Laptoptan **hiçbir şey taşınmadı**, her şey sıfırdan (kullanıcı, 15.12
 | **H:** WD Elements 1 TB USB | Yedek (`storage.backup_dir`): bot veritabanları, ham kayıtlar, ayarlar | USB uyuyabilir/çıkarılabilir: canlı yol buna bağlı değil; yedek işi disk yoksa atlar ve raporlar |
 | Google Drive (2 TB) | Site dışı yedek: kritik veritabanları | Ev dışı kopya |
 
+**Klasörler (kullanıcı, 18.12.2026):** `C:\Bots\Memobot-Kripto` (repo + `data\`), `F:\Bots\Memobot-Hisse`,
+`G:\BotArchive\Kripto` / `Hisse`, `H:\BotBackup\Kripto` / `Hisse`. Memobot yolları `config.local.yaml`'da
+(örnek: `config.local.example.yaml`; Git'e girmez, CI/bulut etkilenmez): raw_cold_dir `G:\BotArchive\Kripto\raw_cold`,
+backup_dir `H:\BotBackup\Kripto`, archive.cache_dir `G:\BotArchive\Kripto\binance_zip`; toplu indirme
+`--dest G:\BotArchive\Kripto\binance_zip`, göl `G:\BotArchive\Kripto\lake`.
+
 **Kurulumdan önce eksik (kullanıcıdan):** G: SMART değerleri (CrystalDiskInfo), Python 3.12 / git yolu, repo klasörü,
 `w32tm /query /status`, uyku kapalı + elektrik gelince açılma (BIOS AC Back), ağ türü (kablolu tercih) ve
 `ping fapi.binance.com`. CrystalDiskMark isteğe bağlı (G: sıralı okuma ≥ ~100 MB/sn yeterli).

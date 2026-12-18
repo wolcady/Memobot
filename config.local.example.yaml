@@ -1,0 +1,7 @@
+# Hedef PC (18.12.2026) disk yolları.  Bu dosyayı config.local.yaml adıyla kopyalayın (Git'e girmez).
+# Kök: C:\Bots\Memobot-Kripto (repo + data\ burada, NVMe).  Hisse botu F:'de; Memobot oraya yazmaz.
+storage:
+  raw_cold_dir: 'G:\BotArchive\Kripto\raw_cold'   # 14 günü geçen ham kayıt (yedeği olmadan taşınmaz)
+  backup_dir: 'H:\BotBackup\Kripto'               # USB yedek: veritabanları + ham kayıt
+archive:
+  cache_dir: 'G:\BotArchive\Kripto\binance_zip'   # Binance Public Data zip'leri (sağlama toplamlı)
