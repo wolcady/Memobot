@@ -13,8 +13,10 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `AUD-003` (kayıt (result)): (3) LEGACY motor kalıntısı (config s1/s2/s4, strategy_agent/strategies.py) SUITE10 temel sınıfı üzerinden hâlâ yükleniyor -> AUD-005;
 - `AUD-004` (kayıt (result)): AUD-005'e: BTC/ETH RISK_REJECTED ACCOUNT_STATE_UNKNOWN+DATA_NOT_READY, openInterestHist HTTP 400 (-1130), tarayıcı demo'da işlemsiz coin seçiyor, news.db 1,5 GB, CI'da Python 3.12 yok, bilinmeyen 2 python süreci.
 - `RES-001` (kayıt (result)): Sonradan eklendi (19.12, kullanıcı sorusu üzerine yapılan devir taraması): AUD-005 T2 memobot.tuner <-> optimizer paket döngüsü RES-001'e atanmıştı, ilk turda atlanmıştı;
+- `RES-006` (kayıt (existing)): envanterde 23 model çalışma zamanında kullanılmıyor (AUD-005 T4).
 - `MQTP_AUD005_REFERANS.md:69` (belge): | T15 | Giriş korumaları kapalı (kullanıcı bilerek kapattı) | AUD-005 | — |
 - `MQTP_DEVAM.md:42` (belge): - AUD-001 tamam (YENİ): `tools/system_map.py` -> `MQTP_SYSTEM_MAP.json` + `MQTP_SYSTEM_MAP.md`. Teknik borç (AUD-005'e):
+- `MQTP_MODEL_FAMILIES.md:23` (belge): | risk_simulation | SM25, SM26 | need_target | hedef gerekli | Monte Carlo (sermaye yolu) ve blok bootstrap (ortalama GA): farklı soru; backtest/proof.py kopyaları (AUD-005 T3) VAL-004/005'te -> VAL-005 |
 - `MQTP_MODEL_INVENTORY.md:32` (belge): ## Mükerrer kod (teknik borç → AUD-005 / VAL-004–005)
 - `MQTP_SYSTEM_MAP.md:54` (belge): - `data_agent.minute → strategy_agent.leadlag` (veri katmanı strateji koduna bağlı) — teknik borç (AUD-005).
 - `MQTP_SYSTEM_MAP.md:55` (belge): - `memobot.tuner → optimizer` ↔ `optimizer.runner → memobot.backtest_service` — teknik borç (AUD-005).
@@ -64,6 +66,7 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 
 ## DATA-007 — Eksik, gecikmiş, tekrarlanmış ve hatalı veri tespiti.  ·  durum: Geliştirildi (gerçek veriyle ölçüm hedef PC'de)
 - `DATA-010` (kayıt (existing)): aggTrade akışı + kline ile birebir mutabakat (DATA-007), quote + bar spread'i (spread_bar, kapsama >= %90), defter bantları 10/25 bps ve bant başına book_imbalance (book_bands), kline'dan taker_imbalance;
+- `MQTP_MODEL_FAMILIES.md:65` (belge): | SM34 | Mahalanobis Distance / Anomaly Detection | MEDIUM | — | DATA-007 |
 - `MQTP_MODEL_INVENTORY.md:77` (belge): | SM34 | Mahalanobis Distance / Anomaly Detection | bar | — | 1 | DATA-007 |
 
 ## DATA-008 — Reconnect, backfill, exponential backoff, rate-limit, REST fallback.  ·  durum: Geliştirildi (gerçek kopmalarla doğrulama hedef PC'de)
@@ -87,6 +90,7 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 ## RES-003 — Champion–Challenger karşılaştırma altyapısı.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
 - `RES-004` (kayıt (result)): compare_policies(): politika başına ve birlikte RES-003 compare (SPA/StepM).
 - `RES-005` (kayıt (result)): daily_returns_keyed (UTC gün anahtarlı günlük getiri) ile eşleme ve RES-003 compare (SPA/StepM);
+- `RES-006` (kayıt (result)): covariance: SM15/SM16, Gauss NLL) - kayan başlangıç, yalnız geçmiş veri (ileriye bakma testi), Model Confidence Set (arch MCS, %10) + şampiyona karşı eşli kayıp karşılaştırması (RES-003);
 
 ## RES-004 — Gölge mod alternatif sinyal, boyut ve risk kararları.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
 - `RES-001` (kayıt (açık)): Motoru atlayan doğrudan çağıranlar (coordinator/scoring canlı; S17/S19/optfilters kapalı; orchestrator/stat_shadow kullanılmıyor) StatEngine.run sözleşmesine ve çalıştırma kaydına geçmiyor. Gölge çağrıları motor üzerinden; canlı çağıranın geçişi kullanıcı onayıyla. (Düzeltme 19.12, RES-004 incelemesi: orchestrator/stat_shadow.py hiçbir yerden çağrılmıyor, yalnız testlerde; canlı yolda doğrudan çağıran yalnız coordinator/scoring (SM20/SM21).)
@@ -99,6 +103,7 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 
 ## RES-007 — Aktivasyon, devre dışı bırakma, sürüm ve rollback.  ·  durum: Planlandı
 - `RES-003` (kayıt (açık)): compare() 'promotion: NONE' döner; terfi / devreden çıkarma / geri alma akışı ve kullanıcı onayı RES-007'de.
+- `RES-006` (kayıt (açık)): RES-006 önerileri (CANDIDATE_REDUNDANT / CANDIDATE_DOMINATED) gerçek veri kanıtıyla kullanıcıya sunulur; model kapatma / 'araştırma dışı' işaretleme / geri alma RES-007 akışında ve kullanıcı onayıyla. Gerçek veri koşusu 20.12 hatırlatmasında (tools/res_families.py).
 
 ## RES-008 — Araştırma paneli ve otomatik rapor.  ·  durum: Planlandı
 - `RES-004` (kayıt (açık)): tools/res_shadow.py elle çalışıyor; düzenli koşu (ör. günlük, düşük öncelik) ve günlük rapora gölge bölümü (politika başına eşli sayı, hüküm, ortalama R farkı) RES-008'de.
@@ -107,49 +112,76 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 ## VAL-004 — PBO, DSR, PSR ve çoklu hipotez düzeltmeleri.  ·  durum: Planlandı
 - `RES-003` (kayıt (açık)): optimizer/gates.py 'beats_baseline' ve holdout kontrolleri nokta tahmini (Sharpe farkı); research.champion.compare ile aynı günlerde eşli test + çoklu aday düzeltmesi kapı olarak eklenebilir. Önce optimizer/perf daily_returns'a gün anahtarı eklenmeli (bugün tarihsiz liste). Kapılar canlı ayar önerisini etkilediği için kullanıcı onayıyla.
 - `RES-005` (kayıt (açık)): research.ab.daily_returns_keyed gün anahtarlı günlük getiri üretiyor; optimizer kapılarında eşli test için perf.daily_returns yerine bu kullanılabilir (RES-003 devrine ek).
+- `RES-006` (kayıt (existing)): Mükerrerlik için tek bilinen bulgu backtest/proof.py SM25/SM31 kopyaları (T3 -> VAL-004/005).
 - `MQTP_AUD005_REFERANS.md:57` (belge): | T3 | `backtest/proof.py` Monte Carlo + Deflated Sharpe kopyaları (SM25/SM31'in eşi) | AUD-002 | VAL-004/005 |
+- `MQTP_MODEL_FAMILIES.md:23` (belge): | risk_simulation | SM25, SM26 | need_target | hedef gerekli | Monte Carlo (sermaye yolu) ve blok bootstrap (ortalama GA): farklı soru; backtest/proof.py kopyaları (AUD-005 T3) VAL-004/005'te -> VAL-005 |
+- `MQTP_MODEL_FAMILIES.md:62` (belge): | SM31 | Deflated Sharpe Ratio | LOW | optimizer/validate.py | VAL-004 |
+- `MQTP_MODEL_FAMILIES.md:63` (belge): | SM32 | Probability of Backtest Overfitting | HIGH | optimizer/validate.py | VAL-004 |
 - `MQTP_MODEL_INVENTORY.md:32` (belge): ## Mükerrer kod (teknik borç → AUD-005 / VAL-004–005)
 - `MQTP_MODEL_INVENTORY.md:74` (belge): | SM31 | Deflated Sharpe Ratio | bar | validate | 1 | VAL-004 |
 - `MQTP_MODEL_INVENTORY.md:75` (belge): | SM32 | Probability of Backtest Overfitting | çevrimdışı | validate | 2 | VAL-004 |
 
 ## VAL-005 — Monte Carlo, Block Bootstrap ve güven aralıkları.  ·  durum: Planlandı
+- `RES-006` (kayıt (result)): need_target (lead_lag->STAT-002, regime->REG-001, calibration->PROB-002, risk_simulation->VAL-005).
+- `MQTP_MODEL_FAMILIES.md:23` (belge): | risk_simulation | SM25, SM26 | need_target | hedef gerekli | Monte Carlo (sermaye yolu) ve blok bootstrap (ortalama GA): farklı soru; backtest/proof.py kopyaları (AUD-005 T3) VAL-004/005'te -> VAL-005 |
+- `MQTP_MODEL_FAMILIES.md:61` (belge): | SM26 | Block Bootstrap | HIGH | — | VAL-005 |
 - `MQTP_MODEL_INVENTORY.md:69` (belge): | SM26 | Block Bootstrap | bar | — | 1 | VAL-005 |
 
 ## VOL-002 — ATR, EWMA, GARCH, EGARCH, GJR-GARCH karşılaştırması.  ·  durum: Planlandı
 - `RES-004` (kayıt (açık)): orchestrator/stat_shadow.vol_scaled_size_suggestion kullanılmıyor; anlık/hedef oynaklık karar kaydında yok. Boyut gölge politikası olarak bağlanmalı (Ctx.model üzerinden SM13/SM14/SM27).
+- `MQTP_MODEL_FAMILIES.md:47` (belge): | SM13 | Historical Volatility | LOW | — | VOL-002 |
+- `MQTP_MODEL_FAMILIES.md:48` (belge): | SM14 | EWMA Volatility | LOW | — | VOL-002 |
+- `MQTP_MODEL_FAMILIES.md:49` (belge): | SM27 | GARCH Volatility | HIGH | — | VOL-002 |
 - `MQTP_MODEL_INVENTORY.md:56` (belge): | SM13 | Historical Volatility | bar | — | 4 | VOL-002 |
 - `MQTP_MODEL_INVENTORY.md:57` (belge): | SM14 | EWMA Volatility | bar | — | 1 | VOL-002 |
 - `MQTP_MODEL_INVENTORY.md:70` (belge): | SM27 | GARCH Volatility | bar | — | 2 | VOL-002 |
 
 ## REG-001 — Mevcut HMM’nin matematiksel ve ekonomik performansı.  ·  durum: Planlandı
+- `RES-006` (kayıt (result)): need_target (lead_lag->STAT-002, regime->REG-001, calibration->PROB-002, risk_simulation->VAL-005).
+- `MQTP_MODEL_FAMILIES.md:19` (belge): | regime | SM18, SM28 | need_target | hedef gerekli | kural tabanlı rejim (etiket) ve HMM (gizli durum olasılığı): çıktılar aynı türde değil; rejimin faydası strateji sonucuyla ölçülür -> REG-001 |
+- `MQTP_MODEL_FAMILIES.md:52` (belge): | SM18 | Market Regime Detection | MEDIUM | backtest/proof.py | REG-001 |
+- `MQTP_MODEL_FAMILIES.md:53` (belge): | SM28 | Hidden Markov Model | HIGH | — | REG-001 |
 - `MQTP_MODEL_INVENTORY.md:61` (belge): | SM18 | Market Regime Detection | bar | proof | 2 | REG-001 |
 - `MQTP_MODEL_INVENTORY.md:71` (belge): | SM28 | Hidden Markov Model | bar | — | 1 | REG-001 |
 
 ## REG-002 — HMM, GMM, Markov Switching ve kural tabanlı modeller.  ·  durum: Planlandı
+- `MQTP_MODEL_FAMILIES.md:37` (belge): | SM06 | Regression Slope & R² | LOW | strategy_agent/suite/optfilters.py | REG-002 |
 - `MQTP_MODEL_INVENTORY.md:49` (belge): | SM06 | Regression Slope & R² | bar | optfilters | 1 | REG-002 |
 
 ## PROB-001 — Sinyal, piyasa koşulu ve işlem sonucunun standardizasyonu.  ·  durum: Planlandı
+- `MQTP_MODEL_FAMILIES.md:54` (belge): | SM19 | Conditional Probability | LOW | — | PROB-001 |
 - `MQTP_MODEL_INVENTORY.md:62` (belge): | SM19 | Conditional Probability | bar | — | 1 | PROB-001 |
 
 ## PROB-002 — Logistic ve Isotonic Calibration karşılaştırması.  ·  durum: Planlandı
+- `RES-006` (kayıt (açık)): SM22/SM23 eşli karşılaştırma için test dönemindeki gözlem başı olasılık tahminleri gerekir (bugün yalnız toplu Brier dönüyor); hedef: işlem sonucu etiketi.
+- `MQTP_MODEL_FAMILIES.md:21` (belge): | calibration | SM22, SM23 | need_target | hedef gerekli | lojistik ve izotonik kalibrasyon; hedef işlem sonucu (kâr/zarar) etiketi; SM23 zaten lojistikle test Brier karşılaştırması verir -> PROB-002 |
+- `MQTP_MODEL_FAMILIES.md:57` (belge): | SM22 | Logistic Probability Calibration | LOW | — | PROB-002 |
+- `MQTP_MODEL_FAMILIES.md:58` (belge): | SM23 | Isotonic Probability Calibration | LOW | — | PROB-002 |
 - `MQTP_MODEL_INVENTORY.md:65` (belge): | SM22 | Logistic Probability Calibration | bar | — | 1 | PROB-002 |
 - `MQTP_MODEL_INVENTORY.md:66` (belge): | SM23 | Isotonic Probability Calibration | bar | — | 1 | PROB-002 |
 
 ## PROB-005 — Bayesian Probability ve belirsizlik aralıkları.  ·  durum: Planlandı
 - `RES-004` (kayıt (açık)): orchestrator/stat_shadow.composite_shadow + conditional_performance kullanılmıyor; koşullu geçmiş performans girdisi karar kaydında yok. Gölge politika olarak bağlanacaksa geçmiş işlem defterinden koşul (strateji x rejim x yön) serisi gerekir.
+- `MQTP_MODEL_FAMILIES.md:55` (belge): | SM20 | Bayesian Shrinkage | LOW | coordinator/scoring.py, orchestrator/stat_shadow.py | PROB-005 |
+- `MQTP_MODEL_FAMILIES.md:56` (belge): | SM21 | Confidence Interval Estimation | LOW | coordinator/scoring.py, orchestrator/stat_shadow.py | PROB-005 |
 - `MQTP_MODEL_INVENTORY.md:63` (belge): | SM20 | Bayesian Shrinkage | bar | scoring, stat_shadow | 1 | PROB-005 |
 - `MQTP_MODEL_INVENTORY.md:64` (belge): | SM21 | Confidence Interval Estimation | bar | scoring, stat_shadow | 1 | PROB-005 |
 
 ## RISK-001 — Ledoit-Wolf, EWMA ve klasik kovaryans.  ·  durum: Planlandı
+- `MQTP_MODEL_FAMILIES.md:50` (belge): | SM15 | Covariance Matrix | MEDIUM | — | RISK-001 |
+- `MQTP_MODEL_FAMILIES.md:51` (belge): | SM16 | Ledoit-Wolf Covariance | MEDIUM | orchestrator/stat_shadow.py | RISK-001 |
 - `MQTP_MODEL_INVENTORY.md:58` (belge): | SM15 | Covariance Matrix | bar | — | 1 | RISK-001 |
 - `MQTP_MODEL_INVENTORY.md:59` (belge): | SM16 | Ledoit-Wolf Covariance | bar | stat_shadow | 2 | RISK-001 |
 
 ## RISK-002 — Dinamik korelasyon, kümeler ve yoğunlaşma riski.  ·  durum: Planlandı
 - `RES-004` (kayıt (açık)): orchestrator/stat_shadow.portfolio_stats (Ledoit-Wolf + risk katkısı) kullanılmıyor; sembol getiri serileri karar kaydında yok. Risk gölge politikası olarak bağlanmalı (Ctx.model üzerinden SM16/SM35).
+- `MQTP_MODEL_FAMILIES.md:39` (belge): | SM07 | Pearson Correlation | LOW | — | RISK-002 |
+- `MQTP_MODEL_FAMILIES.md:66` (belge): | SM35 | Portfolio Risk Contribution | LOW | orchestrator/stat_shadow.py | RISK-002 |
 - `MQTP_MODEL_INVENTORY.md:50` (belge): | SM07 | Pearson Correlation | bar | — | 1 | RISK-002 |
 - `MQTP_MODEL_INVENTORY.md:78` (belge): | SM35 | Portfolio Risk Contribution | bar | stat_shadow | 1 | RISK-002 |
 
 ## RISK-004 — Monte Carlo ve Block Bootstrap sermaye riski.  ·  durum: Planlandı
+- `MQTP_MODEL_FAMILIES.md:60` (belge): | SM25 | Monte Carlo Risk Simulation | HIGH | — | RISK-004 |
 - `MQTP_MODEL_INVENTORY.md:68` (belge): | SM25 | Monte Carlo Risk Simulation | çevrimdışı | — | 1 | RISK-004 |
 
 ## RISK-005 — Fractional Kelly, risk bütçesi ve toplam pozisyon limitleri.  ·  durum: Planlandı
@@ -162,27 +194,43 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `MQTP_AUD005_REFERANS.md:83` (belge): - `TOTAL_RISK_LIMIT` 115 red + 394 küçültme: %1 toplam risk sınırı dolu. → RISK-005.
 
 ## RISK-006 — BTC/ETH beta, funding, liquidation distance ve stres.  ·  durum: Planlandı
+- `MQTP_MODEL_FAMILIES.md:38` (belge): | SM17 | BTC Beta | LOW | — | RISK-006 |
 - `MQTP_MODEL_INVENTORY.md:60` (belge): | SM17 | BTC Beta | bar | — | 1 | RISK-006 |
 
 ## RISK-007 — CUSUM, drawdown, drift ve otomatik risk azaltma.  ·  durum: Planlandı
+- `MQTP_MODEL_FAMILIES.md:64` (belge): | SM33 | CUSUM / Change Point Detection | LOW | — | RISK-007 |
 - `MQTP_MODEL_INVENTORY.md:76` (belge): | SM33 | CUSUM / Change Point Detection | bar | — | 1 | RISK-007 |
 
 ## ALPHA-004 — Standardizasyon, winsorization, neutralization ve korelasyon.  ·  durum: Planlandı
+- `MQTP_MODEL_FAMILIES.md:32` (belge): | SM01 | Rolling Mean & Standard Deviation | LOW | — | ALPHA-004 |
+- `MQTP_MODEL_FAMILIES.md:34` (belge): | SM03 | Robust Z-score & MAD | LOW | — | ALPHA-004 |
+- `MQTP_MODEL_FAMILIES.md:35` (belge): | SM04 | Percentile Analysis | LOW | — | ALPHA-004 |
 - `MQTP_MODEL_INVENTORY.md:44` (belge): | SM01 | Rolling Mean & Standard Deviation | bar | — | 1 | ALPHA-004 |
 - `MQTP_MODEL_INVENTORY.md:46` (belge): | SM03 | Robust Z-score & MAD | bar | — | 1 | ALPHA-004 |
 - `MQTP_MODEL_INVENTORY.md:47` (belge): | SM04 | Percentile Analysis | bar | — | 1 | ALPHA-004 |
 
 ## ALPHA-005 — IC, Rank IC, ICIR, decay, turnover.  ·  durum: Planlandı
+- `MQTP_MODEL_FAMILIES.md:40` (belge): | SM08 | Spearman Correlation | LOW | — | ALPHA-005 |
 - `MQTP_MODEL_INVENTORY.md:51` (belge): | SM08 | Spearman Correlation | bar | — | 1 | ALPHA-005 |
 
 ## ALPHA-007 — Multi-Factor Alpha Score ve SM24 karşılaştırması.  ·  durum: Planlandı
+- `MQTP_MODEL_FAMILIES.md:59` (belge): | SM24 | Cross-Sectional Ranking | LOW | strategy_agent/suite/s17_19.py | ALPHA-007 |
 - `MQTP_MODEL_INVENTORY.md:67` (belge): | SM24 | Cross-Sectional Ranking | bar | s17_19 | 1 | ALPHA-007 |
 
 ## STAT-001 — S17 ve S19 matematiksel ve ekonomik denetimi.  ·  durum: Planlandı
+- `MQTP_MODEL_FAMILIES.md:33` (belge): | SM02 | Standard Z-score | LOW | strategy_agent/suite/optfilters.py, strategy_agent/suite/s17_19.py | STAT-001 |
+- `MQTP_MODEL_FAMILIES.md:44` (belge): | SM10 | Engle-Granger Cointegration | MEDIUM | strategy_agent/suite/pairs_s17.py, strategy_agent/suite/s17_19.py | STAT-001 |
 - `MQTP_MODEL_INVENTORY.md:45` (belge): | SM02 | Standard Z-score | bar | optfilters, s17_19 | 1 | STAT-001 |
 - `MQTP_MODEL_INVENTORY.md:53` (belge): | SM10 | Engle-Granger Cointegration | bar | pairs_s17, s17_19 | 2 | STAT-001 |
 
 ## STAT-002 — Engle-Granger, Johansen, ADF, KPSS, half-life ile çift seçimi.  ·  durum: Planlandı
+- `RES-006` (kayıt (result)): need_target (lead_lag->STAT-002, regime->REG-001, calibration->PROB-002, risk_simulation->VAL-005).
+- `MQTP_MODEL_FAMILIES.md:15` (belge): | lead_lag | SM09, SM29, SM30 | need_target | hedef gerekli | çapraz korelasyon, VAR, Granger: öncü-gecikmeli ilişki; değerlendirme hedefi S11 araştırmasında -> STAT-002 |
+- `MQTP_MODEL_FAMILIES.md:41` (belge): | SM09 | Cross-Correlation & Lead-Lag | MEDIUM | — | STAT-002 |
+- `MQTP_MODEL_FAMILIES.md:42` (belge): | SM29 | VAR | HIGH | — | STAT-002 |
+- `MQTP_MODEL_FAMILIES.md:43` (belge): | SM30 | Granger Causality | MEDIUM | — | STAT-002 |
+- `MQTP_MODEL_FAMILIES.md:45` (belge): | SM11 | ADF Stationarity Test | LOW | — | STAT-002 |
+- `MQTP_MODEL_FAMILIES.md:46` (belge): | SM12 | AR(1) & Half-life | LOW | strategy_agent/suite/pairs_s17.py | STAT-002 |
 - `MQTP_MODEL_INVENTORY.md:52` (belge): | SM09 | Cross-Correlation & Lead-Lag | bar | — | 1 | STAT-002 |
 - `MQTP_MODEL_INVENTORY.md:54` (belge): | SM11 | ADF Stationarity Test | bar | — | 1 | STAT-002 |
 - `MQTP_MODEL_INVENTORY.md:55` (belge): | SM12 | AR(1) & Half-life | bar | pairs_s17 | 1 | STAT-002 |
@@ -190,6 +238,7 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `MQTP_MODEL_INVENTORY.md:73` (belge): | SM30 | Granger Causality | çevrimdışı | — | 1 | STAT-002 |
 
 ## STAT-003 — Kalman Filter ve Rolling OLS ile dinamik hedge ratio.  ·  durum: Planlandı
+- `MQTP_MODEL_FAMILIES.md:36` (belge): | SM05 | OLS Rolling Regression | LOW | — | STAT-003 |
 - `MQTP_MODEL_INVENTORY.md:48` (belge): | SM05 | OLS Rolling Regression | bar | — | 1 | STAT-003 |
 
 ## ORCH-001 — Mevcut ve Quant orkestratör karşılaştırması.  ·  durum: Planlandı

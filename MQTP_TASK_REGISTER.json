@@ -451,12 +451,28 @@
    "code": "RES-006",
    "phase": "RES",
    "title": "Model aileleri karşılaştırması ve gereksiz modellerin ayrıştırılması.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
-   "commits": [],
-   "tests": []
+   "status": "Geliştirildi (mqtp-res; CI bekleniyor; gerçek veri kanıtı hedef PC'de)",
+   "decision": "TUT (registry kategorileri/bağımlılıkları, model_inventory kullanım bilgisi) + YENİ (aile tanımı + veriyle kanıt + öneri). SİL kararı YOK: kanıt gerçek veriyle gelmeden ve kullanıcı onayı olmadan model silinmez/kapatılmaz (registry kimlikleri kalıcı).",
+   "existing": "registry'de 11 kategori ve bağımlılıklar var; envanterde 23 model çalışma zamanında kullanılmıyor (AUD-005 T4). Aynı soruyu yanıtlayan modeller (oynaklık SM13/SM14/SM27, kovaryans SM15/SM16, korelasyon SM07/SM08, konum SM02/SM03/SM04) birbirine karşı hiç ölçülmemiş; SM23 yalnız tek bölünmede lojistikle Brier karşılaştırması veriyor. Mükerrerlik için tek bilinen bulgu backtest/proof.py SM25/SM31 kopyaları (T3 -> VAL-004/005).",
+   "result": "research/families.py: 35 model 15 ailede (her model tek ailede, testle). Kanıt türü aile başına: forecast (volatility: SM13/SM14/SM27, QLIKE; covariance: SM15/SM16, Gauss NLL) - kayan başlangıç, yalnız geçmiş veri (ileriye bakma testi), Model Confidence Set (arch MCS, %10) + şampiyona karşı eşli kayıp karşılaştırması (RES-003); redundancy (descriptive SM02/SM03/SM04, correlation SM07/SM08) - başlık çıktılarının Spearman korelasyonu, |rho|>=0.95 aday; structural (trend, mean_reversion, probability, validation, anomaly, cross_section, portfolio_risk) gerekçeli; need_target (lead_lag->STAT-002, regime->REG-001, calibration->PROB-002, risk_simulation->VAL-005). recommendations(): KEEP_ALL / CANDIDATE_REDUNDANT / CANDIDATE_DOMINATED / NEED_TARGET / STRUCTURAL / NEED_DATA. Model çağrıları StatEngine.run(source='research'). Düzenek doğrulaması: GARCH üretimi veride MCS yalnız SM27'yi tutuyor, SM13 dışarıda. tools/res_families.py: --static -> MQTP_MODEL_FAMILIES.md (veri içermez, güncellik CI'da); gerçek veri: gölden (DuckDB ≤2 GB, 4 iş parçacığı) kapanışlar, istenen aralık yoksa 1m'den türetir, çıktı data/research/families/*.json+md. 2 sembol x ~3000 bar ~4-5 sn. Canlı davranış değişmedi.",
+   "commits": [
+    "476778e testler",
+    "93be3fa families.py + res_families.py"
+   ],
+   "tests": [
+    "tests/test_mqtp_res006.py (9): 35 model tek ailede + görev kodları kayıtta, GARCH verisinde doğru model, ileriye bakma yok, kovaryans + QLIKE, mükerrerlik tespiti, uçtan uca + run_log source=research, belge güncel, göl yükleyici + CLI (Parquet), 1m yedek yolu",
+    "tam paket: CI (mqtp-res)"
+   ],
+   "deferred_to": [
+    {
+     "task": "RES-007",
+     "item": "RES-006 önerileri (CANDIDATE_REDUNDANT / CANDIDATE_DOMINATED) gerçek veri kanıtıyla kullanıcıya sunulur; model kapatma / 'araştırma dışı' işaretleme / geri alma RES-007 akışında ve kullanıcı onayıyla. Gerçek veri koşusu 20.12 hatırlatmasında (tools/res_families.py)."
+    },
+    {
+     "task": "PROB-002",
+     "item": "SM22/SM23 eşli karşılaştırma için test dönemindeki gözlem başı olasılık tahminleri gerekir (bugün yalnız toplu Brier dönüyor); hedef: işlem sonucu etiketi."
+    }
+   ]
   },
   {
    "code": "RES-007",
