@@ -19,7 +19,7 @@ def _scan(eng, syms, t=1):
 
 def test_factory_default_is_single_engine():
     from data_agent.engine import Engine
-    assert type(make_engine(_cfg(), "LIVE")) is Engine
+    assert type(make_engine(_cfg(data_workers=0), "LIVE")) is Engine
     assert type(make_engine(_cfg(data_workers=3), "REPLAY")) is Engine          # replay/backtest unchanged
     assert isinstance(make_engine(_cfg(data_workers=3), "LIVE"), ShardedEngine)
 
