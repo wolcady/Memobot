@@ -76,17 +76,15 @@ Hedef PC'de ilk kurulum sırası:
 4. Ayarlar varsayılandan başlar.  Demo hesaptaki açık pozisyonlar: ilk açılışta mutabakatla görülür (ya da önceden kapat).
 5. Sonra DATA-011/012 ve hedef PC doğrulamaları (aşağıdaki liste) bu temiz veriyle.
 
-## Sıradaki (19.12.2026 01:40)
-**Durum:** Hedef PC kuruldu ve bot `mqtp` dalından Binance Demo'da çalışıyor (19.12.2026 ~00:55'ten beri, çok coin, tüm
-stratejiler açık). 24 saatlik referans koşusu sürüyor -> **20.12.2026 ~01:00'da** `python -m tools.data001_report`.
-Bu sürede `mqtp`'ye kod gönderilmez (bekçi/güncelleyici o anki dalı izler; gönderim = yeniden başlatma = yeni girişler
-kapanır = referans bozulur). Yeni iş `mqtp-data011` dalında.
-Hedef PC'de tamamlananlar: kurulum (C:\Bots\Memobot-Kripto, .venv, config.local.yaml), saat senkronu (google/cloudflare,
-900 sn; sapma ~27 ms), testler 1204 yeşil, DATA-004 (2650 dosya, 180 MB, hepsi OK), DATA-005 (15m 103.866/103.872
-birebir; 6 bar Binance arşiv istisnası), DATA-009 (göl hatasız, funding/metrics sütunları doğru).
-`mqtp-data011` dalında (CI yeşil, henüz mqtp'ye alınmadı): DATA-011 1. dilim (EventBus), DATA-012 1. dilim (/api/health).
-**Rapor gelince sırayla:** (1) rapordan DATA-001 gecikme, DATA-007 MATCH, DATA-008 kopma, saat, DATA-010 trade_flow,
-bellek/CPU -> MQTP_AUD004_OLCUM.md "Hedef PC referansı" + görev kaydı; (2) mqtp-data011 -> mqtp (kullanıcıya haber:
-bot yeniden başlar, yeni girişleri tekrar açsın); (3) DATA-011 2. dilim gerekli mi (CPU/gecikme sayısına göre);
-(4) DATA-012 kesinti/geçiş testleri (ağ kesintisi, USB yedek yok, yeniden başlatma, güncelleme); (5) DATA-006 ilk
-taşıma/yedek turu 14 gün sonra (~02.01.2027); (6) bütün kabul ölçütleri yeşilse DATA fazını kapat.
+## Sıradaki (20.12.2026 01:55) — DATA kapanış planı (kullanıcı: DATA bitmeden başka faza geçilmez)
+İlk 24 sa hedef PC referansı (20.12): DATA-001 ve DATA-007 kabul DEĞİL (kök neden tek süreç + GC; DATA-007'de
+karşılaştırma tanımı - arşivle kanıtlandı). Sıra:
+1. [şimdi] mqtp-data011 -> mqtp: zamanlanmış GC, yeni mutabakat kuralı (birikimli hacim/taker, BOUNDARY,
+   AGG_BEHIND), EventBus, /api/health (psutil). Bot yeniden başlar -> yeni girişler elle açılır; risk kilidi ele alınır.
+   Ara 24 sa ölçüm (GC etkisi, yeni MATCH oranı).
+2. [geliştirme, mqtp-data011] DATA-011 2. dilim (Seçenek A, MQTP_DATA011_TASARIM.md, 7 adım) + DATA-012 kesinti/geçiş
+   otomatik testleri.
+3. Çok çekirdek -> mqtp (performance.data_workers), 24 sa kabul ölçümü: DATA-001, 003, 007, 008, 010, bellek/CPU.
+4. Kısa işler: DATA-002 benchmark hedef PC'de; DATA-006 bir taşıma/yedek turu (gerekirse raw_hot_days geçici 2);
+   DATA-012 gerçek PC oturumu (kablo/USB/yeniden başlatma).
+5. Hepsi yeşil -> DATA fazı kapanır.
