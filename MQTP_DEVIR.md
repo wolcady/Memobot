@@ -103,7 +103,7 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 ## RES-005 — Aynı veri ve koşullarda kontrollü A/B deneyleri.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
 - `RES-003` (kayıt (açık)): A/B deneyleri karşılaştırmayı research.champion.compare ile yapacak (aynı veri kuralı: alignment/min_coverage).
 
-## RES-007 — Aktivasyon, devre dışı bırakma, sürüm ve rollback.  ·  durum: Geliştirildi (mqtp-res; CI bekleniyor)
+## RES-007 — Aktivasyon, devre dışı bırakma, sürüm ve rollback.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
 - `RES-003` (kayıt (açık)): compare() 'promotion: NONE' döner; terfi / devreden çıkarma / geri alma akışı ve kullanıcı onayı RES-007'de.
 - `RES-006` (kayıt (açık)): RES-006 önerileri (CANDIDATE_REDUNDANT / CANDIDATE_DOMINATED) gerçek veri kanıtıyla kullanıcıya sunulur; model kapatma / 'araştırma dışı' işaretleme / geri alma RES-007 akışında ve kullanıcı onayıyla. Gerçek veri koşusu 20.12 hatırlatmasında (tools/res_families.py).
 
