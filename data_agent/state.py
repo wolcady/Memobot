@@ -72,7 +72,8 @@ class SymState:
         # DATA-007 işlem mutabakatı: bar açılışı -> [taban hacim, işlem sayısı, taker alış hacmi] (aggTrade'lerden)
         self.bar_trades: dict[int, list] = {}
         self.agg_first_ms: int | None = None          # bu oturumda ilk aggTrade'in işlem zamanı (öncesi kısmi)
-        self.recon = {"MATCH": 0, "MISMATCH": 0, "PARTIAL": 0, "REPAIR_PENDING": 0}
+        self.recon = {"MATCH": 0, "MISMATCH": 0, "PARTIAL": 0, "REPAIR_PENDING": 0, "AGG_BEHIND": 0}
+        self.agg_max_ms: int | None = None            # alınan en geç aggTrade zamanı (bar sonu görüldü mü?)
         self.recon_last: list[dict] = []              # son uyuşmazlıklar (en çok 20)
         # DATA-010 likidasyon: bar açılışı -> [uzun_adet, uzun_usdt, kısa_adet, kısa_usdt] (Binance anlık görüntüsü)
         self.liq_bars: dict[int, list] = {}

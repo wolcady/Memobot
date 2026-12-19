@@ -144,6 +144,10 @@ DEFAULTS = {
         # Çok çekirdek: WebSocket okuma (TLS, çerçeve, JSON ayrıştırma) ayrı bir "ağ sürecinde".  scan = taranan
         # coinlerin bağlantıları, all = çekirdek coinler dahil hepsi, off = eski davranış (tek süreç).  Veri atlanmaz.
         "feed_process": "scan",
+        # GC: scheduled = otomatik tam toplama kapalı, her barın ortasında (açılış + gc_full_offset_s) bir tam toplama;
+        # auto = Python varsayılanı.  Hedef PC ölçümü: tam toplama ort ~1 sn, rastgele anda karar yolunu durduruyordu.
+        "gc_mode": "scheduled",
+        "gc_full_offset_s": 450,
         "raw_writer_thread": True,       # ham kayıt sıkıştırma + diske yazma ayrı iş parçacığında
         "proof_max_variants": 40,        # Kanıt Masası: bir backtest işinde en fazla bu kadar ek varyant koşusu
     },
@@ -479,6 +483,10 @@ def _check_perf(data: dict) -> None:
     lg = rc.get("tailscale_logins", []) if isinstance(rc, dict) else None
     if not isinstance(lg, list) or not all(isinstance(x, str) and "@" in x and x.strip() == x and x for x in lg):
         errs.append("remote_control.tailscale_logins Tailscale hesap adreslerinin listesi olmalı (örn. [\"ad@gmail.com\"])")
+    if str(perf.get("gc_mode", "scheduled")) not in ("scheduled", "auto"):
+        errs.append("performance.gc_mode scheduled / auto olmalı")
+    if not 60 <= float(perf.get("gc_full_offset_s", 450)) <= 840:
+        errs.append("performance.gc_full_offset_s 60..840 olmalı (karar anlarından uzak)")
     if str(perf.get("feed_process", "scan")) not in ("scan", "all", "off"):
         errs.append("performance.feed_process scan / all / off olmalı")
     if not isinstance(perf.get("raw_writer_thread", True), bool):

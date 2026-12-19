@@ -7,7 +7,7 @@ from data_agent import common as C
 from .helpers import BASE, IV, SYM, Feed, agg, candle, prepared_engine, ws_kline
 
 
-def _bar(n_trades=10, kline_n=None, kline_v=None, first_t=None, skip_ids=()):
+def _bar(n_trades=10, kline_n=None, kline_v=None, first_t=None, skip_ids=(), next_bar_trade=True):
     f = Feed()
     eng = prepared_engine(f, BASE - IV)
     st = eng.syms[SYM]
@@ -28,6 +28,8 @@ def _bar(n_trades=10, kline_n=None, kline_v=None, first_t=None, skip_ids=()):
     c.trades = n_trades if kline_n is None else kline_n
     c.taker_buy_base = buy if not skip_ids else D(2) * sum(1 for i in range(1, n_trades + 1) if i % 3)
     t_close = BASE + IV + 50
+    if next_bar_trade:                                      # trade stream has passed the bar end (normal case)
+        eng.process(f.rec("ws.aggTrade", agg(n_trades + 1, q="1", t=BASE + IV + 20), BASE + IV + 20))
     eng.process(f.rec("ws.kline", ws_kline(c), t_close))
     eng.tick(t_close + eng.cfg.close_grace_ms + 10)
     return eng, st
@@ -78,3 +80,8 @@ def test_view_totals():
     assert r["MISMATCH"] == 1 and r["match_ratio"] == 0.0 and r["mismatch_by_symbol"] == {SYM: 1}
     assert r["last_mismatches"][0]["symbol"] == SYM
     assert C.INTERVAL_MS == IV
+
+
+def test_trade_stream_not_past_bar_end_is_agg_behind_not_mismatch():
+    eng, st = _bar(next_bar_trade=False)
+    assert st.recon["AGG_BEHIND"] == 1 and st.recon["MISMATCH"] == 0 and st.recon["MATCH"] == 0

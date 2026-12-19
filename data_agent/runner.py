@@ -243,6 +243,14 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
         await asyncio.sleep(backoff * random.uniform(0.5, 1.0) + random.uniform(0, backoff * 0.3))
 
 
+GC_GEN2_OFF = 10 ** 9          # otomatik tam toplama fiilen kapalı (zamanlanmış olan çalışır)
+INTERVAL_S = 900
+
+
+def gc_scheduled(cfg) -> bool:
+    return str(getattr(getattr(cfg, "performance", None), "gc_mode", "scheduled")) == "scheduled"
+
+
 class LiveRunner:
     def __init__(self, cfg):
         import os
@@ -1177,6 +1185,14 @@ class LiveRunner:
         if t0 < GC_YOUNG:
             gc.set_threshold(GC_YOUNG, t1, t2)
         METRICS.gauge("gc.threshold0", gc.get_threshold()[0])
+        if gc_scheduled(self.cfg):
+            # DATA-001 hedef PC ölçümü: tam toplama ort ~1 sn duraklatıyor ve rastgele anda (çoğu kez bar kapanışında,
+            # en yoğun anda) geliyordu.  Otomatik tam toplama kapatılır, aynı iş her barın SAKİN ortasında yapılır.
+            # Veri düşmez: duraklama sırasında gelenler kuyrukta bekler.  Bellek: her bar bir tam toplama (önceki
+            # ölçümde ~16 dakikada bir oluyordu - aynı sıklık).
+            t0, t1, _t2 = gc.get_threshold()
+            gc.set_threshold(t0, t1, GC_GEN2_OFF)
+            self.tasks.append(asyncio.create_task(self._gc_full_scheduler()))
         while not self.stop.is_set():
             a = time.perf_counter()
             await asyncio.sleep(0.25)
@@ -1184,6 +1200,26 @@ class LiveRunner:
             METRICS.timing("loop.lag", max(0.0, lag))
             if lag > 500:
                 METRICS.inc("loop.lag_over_500ms")
+
+    async def _gc_full_scheduler(self):
+        """Her 15 dakikalık barın ortasında (bar açılışı + performance.gc_full_offset_s) bir tam toplama."""
+        import gc
+        off = float(getattr(self.cfg.performance, "gc_full_offset_s", 450))
+        while not self.stop.is_set():
+            now = time.time()
+            iv = INTERVAL_S
+            nxt = now - now % iv + off
+            if nxt <= now + 1:
+                nxt += iv
+            try:
+                await asyncio.wait_for(self.stop.wait(), timeout=nxt - now)
+                return
+            except asyncio.TimeoutError:
+                pass
+            a = time.perf_counter()
+            n = gc.collect(2)
+            METRICS.timing("gc.scheduled_full", (time.perf_counter() - a) * 1000)
+            METRICS.gauge("gc.scheduled_full_collected", n)
 
     REWARM_EVERY_S = 300
 

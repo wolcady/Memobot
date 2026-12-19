@@ -354,6 +354,8 @@ class Engine:
             return
         if st.agg_first_ms is None:
             st.agg_first_ms = t
+        if st.agg_max_ms is None or t > st.agg_max_ms:
+            st.agg_max_ms = t
         acc = st.bar_trades.get(t - t % C.INTERVAL_MS)
         if acc is None:
             acc = st.bar_trades[t - t % C.INTERVAL_MS] = [C.D("0"), 0, C.D("0")]
@@ -376,6 +378,10 @@ class Engine:
             res = "PARTIAL"
         elif st.agg_missing > 0:
             res = "REPAIR_PENDING"
+        elif st.agg_max_ms is None or st.agg_max_ms < bo + C.INTERVAL_MS:
+            # bar kapandığında aggTrade akışı henüz bar sonunu geçmedi (iki ayrı bağlantı: kline 'market', işlemler
+            # 'public'): son işlemler gelmemiş olabilir -> karşılaştırma yapılmaz, fark sayılmaz
+            res = "AGG_BEHIND"
         else:
             v, n, tb = acc if acc is not None else (C.D("0"), 0, C.D("0"))
             diff = {k: (str(a), str(b)) for k, a, b in (("volume", v, c.v_base), ("trades", n, c.trades),

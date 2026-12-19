@@ -157,7 +157,7 @@ def _recon(eng) -> dict | None:
     syms = getattr(eng, "syms", None)
     if not syms:
         return None
-    tot = {"MATCH": 0, "MISMATCH": 0, "PARTIAL": 0, "REPAIR_PENDING": 0}
+    tot = {"MATCH": 0, "MISMATCH": 0, "PARTIAL": 0, "REPAIR_PENDING": 0, "AGG_BEHIND": 0}
     worst, last = {}, []
     for sym, st in syms.items():
         r = getattr(st, "recon", None) or {}
