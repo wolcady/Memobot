@@ -269,7 +269,8 @@ class LiveRunner:
         for cls in (Orchestrator, RiskManager, ExecutionAgent, StrategyAgent, StrategyCoordinator):
             cls.records_max = max(1000, win)
         self.storage = Storage(os.path.join(root, "agent.db"))
-        self.engine = Engine(cfg, "LIVE")
+        from .sharded import make_engine
+        self.engine = make_engine(cfg, "LIVE")          # DATA-011: performance.data_workers (0 = tek motor)
         base_seq = int(self.storage.get_checkpoint("ingest_seq", 0)) + 10_000   # skip any lost tail
         # compression + file writes on the recorder's own thread (the line itself is built here, at write time)
         self.recorder = RawRecorder(os.path.join(root, "raw"), cfg.storage.raw_rotate_s,

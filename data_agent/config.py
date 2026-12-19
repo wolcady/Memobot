@@ -146,6 +146,10 @@ DEFAULTS = {
         "feed_process": "scan",
         # GC: scheduled = otomatik tam toplama kapalı, her barın ortasında (açılış + gc_full_offset_s) bir tam toplama;
         # auto = Python varsayılanı.  Hedef PC ölçümü: tam toplama ort ~1 sn, rastgele anda karar yolunu durduruyordu.
+        # DATA-011 2. dilim: veri işçileri.  0 = tek motor (bugünkü davranış).  N > 0: semboller N motora bölünür
+        # (çekirdek coinler işçi 0'da).  transport: inproc (aynı süreç; arayüz testi) | process (ayrı çekirdekler).
+        "data_workers": int(os.environ.get("MEMOBOT_DATA_WORKERS", "0") or 0),
+        "data_worker_transport": os.environ.get("MEMOBOT_DATA_WORKER_TRANSPORT", "inproc"),
         "gc_mode": "scheduled",
         "gc_full_offset_s": 450,
         "raw_writer_thread": True,       # ham kayıt sıkıştırma + diske yazma ayrı iş parçacığında
