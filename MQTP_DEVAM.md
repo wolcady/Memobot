@@ -1,6 +1,6 @@
 # MQTP-2026 — yeni sohbete devir notu (her faz kapanışında güncellenir)
 
-Son güncelleme: 19.12.2026 · Faz: **DATA açık (hedef PC doğrulaması sürüyor)** + **RES paralel** (dal `mqtp-res`) · Şu an: **RES-001**
+Son güncelleme: 19.12.2026 · Faz: **DATA açık (hedef PC doğrulaması sürüyor)** + **RES geliştirildi (8/8, dal `mqtp-res`, CI yeşil; mqtp'ye alınmadı)**
 
 ## Kullanıcı ve çalışma biçimi
 - Kullanıcı: wolcady. Yanıtlar **Türkçe**, kısa ve net (caveman modu). Kodlar/raporlar Türkçe.
@@ -73,6 +73,19 @@ DATA fazı hedef PC'de doğrulamalar bitmeden **KAPANMAZ** (değişmedi). Yeni: 
 - Birleştirme sırası (rapor sonrası, kullanıcı onayıyla): `mqtp-data011` -> `mqtp`, sonra `mqtp-res` -> `mqtp`.
 - Her görev başında `MQTP_DEVIR.md`'de görev kodunun bölümü okunur (ertelenen/atanan işler).
 - RES görevleri de görev akışına uyar; her görev sonunda kullanıcıya özet, "devam" gelmeden sonraki göreve geçilmez.
+
+## RES fazı (19.12.2026, dal `mqtp-res`)
+RES-001..008 geliştirildi; ayrıntı görev kaydında, ertelenenler `MQTP_DEVIR.md`'de. Özet:
+- `statlib`: çıktı sözleşmesi (statlib-output-1, min örneklem motorda), code_hash + yalnız-ekle sürüm defteri
+  (`statlib/model_versions.json`, CI kapısı), çalıştırma kaydı (KAPALI), ayar sürümleri + birebir geri alma + model emekliliği.
+- `research/`: champion.py (eşli, SPA/StepM, arch), shadow.py (gölge politikalar, karar kayıtları üzerinde),
+  ab.py (aynı veri/koşul A/B, A/A), families.py (15 aile, MCS), lifecycle.py (kanıtlı terfi, tek doğrulanmamış
+  değişiklik, hash zinciri), report.py (panel + rapor bölümü). Araştırma paketi emir/canlı koda import edemez (test).
+- Araçlar: `tools.res_shadow` (bot DB salt-okunur), `tools.res_families` (göl), `tools.model_versions`, `tools.mqtp_devir`.
+- Yeni bağımlılık: `arch` (requirements.txt). config `research.*` hepsi KAPALI (panel, rapor bölümü, günlük gölge).
+**RES kapanışı için:** (1) `mqtp-data011` -> `mqtp`, sonra `mqtp-res` -> `mqtp` (kullanıcı onayı; bot yeniden başlar);
+(2) hedef PC'de `pip install -r requirements.txt`; (3) gerçek veri koşuları: `tools.res_shadow`, `tools.res_families`
+(20.12 01:45 hatırlatması); (4) kullanıcı isterse `config.local.yaml` -> `research: {panel_enabled: true, report_section: true}`.
 
 ## Taşıma kararı (kullanıcı, 15.12.2026)
 Hedef PC 2-3 gün içinde hazır. **Laptoptan HİÇBİR ŞEY taşınmaz; her şey sıfırdan** (piyasa verisi, ayar JSON'ları,

@@ -514,12 +514,25 @@
    "code": "RES-008",
    "phase": "RES",
    "title": "Araştırma paneli ve otomatik rapor.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
-   "commits": [],
-   "tests": []
+   "status": "Geliştirildi (mqtp-res; CI bekleniyor)",
+   "decision": "TUT (günlük rapor çatısı + bölüm düzeni, rapor iş parçacığı, Araştırma menü grubu, /api/stats yerel değişiklik koruması) + YENİ (araştırma özeti, rapor bölümü, günlük gölge koşusu, /api/research, Araştırma Laboratuvarı sayfası) - hepsi config research.* ile KAPALI gelir",
+   "existing": "Günlük rapor (reports/daily.py) bölüm bölüm üretiliyor (bulut optimizasyonu, haber duygu gölgesi dahil), rapor üretimi ayrı iş parçacığında (asyncio.to_thread). Arayüzde 'Araştırma' grubu (Backtest, Raporlar, İstatistik Model Kütüphanesi). RES-003..007 çıktıları (gölge, aile, A/B, yaşam döngüsü, motor sürümleri) yalnız dosyada/programatik; görünür bir yer yok. Devir: RES-004 (düzenli gölge koşusu + rapor), RES-005 (A/B gerçek veriyle başlatma + arayüz), RES-007 (sürüm/geri alma/emeklilik/yaşam döngüsü arayüzü).",
+   "result": "research/report.py summary(): data/research/{shadow,families,ab,lifecycle} + StatEngine; yalnız okur, bölüm başına hata izolasyonu, kayıt yoksa NO_RECORD + nasıl üretileceği; lines(): rapor Markdown bölümü; run_daily_shadow(): tools.res_shadow salt-okunur. config research {panel_enabled, report_section, daily_shadow, shadow_days} hepsi false (DEFAULTS + config.yaml açıklamalı). reports/daily.py: report_section açıksa body.research + 'Araştırma laboratuvarı' bölümü (hata raporu durdurmaz). reports/service.py: daily_shadow açıksa rapordan önce gölge koşusu (rapor iş parçacığında, canlı döngü değil). memobot/api.py research_api: GET /api/research/summary (kapalıysa {enabled:false}); POST stat/rollback, stat/retire, stat/unretire, lifecycle/transition - panel açık + yalnız 127.0.0.1 + confirm; retire motor+kayıt birlikte (RES-007 retire_model), unretire kaydı 'reopen' eder. ui/index.html: Araştırma -> Araştırma Laboratuvarı sayfası (gölge, aileler, A/B, yaşam döngüsü, ayar sürümleri 'Bu sürüme dön', emekli et/kaldır; onay kutusu). Canlı karar yolu değişmedi; bayraklar kapalıyken davranış öncekiyle aynı.",
+   "commits": [
+    "438e816 testler",
+    "fb49d9d panel + rapor + API + arayüz"
+   ],
+   "tests": [
+    "tests/test_mqtp_res008.py (9): özet boş/dolu + Markdown, bozuk bölüm izole, rapor bölümü varsayılan kapalı/açık (gerçek D.build), günlük gölge bayrağı + hata izolasyonu, gölge koşusu bot DB'lerinden, API kapalı, API açık (yerel/confirm/retire/unretire/rollback/geçiş), yapılandırma varsayılanları kapalı, arayüz bağlı",
+    "hedefli: config_local, adim4, opt004_t27, news_sentiment, opt003_statlib, reports yeşil; ui JS sözdizimi node ile denetlendi",
+    "tam paket: CI (mqtp-res)"
+   ],
+   "deferred_to": [
+    {
+     "task": "REP-002",
+     "item": "A/B'yi gerçek veriyle arayüzden başlatma (RES-005 devri): BacktestService.load_for_optimizer + validate_params(overrides) ile kol başına ayar, optimizer_service gibi ayrı süreç/arka plan işi (canlıyla yarışmaz; uzun deneyler bulutta), sonuç data/research/ab/ab_*.jsonl (research.ab.record) -> panel zaten okuyor; kolların özsermaye eğrileri grafiği."
+    }
+   ]
   },
   {
    "code": "VAL-001",

@@ -93,21 +93,26 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `RES-006` (kayıt (result)): covariance: SM15/SM16, Gauss NLL) - kayan başlangıç, yalnız geçmiş veri (ileriye bakma testi), Model Confidence Set (arch MCS, %10) + şampiyona karşı eşli kayıp karşılaştırması (RES-003);
 - `RES-007` (kayıt (existing)): Araştırma çıktıları (RES-003/004/005/006 hükümleri) için terfi akışı yok (promotion: NONE).
 - `RES-007` (kayıt (result)): CHALLENGER için kanıt şart (RES-003/005/006 çıktısından evidence_from: status OK + CHALLENGER_BETTER + comparison_id/experiment_id);
+- `RES-008` (kayıt (existing)): RES-003..007 çıktıları (gölge, aile, A/B, yaşam döngüsü, motor sürümleri) yalnız dosyada/programatik;
 
 ## RES-004 — Gölge mod alternatif sinyal, boyut ve risk kararları.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
 - `RES-001` (kayıt (açık)): Motoru atlayan doğrudan çağıranlar (coordinator/scoring canlı; S17/S19/optfilters kapalı; orchestrator/stat_shadow kullanılmıyor) StatEngine.run sözleşmesine ve çalıştırma kaydına geçmiyor. Gölge çağrıları motor üzerinden; canlı çağıranın geçişi kullanıcı onayıyla. (Düzeltme 19.12, RES-004 incelemesi: orchestrator/stat_shadow.py hiçbir yerden çağrılmıyor, yalnız testlerde; canlı yolda doğrudan çağıran yalnız coordinator/scoring (SM20/SM21).)
 - `RES-002` (kayıt (açık)): Aynı iş (RES-001'den): doğrudan çağıranlar çalıştırma kaydına düşmüyor; karar snapshot'ındaki model_versions/model_config_hashes alanları boş kalıyor. (Düzeltme 19.12, RES-004 incelemesi: orchestrator/stat_shadow.py hiçbir yerden çağrılmıyor, yalnız testlerde; canlı yolda doğrudan çağıran yalnız coordinator/scoring (SM20/SM21).)
+- `RES-008` (kayıt (existing)): Devir: RES-004 (düzenli gölge koşusu + rapor), RES-005 (A/B gerçek veriyle başlatma + arayüz), RES-007 (sürüm/geri alma/emeklilik/yaşam döngüsü arayüzü).
 - `MQTP_MODEL_INVENTORY.md:92` (belge): (kapılarla kapalı); sözleşme onlara uygulanmaz -> RES-004 (MQTP_DEVIR.md).
 - `MQTP_MODEL_INVENTORY.md:109` (belge): `orchestrator/stat_shadow` hiçbir yerden çağrılmıyor - 19.12 düzeltmesi) kaydedilmez. Canlı koda dokunulmadı (araştırma kodu canlıyı değiştiremez) -> RES-004 gölge mod çağrıları
 
 ## RES-005 — Aynı veri ve koşullarda kontrollü A/B deneyleri.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
 - `RES-003` (kayıt (açık)): A/B deneyleri karşılaştırmayı research.champion.compare ile yapacak (aynı veri kuralı: alignment/min_coverage).
+- `RES-008` (kayıt (existing)): Devir: RES-004 (düzenli gölge koşusu + rapor), RES-005 (A/B gerçek veriyle başlatma + arayüz), RES-007 (sürüm/geri alma/emeklilik/yaşam döngüsü arayüzü).
 
 ## RES-007 — Aktivasyon, devre dışı bırakma, sürüm ve rollback.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
 - `RES-003` (kayıt (açık)): compare() 'promotion: NONE' döner; terfi / devreden çıkarma / geri alma akışı ve kullanıcı onayı RES-007'de.
 - `RES-006` (kayıt (açık)): RES-006 önerileri (CANDIDATE_REDUNDANT / CANDIDATE_DOMINATED) gerçek veri kanıtıyla kullanıcıya sunulur; model kapatma / 'araştırma dışı' işaretleme / geri alma RES-007 akışında ve kullanıcı onayıyla. Gerçek veri koşusu 20.12 hatırlatmasında (tools/res_families.py).
+- `RES-008` (kayıt (existing)): Devir: RES-004 (düzenli gölge koşusu + rapor), RES-005 (A/B gerçek veriyle başlatma + arayüz), RES-007 (sürüm/geri alma/emeklilik/yaşam döngüsü arayüzü).
+- `RES-008` (kayıt (result)): retire motor+kayıt birlikte (RES-007 retire_model), unretire kaydı 'reopen' eder.
 
-## RES-008 — Araştırma paneli ve otomatik rapor.  ·  durum: Planlandı
+## RES-008 — Araştırma paneli ve otomatik rapor.  ·  durum: Geliştirildi (mqtp-res; CI bekleniyor)
 - `RES-004` (kayıt (açık)): tools/res_shadow.py elle çalışıyor; düzenli koşu (ör. günlük, düşük öncelik) ve günlük rapora gölge bölümü (politika başına eşli sayı, hüküm, ortalama R farkı) RES-008'de.
 - `RES-005` (kayıt (açık)): A/B bugün yalnız programatik (run_ab). Gerçek veriyle başlatma: BacktestService.load_for_optimizer + validate_params(overrides) ile kol başına ayar, optimizer_service gibi arka plan işi + arayüz/rapor (deney listesi, hüküm). Uzun deneyler bulutta (GitHub Actions) koşabilir.
 - `RES-007` (kayıt (açık)): StatEngine versions/rollback/retire ve lifecycle view için API + arayüz (yerel, onaylı) ve rapor bölümü; bugün yalnız programatik.
@@ -288,6 +293,9 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `MQTP_DONANIM.md:55` (belge): | `backtest_workers: "auto"` = çekirdek−1 (hedef PC'de 27) | Kural 1 ile çelişir (iki bot + günlük kullanım) | **Düzeltildi:** `auto` en çok 4 (`AUTO_WORKER_CAP`); elle sayı korunur. 28 iş parçacığı limiti gevşetebilir ama **ölçmeden artır…
 - `MQTP_DONANIM.md:58` (belge): | `aud004_probe` python süreçlerini ayıramıyordu (PID 20096/22988 belirsiz) | İki bot aynı makinede → ayrım şart | **Düzeltildi:** probe 1.1 python.exe yolunu yazar; her bot kendi venv'inde çalışmalı (INFRA-005) |
 - `MQTP_DONANIM.md:60` (belge): | Port 8787, bulut senk. 01:17 UTC, günlük rapor/e-posta saatleri | Hisse botuyla çakışmamalı (kural 5) | INFRA-005: iki botun port + zamanlanmış iş tablosu |
+
+## REP-002 — Champion–Challenger, equity curve, risk ve ekonomik fayda.  ·  durum: Planlandı
+- `RES-008` (kayıt (açık)): A/B'yi gerçek veriyle arayüzden başlatma (RES-005 devri): BacktestService.load_for_optimizer + validate_params(overrides) ile kol başına ayar, optimizer_service gibi ayrı süreç/arka plan işi (canlıyla yarışmaz; uzun deneyler bulutta), sonuç data/research/ab/ab_*.jsonl (research.ab.record) -> panel zaten okuyor; kolların özsermaye eğrileri grafiği.
 
 ## LIVE-001 — Champion ve risk parametrelerini sabitleme.  ·  durum: Planlandı
 - `RES-007` (kayıt (açık)): tuner sürümleri (strategy_params) lifecycle kaydına otomatik bağlanmıyor; şampiyon sabitlenirken tuner PENDING/APPROVED = lifecycle PROMOTION_PENDING/APPROVED eşlenmeli (tek doğrulanmamış değişiklik kuralı tuner'a da uygulanmalı).
