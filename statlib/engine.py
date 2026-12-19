@@ -38,6 +38,9 @@ STATUSES = ("OK", "INSUFFICIENT_SAMPLE", "INVALID_INPUT", "FIT_FAILED", "ERROR",
 IDENTITY_FIELDS = ("model_id", "model_version", "code_hash", "config_hash", "mode", "latency_ms")   # code_hash: RES-002
 # a non-OK result carries only these (no estimate numbers): identity + diagnostics
 _NON_OK_KEYS = ("status", "reason", "error", "note")
+# MQTP RES-007: model lifecycle + config versions / rollback
+VERSIONED_KEYS = ("global_enabled", "models", "links", "run_log", "model_status")
+LIFECYCLE_STATES = ("RETIRED",)              # absent = normal; RETIRED = research decision, cannot be enabled
 
 
 def _first_len(a):
@@ -89,13 +92,23 @@ def _hash(obj) -> str:
     return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()[:16]
 
 
+def _versioned(cfg) -> dict:
+    return {k: copy.deepcopy(cfg.get(k)) for k in VERSIONED_KEYS}
+
+
+def config_version(cfg) -> str:
+    """RES-007: hash of the versioned part of the configuration (not profiles / resource)."""
+    return _hash(_versioned(cfg))
+
+
 def default_config() -> dict:
     return {"schema": SCHEMA, "library_version": R.VERSION, "global_enabled": False,
             "models": {m["model_id"]: {"enabled": False, "mode": "OFF",
                                        "params": {k: d for k, (d, _lo, _hi) in m["params"].items()}}
                        for m in R.MODELS},
             "links": {}, "profiles": {}, "resource": {"max_cache_entries": 2000, "allow_high_cost": False},
-            "run_log": dict(RL.DEFAULTS)}                            # RES-002: run records, OFF by default
+            "run_log": dict(RL.DEFAULTS),                            # RES-002: run records, OFF by default
+            "model_status": {}}                                      # RES-007: {mid: {state: RETIRED, reason, ...}}
 
 
 class StatEngine:
@@ -103,6 +116,8 @@ class StatEngine:
         self.dir = data_dir
         self.path = os.path.join(data_dir, "stat_models.json") if data_dir else None
         self.audit_path = os.path.join(data_dir, "stat_models_audit.jsonl") if data_dir else None
+        self.versions_path = os.path.join(data_dir, "stat_models_versions.jsonl") if data_dir else None
+        self._versions_mem: list = []                                # RES-007 (no data_dir: kept in memory)
         self.clock = clock
         self.lock = threading.RLock()
         self.cfg = default_config()
@@ -135,6 +150,8 @@ class StatEngine:
                     base[k] = d[k]
             if isinstance(d.get("run_log"), dict):
                 base["run_log"] = {**RL.DEFAULTS, **d["run_log"]}
+            if isinstance(d.get("model_status"), dict):
+                base["model_status"] = d["model_status"]
             self.cfg = base
         except (OSError, ValueError) as e:
             self.load_error = f"{type(e).__name__}: {e}"[:300]
@@ -190,6 +207,13 @@ class StatEngine:
             err.append("global_enabled true/false olmalı")
         if "run_log" in d:
             err += RL.validate(d["run_log"])
+        for mid, st in (d.get("model_status") or {}).items():
+            if mid not in R.BY_ID:
+                err.append(f"model_status: bilinmeyen model {mid}")
+            elif not isinstance(st, dict) or st.get("state") not in LIFECYCLE_STATES or not str(st.get("reason") or "").strip():
+                err.append(f"model_status.{mid}: state {LIFECYCLE_STATES} ve gerekçe (reason) gerekli")
+            elif ((d.get("models") or {}).get(mid) or {}).get("enabled"):
+                err.append(f"{mid}: emekli (RETIRED) model açılamaz - önce emeklilik kaldırılmalı")
         for mid, mc in (d.get("models") or {}).items():
             if mid not in R.BY_ID:
                 err.append(f"bilinmeyen model {mid}")
@@ -248,6 +272,7 @@ class StatEngine:
                 conns = sorted(s for s, lk in self.cfg["links"].items() if mid in (lk or {}))
                 models.append({**R.public(m), "enabled": mc["enabled"], "execution_mode": mc["mode"],
                                "current_params": mc["params"], "configuration_hash": self.model_config_hash(mid),
+                               "lifecycle": copy.deepcopy((self.cfg.get("model_status") or {}).get(mid)),
                                "active_strategy_connections": conns,
                                "health_status": self._health_status(mid), **{
                                    k: self.health[mid][k] for k in ("calls", "errors", "last_success_ms",
@@ -262,6 +287,8 @@ class StatEngine:
                                  "cache_hits": self.cache_hits, "cache_misses": self.cache_misses},
                     "counts": R.counts(), "link_modes": list(LINK_MODES[:8]),
                     "run_log": self.runlog.status(self.cfg.get("run_log")),
+                    "config_version": config_version(self.cfg),
+                    "retired": sorted((self.cfg.get("model_status") or {})),
                     "decision_modes_wired": list(WIRED_DECISION_MODES),
                     "summary": {"total": len(models), "implemented": len(models) - st.count(R.NI),
                                 "not_implemented": st.count(R.NI),
@@ -303,6 +330,16 @@ class StatEngine:
                 if not isinstance(body["run_log"], dict):
                     return 400, {"error": "run_log biçim hatalı"}
                 new["run_log"] = {**RL.DEFAULTS, **new.get("run_log", {}), **body["run_log"]}
+            for mid, rt in (body.get("retire") or {}).items():          # RES-007: research decision, user confirm
+                if mid not in R.BY_ID or not isinstance(rt, dict):
+                    return 400, {"error": f"retire: bilinmeyen model {mid}"}
+                new["model_status"][mid] = {"state": "RETIRED", "reason": str(rt.get("reason") or "").strip()[:300],
+                                            "evidence": rt.get("evidence"), "by": by, "at_ms": self.clock()}
+                new["models"][mid]["enabled"], new["models"][mid]["mode"] = False, "OFF"
+            for mid in body.get("unretire") or []:
+                if mid not in (new.get("model_status") or {}):
+                    return 400, {"error": f"unretire: {mid} emekli değil"}
+                new["model_status"].pop(mid)
             for mid, ch in (body.get("models") or {}).items():
                 if mid not in R.BY_ID or not isinstance(ch, dict):
                     return 400, {"error": f"bilinmeyen model {mid}"}
@@ -342,10 +379,77 @@ class StatEngine:
                 return 500, {"error": f"ayar dosyası yazılamadı, hiçbir şey değişmedi: {type(e).__name__}"}
             self.cache.clear()
             rec = {"kind": "STAT_MODELS_CHANGED", "at_ms": self.clock(), "by": by,
-                   "change": {k: body[k] for k in ("global_enabled", "models", "links", "cascade", "run_log")
-                              if k in body},
-                   "before_hash": _hash(old), "after_hash": _hash(new)}
+                   "change": {k: body[k] for k in ("global_enabled", "models", "links", "cascade", "run_log",
+                                                   "retire", "unretire") if k in body},
+                   "before_hash": _hash(old), "after_hash": _hash(new),
+                   "before_version": config_version(old), "after_version": config_version(new)}
             self._audit(rec)
+            self._add_version(old, new, by, "apply")
+            return 200, {"ok": True, "record": rec, "library": self.view()}
+
+    # ------------------------------------------------------------------ RES-007 versions / rollback
+    def _read_versions(self) -> list:
+        if not self.versions_path:
+            return list(self._versions_mem)
+        if not os.path.exists(self.versions_path):
+            return []
+        try:
+            with open(self.versions_path, encoding="utf-8") as fh:
+                return [json.loads(x) for x in fh if x.strip()]
+        except (OSError, ValueError):
+            return []
+
+    def _write_version(self, rec):
+        if not self.versions_path:
+            self._versions_mem.append(rec)
+            return
+        try:
+            with open(self.versions_path, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
+        except OSError:
+            pass                                                     # visible: versions() lacks the entry
+
+    def _add_version(self, old, new, by, kind, **extra):
+        if not self._read_versions():                                # first change: the state before it is kept
+            self._write_version({"kind": "baseline", "at_ms": self.clock(), "by": None,
+                                 "version": config_version(old), "config": _versioned(old)})
+        self._write_version({"kind": kind, "at_ms": self.clock(), "by": by, "version": config_version(new),
+                             "previous": config_version(old), "config": _versioned(new), **extra})
+
+    def versions(self, limit=50) -> list:
+        """Newest first, without the config body (that is in the file)."""
+        return [{k: v for k, v in r.items() if k != "config"} for r in reversed(self._read_versions()[-limit:])]
+
+    def rollback(self, version, by=None, confirm=False) -> tuple[int, dict]:
+        """Restore an earlier configuration (global switch, models, links, run_log, model_status) exactly as it was.
+        Validated like any change (dependencies, RETIRED, REQUIRED links); profiles are kept.  Audited."""
+        if confirm is not True:
+            return 400, {"error": "confirm: true gerekli"}
+        with self.lock:
+            target = next((r for r in reversed(self._read_versions()) if r.get("version") == version), None)
+            if target is None:
+                return 404, {"error": "sürüm yok"}
+            new = copy.deepcopy(self.cfg)
+            base = default_config()
+            for k in VERSIONED_KEYS:
+                new[k] = copy.deepcopy(target["config"].get(k, base[k]))
+            errs = self._validate_full(new) + self._dependency_errors(new)
+            if errs:
+                return 400, {"error": "; ".join(errs[:6]), "errors": errs}
+            old = self.cfg
+            if config_version(old) == version:
+                return 409, {"error": "zaten bu sürümde"}
+            self.cfg = new
+            try:
+                self._save()
+            except OSError as e:
+                self.cfg = old
+                return 500, {"error": f"ayar dosyası yazılamadı, hiçbir şey değişmedi: {type(e).__name__}"}
+            self.cache.clear()
+            rec = {"kind": "STAT_MODELS_ROLLBACK", "at_ms": self.clock(), "by": by, "to_version": version,
+                   "before_version": config_version(old), "after_version": config_version(new)}
+            self._audit(rec)
+            self._add_version(old, new, by, "rollback", rolled_back_to=version)
             return 200, {"ok": True, "record": rec, "library": self.view()}
 
     def _dependency_errors(self, cfg, cascade=False) -> list[str]:

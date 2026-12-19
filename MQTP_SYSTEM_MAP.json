@@ -2,8 +2,8 @@
  "generator": "tools/system_map.py 1.0.0",
  "scope": "tests/ hariç tüm .py (statik AST, kod çalıştırılmadı)",
  "totals": {
-  "modules": 214,
-  "loc": 59124,
+  "modules": 215,
+  "loc": 59430,
   "packages": 18
  },
  "external_libraries": [
@@ -444,8 +444,8 @@
    ]
   },
   "research": {
-   "modules": 5,
-   "loc": 903,
+   "modules": 6,
+   "loc": 1105,
    "external": [
     "arch",
     "numpy"
@@ -486,7 +486,7 @@
   },
   "statlib": {
    "modules": 6,
-   "loc": 2200,
+   "loc": 2304,
    "external": [
     "numpy"
    ],
@@ -2972,6 +2972,21 @@
    "entry_point": false,
    "classes": []
   },
+  "research.lifecycle": {
+   "path": "research/lifecycle.py",
+   "loc": 202,
+   "imports_internal": [
+    "statlib"
+   ],
+   "imports_internal_lazy": [
+    "statlib"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": [
+    "Registry"
+   ]
+  },
   "research.shadow": {
    "path": "research/shadow.py",
    "loc": 215,
@@ -3129,7 +3144,7 @@
   },
   "statlib.engine": {
    "path": "statlib/engine.py",
-   "loc": 571,
+   "loc": 675,
    "imports_internal": [
     "statlib"
    ],
