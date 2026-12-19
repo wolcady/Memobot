@@ -476,6 +476,31 @@ def risk_limits_post(ctx, path, body, t):
     return code, out
 
 
+def risk_reset_lock_post(ctx, body, t):
+    """Düşüş kilidini elle aç (yalnız BINANCE DEMO, yalnız bu bilgisayardan, onaylı, kayıtlı).  Günlük kayıp kilidi
+    burada açılmaz (gün değişince kalkar).  Çalışan risk ajanı üzerinde yapılır: ayrı araçla (risk_agent.admin)
+    çalışan botun belleğindeki durumla çakışma olmaz."""
+    r = ctx.risk
+    if r is None:
+        return 503, {"error": "risk ajanı yok"}
+    if not _local_request(ctx):
+        return 403, {"error": "kilit yalnızca bu bilgisayardan (127.0.0.1) açılabilir"}
+    if getattr(r, "exec_mode", None) != "BINANCE_DEMO":
+        return 409, {"error": "yalnız BINANCE DEMO hesabında elle açılabilir", "code": "NOT_DEMO"}
+    if not isinstance(body, dict) or body.get("confirm") is not True or not str(body.get("note") or "").strip():
+        return 400, {"error": "confirm: true ve inceleme notu (note) gerekli"}
+    if r.dd_lock is None:
+        return 409, {"error": "etkin düşüş kilidi yok", "code": "NO_LOCK",
+                     "daily_lock_today": r.daily_lock_day is not None and r.daily_lock_day == r.day_key}
+    recs = r.manual_reset(str(body.get("by") or "arayüz (yerel kullanıcı)"), str(body["note"])[:300], t)
+    if not recs:
+        return 409, {"error": "kilit açılamadı (elle sıfırlama kapalı ya da hesap değeri bilinmiyor)",
+                     "code": "RESET_REFUSED"}
+    _notify_records(ctx, recs)
+    return 200, {"reset": True, "new_peak": r.peak, "risk_mode": r.risk_mode,
+                 "note": "zirve bugünkü hesap değerine ayarlandı; düşüş buradan yeniden ölçülür"}
+
+
 def backtest_override_post(ctx, path, body):
     """T31: Backtest ayarı (params + opt_filters of ONE strategy, separate file).  Local only; never writes the live
     SettingsStore, never starts a run."""
@@ -1231,6 +1256,8 @@ async def handle(ctx, method, path, q, body, t):
             return manual_close(ctx, body, t)
         if path in ("/api/risk/limits", "/api/risk/limits/preview"):
             return risk_limits_post(ctx, path, body, t)
+        if path == "/api/risk/reset-lock":
+            return risk_reset_lock_post(ctx, body, t)
         if path == "/api/signals/priority":
             return signal_priority(ctx, body, t)
         if path == "/api/trailing":
