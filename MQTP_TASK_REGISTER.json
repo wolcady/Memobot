@@ -478,12 +478,37 @@
    "code": "RES-007",
    "phase": "RES",
    "title": "Aktivasyon, devre dışı bırakma, sürüm ve rollback.",
-   "status": "Planlandı",
-   "decision": null,
-   "existing": null,
-   "result": null,
-   "commits": [],
-   "tests": []
+   "status": "Geliştirildi (mqtp-res; CI bekleniyor)",
+   "decision": "TUT (StatEngine aç/kapat + mod + bağımlılık/cascade + REQUIRED koruması + denetim kaydı + profiller; tuner PENDING->APPROVED/REJECTED kullanıcı onayı; strateji ayarlarının hash zincirli geçmişi) + GELİŞTİR (StatEngine sürüm geçmişi, birebir geri alma, model emekliliği) + YENİ (araştırma kalemleri yaşam döngüsü: research/lifecycle.py)",
+   "existing": "StatEngine: aç/kapat, mod, bağımlılık ve cascade, REQUIRED bağlantı koruması, her değişiklik stat_models_audit.jsonl (before/after hash), adlandırılmış profil kaydet/yükle; karar modları kilitli. Eksik: önceden profil kaydedilmemişse 'önceki ayara dön' yok (denetimde yalnız hash var, eski ayar yok); bir modeli araştırma kararıyla kalıcı devre dışı ('emekli') işaretleme yok. Tuner: strateji parametre sürümü PENDING -> kullanıcı approve (canlı ayara yazar) / reject; canlıya alınmış sürümü geri alma yok. strategy_settings_history.jsonl hash zincirli, ayar anlık görüntülü. Araştırma çıktıları (RES-003/004/005/006 hükümleri) için terfi akışı yok (promotion: NONE).",
+   "result": "StatEngine: VERSIONED_KEYS (global_enabled, models, links, run_log, model_status) için config_version; her başarılı değişiklikte stat_models_versions.jsonl'e sürüm (ilk değişiklikte önceki hal 'baseline'); versions(); rollback(version, by, confirm) seçilen sürümü birebir geri yükler, normal doğrulamadan geçer (bağımlılık, emeklilik, REQUIRED), profilleri korur, denetime STAT_MODELS_ROLLBACK, kendisi de sürüm olur. Emeklilik: apply retire {mid: {reason, evidence}} (gerekçe zorunlu, modeli kapatır, bağımlıları cascade ister) / unretire; emekli model açılamaz; view() lifecycle + retired + config_version. research/lifecycle.py Registry: kalem (model / shadow_policy / ab_variant / strategy_params, sürümlü), durumlar PROPOSED-SHADOW-CHALLENGER-PROMOTION_PENDING-APPROVED-LIVE_VALIDATED-ROLLED_BACK-RETIRED ve yalnız tanımlı geçişler; CHALLENGER için kanıt şart (RES-003/005/006 çıktısından evidence_from: status OK + CHALLENGER_BETTER + comparison_id/experiment_id); approve/validate_live/rollback/retire confirm+by, rollback/retire/decline gerekçe; validate_live canlı kanıt referansı ister; PROMOTION_PENDING ∪ APPROVED en çok bir kalem (aynı anda tek doğrulanmamış değişiklik); geçmiş hash zincirli JSONL, yeniden başlatmada yeniden oynatılır, verify() bozulmayı yakalar; approve canlıya UYGULAMAZ (applied_by_research=false, apply_where). retire_model(): motor + kayıt birlikte ya da hiçbiri. Canlı davranış değişmedi.",
+   "commits": [
+    "249fbd1 testler",
+    "9609071 engine sürüm/geri alma/emeklilik + lifecycle.py"
+   ],
+   "tests": [
+    "tests/test_mqtp_res007.py (9): emeklilik açmayı engeller + kaldırma + kalıcılık, bağımlılık/cascade, sürümler + birebir geri alma + profiller korunur + dosyadan, geri alma doğrulanır, yaşam döngüsü tam akış + apply_where, kanıt şartı + geçersiz geçişler, tek doğrulanmamış değişiklik, kalıcılık + kurcalama tespiti, retire_model ikisi birden ya da hiçbiri",
+    "hedefli: opt003_statlib, res001, res002, opt0031_registry yeşil",
+    "tam paket: CI (mqtp-res)"
+   ],
+   "deferred_to": [
+    {
+     "task": "LIVE-005",
+     "item": "Canlı strateji parametresi geri alma: tuner.approve canlı ayarı yazıyor ama geri alma yok. Kaynak strategy_settings_history.jsonl (hash zincirli, ayar anlık görüntülü). Lifecycle 'rollback' kaydı ile birlikte, kullanıcı onayıyla. Canlı kodu değiştirir."
+    },
+    {
+     "task": "LIVE-004",
+     "item": "lifecycle validate_live canlı kanıt referansı ister (evidence.ref): canary raporu kimliği burada üretilmeli."
+    },
+    {
+     "task": "LIVE-001",
+     "item": "tuner sürümleri (strategy_params) lifecycle kaydına otomatik bağlanmıyor; şampiyon sabitlenirken tuner PENDING/APPROVED = lifecycle PROMOTION_PENDING/APPROVED eşlenmeli (tek doğrulanmamış değişiklik kuralı tuner'a da uygulanmalı)."
+    },
+    {
+     "task": "RES-008",
+     "item": "StatEngine versions/rollback/retire ve lifecycle view için API + arayüz (yerel, onaylı) ve rapor bölümü; bugün yalnız programatik."
+    }
+   ]
   },
   {
    "code": "RES-008",

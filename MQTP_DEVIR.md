@@ -91,6 +91,8 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `RES-004` (kayıt (result)): compare_policies(): politika başına ve birlikte RES-003 compare (SPA/StepM).
 - `RES-005` (kayıt (result)): daily_returns_keyed (UTC gün anahtarlı günlük getiri) ile eşleme ve RES-003 compare (SPA/StepM);
 - `RES-006` (kayıt (result)): covariance: SM15/SM16, Gauss NLL) - kayan başlangıç, yalnız geçmiş veri (ileriye bakma testi), Model Confidence Set (arch MCS, %10) + şampiyona karşı eşli kayıp karşılaştırması (RES-003);
+- `RES-007` (kayıt (existing)): Araştırma çıktıları (RES-003/004/005/006 hükümleri) için terfi akışı yok (promotion: NONE).
+- `RES-007` (kayıt (result)): CHALLENGER için kanıt şart (RES-003/005/006 çıktısından evidence_from: status OK + CHALLENGER_BETTER + comparison_id/experiment_id);
 
 ## RES-004 — Gölge mod alternatif sinyal, boyut ve risk kararları.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
 - `RES-001` (kayıt (açık)): Motoru atlayan doğrudan çağıranlar (coordinator/scoring canlı; S17/S19/optfilters kapalı; orchestrator/stat_shadow kullanılmıyor) StatEngine.run sözleşmesine ve çalıştırma kaydına geçmiyor. Gölge çağrıları motor üzerinden; canlı çağıranın geçişi kullanıcı onayıyla. (Düzeltme 19.12, RES-004 incelemesi: orchestrator/stat_shadow.py hiçbir yerden çağrılmıyor, yalnız testlerde; canlı yolda doğrudan çağıran yalnız coordinator/scoring (SM20/SM21).)
@@ -101,13 +103,14 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 ## RES-005 — Aynı veri ve koşullarda kontrollü A/B deneyleri.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı)
 - `RES-003` (kayıt (açık)): A/B deneyleri karşılaştırmayı research.champion.compare ile yapacak (aynı veri kuralı: alignment/min_coverage).
 
-## RES-007 — Aktivasyon, devre dışı bırakma, sürüm ve rollback.  ·  durum: Planlandı
+## RES-007 — Aktivasyon, devre dışı bırakma, sürüm ve rollback.  ·  durum: Geliştirildi (mqtp-res; CI bekleniyor)
 - `RES-003` (kayıt (açık)): compare() 'promotion: NONE' döner; terfi / devreden çıkarma / geri alma akışı ve kullanıcı onayı RES-007'de.
 - `RES-006` (kayıt (açık)): RES-006 önerileri (CANDIDATE_REDUNDANT / CANDIDATE_DOMINATED) gerçek veri kanıtıyla kullanıcıya sunulur; model kapatma / 'araştırma dışı' işaretleme / geri alma RES-007 akışında ve kullanıcı onayıyla. Gerçek veri koşusu 20.12 hatırlatmasında (tools/res_families.py).
 
 ## RES-008 — Araştırma paneli ve otomatik rapor.  ·  durum: Planlandı
 - `RES-004` (kayıt (açık)): tools/res_shadow.py elle çalışıyor; düzenli koşu (ör. günlük, düşük öncelik) ve günlük rapora gölge bölümü (politika başına eşli sayı, hüküm, ortalama R farkı) RES-008'de.
 - `RES-005` (kayıt (açık)): A/B bugün yalnız programatik (run_ab). Gerçek veriyle başlatma: BacktestService.load_for_optimizer + validate_params(overrides) ile kol başına ayar, optimizer_service gibi arka plan işi + arayüz/rapor (deney listesi, hüküm). Uzun deneyler bulutta (GitHub Actions) koşabilir.
+- `RES-007` (kayıt (açık)): StatEngine versions/rollback/retire ve lifecycle view için API + arayüz (yerel, onaylı) ve rapor bölümü; bugün yalnız programatik.
 
 ## VAL-004 — PBO, DSR, PSR ve çoklu hipotez düzeltmeleri.  ·  durum: Planlandı
 - `RES-003` (kayıt (açık)): optimizer/gates.py 'beats_baseline' ve holdout kontrolleri nokta tahmini (Sharpe farkı); research.champion.compare ile aynı günlerde eşli test + çoklu aday düzeltmesi kapı olarak eklenebilir. Önce optimizer/perf daily_returns'a gün anahtarı eklenmeli (bugün tarihsiz liste). Kapılar canlı ayar önerisini etkilediği için kullanıcı onayıyla.
@@ -286,5 +289,14 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `MQTP_DONANIM.md:58` (belge): | `aud004_probe` python süreçlerini ayıramıyordu (PID 20096/22988 belirsiz) | İki bot aynı makinede → ayrım şart | **Düzeltildi:** probe 1.1 python.exe yolunu yazar; her bot kendi venv'inde çalışmalı (INFRA-005) |
 - `MQTP_DONANIM.md:60` (belge): | Port 8787, bulut senk. 01:17 UTC, günlük rapor/e-posta saatleri | Hisse botuyla çakışmamalı (kural 5) | INFRA-005: iki botun port + zamanlanmış iş tablosu |
 
+## LIVE-001 — Champion ve risk parametrelerini sabitleme.  ·  durum: Planlandı
+- `RES-007` (kayıt (açık)): tuner sürümleri (strategy_params) lifecycle kaydına otomatik bağlanmıyor; şampiyon sabitlenirken tuner PENDING/APPROVED = lifecycle PROMOTION_PENDING/APPROVED eşlenmeli (tek doğrulanmamış değişiklik kuralı tuner'a da uygulanmalı).
+
 ## LIVE-002 — Tarihsel replay, gölge mod ve alternatif portföy simülasyonu.  ·  durum: Planlandı
 - `RES-004` (kayıt (açık)): Gölge değerlendirmede reddedilen / alınmayan sinyallerin karşı-olgusal sonucu yok (yalnız alınan işlemler eşleniyor; 'daha çok al' türü politikalar ölçülemiyor). Mum yolundan stop/hedef replay simülasyonu ile tamamlanmalı (RES-005 A/B ile aynı altyapı).
+
+## LIVE-004 — Açık onayla sınırlı sermaye ve yetkide Canary.  ·  durum: Planlandı
+- `RES-007` (kayıt (açık)): lifecycle validate_live canlı kanıt referansı ister (evidence.ref): canary raporu kimliği burada üretilmeli.
+
+## LIVE-005 — Sürekli performans, risk, emir takibi, kill switch, rollback.  ·  durum: Planlandı
+- `RES-007` (kayıt (açık)): Canlı strateji parametresi geri alma: tuner.approve canlı ayarı yazıyor ama geri alma yok. Kaynak strategy_settings_history.jsonl (hash zincirli, ayar anlık görüntülü). Lifecycle 'rollback' kaydı ile birlikte, kullanıcı onayıyla. Canlı kodu değiştirir.
