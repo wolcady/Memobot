@@ -514,7 +514,7 @@
    "code": "RES-008",
    "phase": "RES",
    "title": "Araştırma paneli ve otomatik rapor.",
-   "status": "Geliştirildi (mqtp-res; CI bekleniyor)",
+   "status": "Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı; bayraklar kapalı)",
    "decision": "TUT (günlük rapor çatısı + bölüm düzeni, rapor iş parçacığı, Araştırma menü grubu, /api/stats yerel değişiklik koruması) + YENİ (araştırma özeti, rapor bölümü, günlük gölge koşusu, /api/research, Araştırma Laboratuvarı sayfası) - hepsi config research.* ile KAPALI gelir",
    "existing": "Günlük rapor (reports/daily.py) bölüm bölüm üretiliyor (bulut optimizasyonu, haber duygu gölgesi dahil), rapor üretimi ayrı iş parçacığında (asyncio.to_thread). Arayüzde 'Araştırma' grubu (Backtest, Raporlar, İstatistik Model Kütüphanesi). RES-003..007 çıktıları (gölge, aile, A/B, yaşam döngüsü, motor sürümleri) yalnız dosyada/programatik; görünür bir yer yok. Devir: RES-004 (düzenli gölge koşusu + rapor), RES-005 (A/B gerçek veriyle başlatma + arayüz), RES-007 (sürüm/geri alma/emeklilik/yaşam döngüsü arayüzü).",
    "result": "research/report.py summary(): data/research/{shadow,families,ab,lifecycle} + StatEngine; yalnız okur, bölüm başına hata izolasyonu, kayıt yoksa NO_RECORD + nasıl üretileceği; lines(): rapor Markdown bölümü; run_daily_shadow(): tools.res_shadow salt-okunur. config research {panel_enabled, report_section, daily_shadow, shadow_days} hepsi false (DEFAULTS + config.yaml açıklamalı). reports/daily.py: report_section açıksa body.research + 'Araştırma laboratuvarı' bölümü (hata raporu durdurmaz). reports/service.py: daily_shadow açıksa rapordan önce gölge koşusu (rapor iş parçacığında, canlı döngü değil). memobot/api.py research_api: GET /api/research/summary (kapalıysa {enabled:false}); POST stat/rollback, stat/retire, stat/unretire, lifecycle/transition - panel açık + yalnız 127.0.0.1 + confirm; retire motor+kayıt birlikte (RES-007 retire_model), unretire kaydı 'reopen' eder. ui/index.html: Araştırma -> Araştırma Laboratuvarı sayfası (gölge, aileler, A/B, yaşam döngüsü, ayar sürümleri 'Bu sürüme dön', emekli et/kaldır; onay kutusu). Canlı karar yolu değişmedi; bayraklar kapalıyken davranış öncekiyle aynı.",
@@ -525,7 +525,7 @@
    "tests": [
     "tests/test_mqtp_res008.py (9): özet boş/dolu + Markdown, bozuk bölüm izole, rapor bölümü varsayılan kapalı/açık (gerçek D.build), günlük gölge bayrağı + hata izolasyonu, gölge koşusu bot DB'lerinden, API kapalı, API açık (yerel/confirm/retire/unretire/rollback/geçiş), yapılandırma varsayılanları kapalı, arayüz bağlı",
     "hedefli: config_local, adim4, opt004_t27, news_sentiment, opt003_statlib, reports yeşil; ui JS sözdizimi node ile denetlendi",
-    "tam paket: CI (mqtp-res)"
+    "tam paket CI run 50417871114: linux 1401 yeşil, windows 1399 yeşil (+1 xfail)"
    ],
    "deferred_to": [
     {

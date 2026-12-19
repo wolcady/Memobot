@@ -112,7 +112,7 @@ Açık devir için kaynak görevin kaydına `deferred_to: [{task, item}]` ekleni
 - `RES-008` (kayıt (existing)): Devir: RES-004 (düzenli gölge koşusu + rapor), RES-005 (A/B gerçek veriyle başlatma + arayüz), RES-007 (sürüm/geri alma/emeklilik/yaşam döngüsü arayüzü).
 - `RES-008` (kayıt (result)): retire motor+kayıt birlikte (RES-007 retire_model), unretire kaydı 'reopen' eder.
 
-## RES-008 — Araştırma paneli ve otomatik rapor.  ·  durum: Geliştirildi (mqtp-res; CI bekleniyor)
+## RES-008 — Araştırma paneli ve otomatik rapor.  ·  durum: Tamamlandı (mqtp-res dalı, CI yeşil; mqtp'ye alınmadı; bayraklar kapalı)
 - `RES-004` (kayıt (açık)): tools/res_shadow.py elle çalışıyor; düzenli koşu (ör. günlük, düşük öncelik) ve günlük rapora gölge bölümü (politika başına eşli sayı, hüküm, ortalama R farkı) RES-008'de.
 - `RES-005` (kayıt (açık)): A/B bugün yalnız programatik (run_ab). Gerçek veriyle başlatma: BacktestService.load_for_optimizer + validate_params(overrides) ile kol başına ayar, optimizer_service gibi arka plan işi + arayüz/rapor (deney listesi, hüküm). Uzun deneyler bulutta (GitHub Actions) koşabilir.
 - `RES-007` (kayıt (açık)): StatEngine versions/rollback/retire ve lifecycle view için API + arayüz (yerel, onaylı) ve rapor bölümü; bugün yalnız programatik.
