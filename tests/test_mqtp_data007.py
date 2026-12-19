@@ -40,11 +40,31 @@ def test_match_when_every_trade_arrived():
     assert st.recon["MATCH"] == 1 and st.recon["MISMATCH"] == 0 and BASE not in st.bar_trades
 
 
-def test_mismatch_when_trades_missing_or_extra():
-    eng, st = _bar(kline_n=11, kline_v="22")                # Binance counted one trade we never received
-    assert st.recon["MISMATCH"] == 1
-    d = st.recon_last[-1]["diff"]
-    assert d["trades"] == ("10", "11") and d["volume"] == ("20", "22")
+def test_volume_diff_is_boundary_first_and_trade_count_is_not_compared():
+    eng, st = _bar(kline_n=11, kline_v="22")                # kline 2 more volume, 1 more trade
+    assert st.recon["BOUNDARY"] == 1 and st.recon["MISMATCH"] == 0
+    assert st.recon_carry[0] == D("-2") and st.recon_trades_diff == 1
+    eng2, st2 = _bar(kline_n=11)                            # only the trade count differs (definition) -> MATCH
+    assert st2.recon["MATCH"] == 1 and st2.recon_trades_diff == 1
+
+
+def _rec(eng, st, bo, agg_v, kl_v, agg_tb=None, kl_tb=None):
+    c = candle(bo, "100")
+    c.v_base, c.taker_buy_base, c.trades = D(kl_v), D(kl_tb if kl_tb is not None else kl_v), 1
+    st.candles[bo] = c
+    st.bar_trades[bo] = [D(agg_v), 1, D(agg_tb if agg_tb is not None else agg_v)]
+    st.agg_first_ms, st.agg_max_ms = bo - 1, bo + IV + 1
+    return eng._reconcile(st, bo)
+
+
+def test_boundary_carry_settles_next_bar_as_match_else_mismatch():
+    eng, st = _bar()
+    assert _rec(eng, st, BASE + IV, "5", "4") == "BOUNDARY"          # 1 unit landed in the next kline bar
+    assert _rec(eng, st, BASE + 2 * IV, "3", "4") == "MATCH"        # ... and shows up there: carry back to 0
+    assert _rec(eng, st, BASE + 3 * IV, "5", "4") == "BOUNDARY"
+    r = _rec(eng, st, BASE + 4 * IV, "4", "4")                      # carry still open after 2 bars -> real gap
+    assert r == "MISMATCH" and st.recon_carry == [D("0"), D("0")]
+    assert st.recon_last[-1]["diff"]["volume_carry"] == "1"
 
 
 def test_gap_in_ids_is_repair_pending_then_repaired_trades_count():
@@ -75,10 +95,12 @@ def test_session_started_mid_bar_is_partial():
 def test_view_totals():
     from types import SimpleNamespace
     from memobot.metrics_view import _recon
-    eng, st = _bar(kline_n=11, kline_v="22")
+    eng, st = _bar()
+    _rec(eng, st, BASE + IV, "5", "4")
+    _rec(eng, st, BASE + 2 * IV, "4", "4")
     r = _recon(SimpleNamespace(syms={SYM: st}))
-    assert r["MISMATCH"] == 1 and r["match_ratio"] == 0.0 and r["mismatch_by_symbol"] == {SYM: 1}
-    assert r["last_mismatches"][0]["symbol"] == SYM
+    assert r["MISMATCH"] == 1 and r["MATCH"] == 1 and r["BOUNDARY"] == 1 and r["match_ratio"] == 0.5
+    assert r["mismatch_by_symbol"] == {SYM: 1} and r["last_mismatches"][0]["symbol"] == SYM
     assert C.INTERVAL_MS == IV
 
 

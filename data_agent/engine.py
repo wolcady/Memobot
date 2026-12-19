@@ -383,13 +383,31 @@ class Engine:
             # 'public'): son işlemler gelmemiş olabilir -> karşılaştırma yapılmaz, fark sayılmaz
             res = "AGG_BEHIND"
         else:
+            # Kural (hedef PC, Binance arşiviyle kanıtlandı - tools/data007_check, 18.12.2026 BTC/INIT):
+            #  * işlem SAYISI karşılaştırılmaz: aggTrade'in kapsadığı id aralığı (l-f+1) kline'ın saydığı işlemle aynı
+            #    değil (arşivin kendisinde de fark var);
+            #  * bar sınırına denk gelen aggTrade'in bir kısmını kline sonraki bara yazar -> hacim farkı bir sonraki
+            #    barda ters işaretle kapanır.  Bu yüzden hacim ve taker alış BİRİKİMLİ farkla izlenir:
+            #    birikimli fark 0 -> MATCH; ilk kez açıldı -> BOUNDARY (bir sonraki barda kapanması beklenir);
+            #    iki bar üst üste açık -> MISMATCH (gerçek fark / kayıp), birikim sıfırlanır.
             v, n, tb = acc if acc is not None else (C.D("0"), 0, C.D("0"))
-            diff = {k: (str(a), str(b)) for k, a, b in (("volume", v, c.v_base), ("trades", n, c.trades),
-                                                        ("taker_buy", tb, c.taker_buy_base)) if a != b}
-            res = "MISMATCH" if diff else "MATCH"
-            if diff:
+            prev_open = st.recon_carry[0] != 0 or st.recon_carry[1] != 0
+            st.recon_carry = [st.recon_carry[0] + (v - c.v_base), st.recon_carry[1] + (tb - c.taker_buy_base)]
+            if n != c.trades:
+                st.recon_trades_diff += 1
+            if st.recon_carry[0] == 0 and st.recon_carry[1] == 0:
+                res = "MATCH"
+            elif not prev_open:
+                res = "BOUNDARY"
+            else:
+                res = "MISMATCH"
+                diff = {"volume_carry": str(st.recon_carry[0]), "taker_buy_carry": str(st.recon_carry[1]),
+                        "bar_volume": [str(v), str(c.v_base)]}
                 st.recon_last = (st.recon_last + [{"bar_open_ms": bo, "diff": diff}])[-20:]
                 _log.warning("TRADE_RECONCILE_MISMATCH symbol=%s bar=%s diff=%s", st.symbol, bo, diff)
+                st.recon_carry = [C.D("0"), C.D("0")]
+        if res in ("PARTIAL", "REPAIR_PENDING", "AGG_BEHIND"):
+            st.recon_carry = [C.D("0"), C.D("0")]          # zincir koptu: birikim yeniden başlar
         st.recon[res] += 1
         # DATA-010: delta = alıcı agresif - satıcı agresif hacim (2 x taker_buy - volume), aggTrade'den.  CVD zinciri
         # yalnız kline ile BİREBİR (MATCH) barlarla uzar; başka bir sonuç zinciri sıfırlar (yanlış birikim yok).

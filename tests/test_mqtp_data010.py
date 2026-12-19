@@ -82,4 +82,4 @@ def test_trade_flow_invalid_and_cvd_reset_on_mismatch():
     from .test_mqtp_data007 import _bar
     eng, st = _bar(kline_n=11, kline_v="22")
     tf = trade_flow(st, BASE)
-    assert not tf["valid"] and "MISMATCH" in tf["note"] and st.cvd is None and st.cvd_bars == 0
+    assert not tf["valid"] and "BOUNDARY" in tf["note"] and st.cvd is None and st.cvd_bars == 0

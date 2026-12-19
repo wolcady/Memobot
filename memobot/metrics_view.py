@@ -157,7 +157,7 @@ def _recon(eng) -> dict | None:
     syms = getattr(eng, "syms", None)
     if not syms:
         return None
-    tot = {"MATCH": 0, "MISMATCH": 0, "PARTIAL": 0, "REPAIR_PENDING": 0, "AGG_BEHIND": 0}
+    tot = {"MATCH": 0, "MISMATCH": 0, "PARTIAL": 0, "REPAIR_PENDING": 0, "AGG_BEHIND": 0, "BOUNDARY": 0}
     worst, last = {}, []
     for sym, st in syms.items():
         r = getattr(st, "recon", None) or {}
@@ -167,6 +167,7 @@ def _recon(eng) -> dict | None:
             worst[sym] = r["MISMATCH"]
         last += [{"symbol": sym, **x} for x in (getattr(st, "recon_last", None) or [])[-3:]]
     done = tot["MATCH"] + tot["MISMATCH"]
+    tot["trades_count_differs"] = sum(getattr(st, "recon_trades_diff", 0) for st in syms.values())
     return {**tot, "match_ratio": round(tot["MATCH"] / done, 4) if done else None,
             "mismatch_by_symbol": dict(sorted(worst.items(), key=lambda x: -x[1])[:10]),
             "last_mismatches": sorted(last, key=lambda x: -x["bar_open_ms"])[:10]}

@@ -96,6 +96,27 @@ def check_day(dest: str, symbol: str, day: str) -> dict:
             mism.append({"open_ms": c.open_time_ms, "diff_agg_vs_kline": diff})
         else:
             matched += 1
+    # sınır kayması: bar sınırına denk gelen aggTrade'in bir kısmı kline'da sonraki bara yazılır -> fark bir sonraki
+    # barda TERS işaretle kapanır.  Birikimli fark (agg - kline) her bar sonunda izlenir.
+    carry_v = carry_tb = Decimal("0")
+    open_after, max_carry = 0, Decimal("0")
+    tot_a = [Decimal("0"), 0, Decimal("0")]
+    tot_k = [Decimal("0"), 0, Decimal("0")]
+    for c in candles:
+        acc = buckets.get(c.open_time_ms) or [Decimal("0"), 0, Decimal("0")]
+        carry_v += acc[0] - c.v_base
+        carry_tb += acc[2] - c.taker_buy_base
+        if carry_v != 0 or carry_tb != 0:
+            open_after += 1
+        max_carry = max(max_carry, abs(carry_v))
+        for i, (a_, k_) in enumerate(((acc[0], c.v_base), (acc[1], c.trades), (acc[2], c.taker_buy_base))):
+            tot_a[i] += a_
+            tot_k[i] += k_
+    rep["cumulative"] = {"volume_agg": str(tot_a[0]), "volume_kline": str(tot_k[0]),
+                         "taker_buy_agg": str(tot_a[2]), "taker_buy_kline": str(tot_k[2]),
+                         "trades_agg_l_minus_f_plus_1": tot_a[1], "trades_kline": tot_k[1],
+                         "bars_with_open_carry": open_after, "max_abs_volume_carry": str(max_carry),
+                         "final_volume_carry": str(carry_v), "final_taker_buy_carry": str(carry_tb)}
     rep.update({"bars": len(candles), "matched": matched, "mismatched": len(mism), "mismatches": mism[:50],
                 "verdict": "BİREBİR" if candles and not mism else "FARK VAR - ayrıntıya bak"})
     if mism:
