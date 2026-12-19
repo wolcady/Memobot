@@ -150,3 +150,8 @@ performance:               # bol RAM / disk için (bkz. README "Performans")
   sqlite_synchronous: NORMAL
 remote_control:
   tailscale_logins: ["wolcady@gmail.com"]
+research:                   # MQTP RES-008 Araştırma laboratuvarı (yalnız okur / gölge; işlem kararına girmez). Hepsi KAPALI gelir
+  panel_enabled: false      # Araştırma → Araştırma Laboratuvarı sayfası + /api/research/* (değişiklikler yalnız bu bilgisayardan)
+  report_section: false     # günlük rapora "Araştırma laboratuvarı" bölümü
+  daily_shadow: false       # günlük rapordan önce gölge politikaları koşusu (tools/res_shadow, salt-okunur, rapor iş parçacığında)
+  shadow_days: 90           # gölge koşusunun geriye baktığı gün

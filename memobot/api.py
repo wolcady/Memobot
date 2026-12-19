@@ -1023,9 +1023,61 @@ def stats_api(ctx, method, path, body):
     return 404, {"error": "bilinmeyen istatistik uç noktası"}
 
 
+def research_api(ctx, method, path, body):
+    """MQTP RES-008 Araştırma Laboratuvarı.  research.panel_enabled kapalıysa yalnız {enabled: false}.  Okuma her
+    panel gibi; değişiklik (istatistik ayar geri alma, model emekliliği, yaşam döngüsü geçişi) yalnız bu bilgisayardan
+    (127.0.0.1), confirm: true ile.  Araştırma canlıya hiçbir şey uygulamaz."""
+    rc = getattr(getattr(ctx, "cfg", None), "research", None)
+    if rc is None or not getattr(rc, "panel_enabled", False):
+        if method == "GET" and path == "/api/research/summary":
+            return 200, {"enabled": False, "note": "config.yaml research.panel_enabled: false (varsayılan kapalı)"}
+        return 403, {"error": "Araştırma Laboratuvarı kapalı (config.yaml research.panel_enabled)"}
+    import os as _os
+
+    from research import lifecycle as RL
+    from research import report as RS
+    data = ctx.cfg.storage.dir
+    e = getattr(ctx, "statlib", None)
+    reg_dir = _os.path.join(data, "research", "lifecycle")
+    if method == "GET" and path == "/api/research/summary":
+        return 200, {"enabled": True, **RS.summary(data, e)}
+    if method != "POST":
+        return 405, {"error": "yöntem desteklenmiyor"}
+    if not _local_request(ctx):
+        return 403, {"error": "araştırma değişiklikleri yalnızca bu bilgisayardan (127.0.0.1) yapılabilir"}
+    b = body if isinstance(body, dict) else {}
+    if b.get("confirm") is not True:
+        return 400, {"error": "confirm: true gerekli"}
+    by = str(b.get("by") or "arayüz (yerel kullanıcı)")[:80]
+    if path.startswith("/api/research/stat/") and e is None:
+        return 503, {"error": "istatistik motoru bu süreçte yok"}
+    if path == "/api/research/stat/rollback":
+        return e.rollback(str(b.get("version") or ""), by=by, confirm=True)
+    if path == "/api/research/stat/retire":
+        return RL.retire_model(e, RL.Registry(reg_dir), str(b.get("model_id") or ""), str(b.get("reason") or ""),
+                               by=by, confirm=True, evidence=b.get("evidence"), cascade=bool(b.get("cascade")))
+    if path == "/api/research/stat/unretire":
+        mid = str(b.get("model_id") or "")
+        code, out = e.apply({"confirm": True, "unretire": [mid]}, by=by)
+        if code == 200:
+            reg = RL.Registry(reg_dir)
+            iid = next((i for i, x in reg.items.items() if x["kind"] == "model" and x["ref"] == mid
+                        and x["state"] == "RETIRED"), None)
+            if iid:
+                reg.transition(iid, "reopen", by=by)
+        return code, out
+    if path == "/api/research/lifecycle/transition":
+        return RL.Registry(reg_dir).transition(str(b.get("item_id") or ""), str(b.get("action") or ""), by=by,
+                                               confirm=True, reason=str(b.get("reason") or ""),
+                                               evidence=b.get("evidence"))
+    return 404, {"error": "bilinmeyen araştırma uç noktası"}
+
+
 async def handle(ctx, method, path, q, body, t):
     if path.startswith("/api/stats/"):
         return stats_api(ctx, method, path, body)
+    if path.startswith("/api/research/"):
+        return research_api(ctx, method, path, body)
     if path == "/api/reports" or path.startswith("/api/reports/"):
         r = await reports_api(ctx, method, path, q, body, t)
         if r is not None:

@@ -2,8 +2,8 @@
  "generator": "tools/system_map.py 1.0.0",
  "scope": "tests/ hariç tüm .py (statik AST, kod çalıştırılmadı)",
  "totals": {
-  "modules": 215,
-  "loc": 59430,
+  "modules": 216,
+  "loc": 59672,
   "packages": 18
  },
  "external_libraries": [
@@ -92,6 +92,10 @@
   [
    "memobot",
    "tools"
+  ],
+  [
+   "research",
+   "tools"
   ]
  ],
  "package_cycles_eager": [
@@ -177,7 +181,7 @@
   },
   "data_agent": {
    "modules": 40,
-   "loc": 9750,
+   "loc": 9752,
    "external": [
     "duckdb",
     "jsonschema",
@@ -252,7 +256,7 @@
   },
   "memobot": {
    "modules": 23,
-   "loc": 6922,
+   "loc": 6974,
    "external": [
     "psutil"
    ],
@@ -267,6 +271,7 @@
     "optimizer",
     "orchestrator",
     "reports",
+    "research",
     "risk_agent",
     "statlib",
     "strategy_agent",
@@ -422,7 +427,7 @@
   },
   "reports": {
    "modules": 9,
-   "loc": 3893,
+   "loc": 3919,
    "external": [],
    "entry_points": [],
    "depends_on": [
@@ -431,6 +436,7 @@
     "memobot",
     "notify",
     "orchestrator",
+    "research",
     "risk_agent",
     "strategy_agent"
    ],
@@ -444,8 +450,8 @@
    ]
   },
   "research": {
-   "modules": 6,
-   "loc": 1105,
+   "modules": 7,
+   "loc": 1267,
    "external": [
     "arch",
     "numpy"
@@ -453,10 +459,13 @@
    "entry_points": [],
    "depends_on": [
     "backtest",
-    "statlib"
+    "statlib",
+    "tools"
    ],
    "depends_on_eager": [],
    "used_by": [
+    "memobot",
+    "reports",
     "tools"
    ]
   },
@@ -590,7 +599,8 @@
     "strategy_agent"
    ],
    "used_by": [
-    "memobot"
+    "memobot",
+    "research"
    ]
   }
  },
@@ -998,7 +1008,7 @@
   },
   "data_agent.config": {
    "path": "data_agent/config.py",
-   "loc": 499,
+   "loc": 501,
    "imports_internal": [
     "risk_agent.guards"
    ],
@@ -1815,7 +1825,7 @@
   },
   "memobot.api": {
    "path": "memobot/api.py",
-   "loc": 1322,
+   "loc": 1374,
    "imports_internal": [
     "binance_link.secret_store",
     "binance_link.signed",
@@ -1834,6 +1844,7 @@
     "reports",
     "reports.daily",
     "reports.redact",
+    "research",
     "statlib",
     "strategy_agent.suite.settings",
     "strategy_agent.suite.strategies"
@@ -1856,6 +1867,7 @@
     "reports",
     "reports.daily",
     "reports.redact",
+    "research",
     "statlib"
    ],
    "imports_external": [],
@@ -2792,7 +2804,7 @@
   },
   "reports.daily": {
    "path": "reports/daily.py",
-   "loc": 1989,
+   "loc": 2002,
    "imports_internal": [
     "binance_link",
     "binance_link.lifecycle",
@@ -2802,6 +2814,7 @@
     "memobot.version",
     "orchestrator.decision_snapshot",
     "reports",
+    "research",
     "risk_agent",
     "risk_agent.trail_methods"
    ],
@@ -2813,6 +2826,7 @@
     "memobot.decision",
     "memobot.version",
     "orchestrator.decision_snapshot",
+    "research",
     "risk_agent",
     "risk_agent.trail_methods"
    ],
@@ -2874,19 +2888,21 @@
   },
   "reports.service": {
    "path": "reports/service.py",
-   "loc": 431,
+   "loc": 444,
    "imports_internal": [
     "data_agent.metrics",
     "notify",
     "reports",
     "reports.mailer",
     "reports.redact",
+    "research",
     "strategy_agent.store"
    ],
    "imports_internal_lazy": [
     "data_agent.metrics",
     "notify",
     "reports",
+    "research",
     "strategy_agent.store"
    ],
    "imports_external": [],
@@ -2986,6 +3002,21 @@
    "classes": [
     "Registry"
    ]
+  },
+  "research.report": {
+   "path": "research/report.py",
+   "loc": 162,
+   "imports_internal": [
+    "research",
+    "tools"
+   ],
+   "imports_internal_lazy": [
+    "research",
+    "tools"
+   ],
+   "imports_external": [],
+   "entry_point": false,
+   "classes": []
   },
   "research.shadow": {
    "path": "research/shadow.py",

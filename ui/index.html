@@ -714,6 +714,22 @@ ul.plain{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;color:
       <div id="smAudit" class="note"></div></div>
     <div class="panel"><div class="ph"><span class="ttl"><i></i>Model testi (sentetik veri)</span></div><div id="smTest" class="note">Bir modelin “Test et” düğmesine basın.</div></div>
   </section>
+  <!-- ================================================================ ARAŞTIRMA LABORATUVARI (MQTP RES-008) -->
+  <section id="p-arastirma" class="grid" hidden>
+    <div class="panel">
+      <div class="ph"><div><h2 class="h2">Araştırma Laboratuvarı</h2>
+        <p class="lead" style="margin-top:4px">Gölge politikalar, model aileleri, A/B deneyleri ve araştırma kalemlerinin yaşam döngüsü. Hiçbiri işlem kararını değiştirmez; terfi yalnız kanıt + sizin onayınızla. Değişiklikler yalnızca bu bilgisayardan.</p></div>
+        <span class="b p" style="font-size:11.5px;padding:5px 10px">emir göndermez</span></div>
+      <div id="rsErr"></div><div id="rsOff" class="note"></div>
+    </div>
+    <div class="panel"><div class="ph"><span class="ttl"><i></i>Gölge politikalar (RES-004)</span></div><div id="rsShadow" class="note">yükleniyor…</div></div>
+    <div class="panel"><div class="ph"><span class="ttl"><i></i>Model aileleri (RES-006)</span></div><div id="rsFam" class="note"></div></div>
+    <div class="panel"><div class="ph"><span class="ttl"><i></i>A/B deneyleri (RES-005)</span></div><div id="rsAb" class="note"></div></div>
+    <div class="panel"><div class="ph"><span class="ttl"><i></i>Yaşam döngüsü (RES-007)</span></div><div id="rsLc" class="note"></div></div>
+    <div class="panel"><div class="ph"><span class="ttl"><i></i>İstatistik ayar sürümleri ve model emekliliği</span></div><div id="rsEng" class="note"></div>
+      <div style="margin-top:8px"><input id="rsMid" placeholder="model (ör. SM14)" style="width:120px"> <input id="rsWhy" placeholder="gerekçe (emeklilik için zorunlu)" style="width:320px">
+        <button class="btn" id="rsRetire">Emekli et</button> <button class="btn" id="rsUnretire">Emekliliği kaldır</button></div></div>
+  </section>
 
   <section id="p-backtest" class="grid" hidden>
     <div class="panel">
@@ -1099,7 +1115,7 @@ var page=null, timers=[], dirty=false;
 const GROUPS={pano:{pages:[['komuta','Pano']]},
   islem:{pages:[['portfoy','Özsermaye ve işlemler'],['analiz','İşlem analizi']]},
   strat:{pages:[['strateji','Stratejiler'],['performans','Performans']]},
-  aras:{pages:[['backtest','Backtest ve Kanıt Masası'],['raporlar','Raporlar'],['istatistik','İstatistiksel Model Kütüphanesi']]},
+  aras:{pages:[['backtest','Backtest ve Kanıt Masası'],['raporlar','Raporlar'],['istatistik','İstatistiksel Model Kütüphanesi'],['arastirma','Araştırma Laboratuvarı']]},
   piyasa:{pages:[['piyasa','Grafik ve coinler'],['haberler','Haberler']]},
   ayar:{pages:[['ayar','Risk ve giriş korumaları'],['baglanti','Binance bağlantısı'],['bildirim','Bildirimler'],['sistem','Veri / Ajan durumu'],['kayitlar','Ajan kayıtları']]}};
 const PAGE_G={};Object.keys(GROUPS).forEach(function(g){GROUPS[g].pages.forEach(function(x){PAGE_G[x[0]]=g})});
@@ -1118,7 +1134,7 @@ function route(){
   sn.innerHTML=sub.map(function(x){return '<a href="#/'+x[0]+'" aria-current="'+(x[0]===p?'page':'false')+'">'+esc(x[1])+'</a>'}).join('');
   page=detail?'sdetay':p;$('p-'+page).hidden=false;
   if(page==='komuta')initKomuta();else if(page==='piyasa')initPiyasa();else if(page==='ayar')initAyar();else if(page==='kayitlar')initLogs();else if(page==='strateji')initStrats();
-  else if(page==='sdetay')initDetail(detail);else if(page==='backtest')initBacktest();else if(page==='baglanti')initLink();else if(page==='analiz')initTA();else if(page==='sistem')initSys();else if(page==='bildirim')initNotify();else if(page==='portfoy')initPortfolio();else if(page==='haberler')initNews();else if(page==='performans')initPerf();else if(page==='raporlar')initReports();else if(page==='istatistik')initStats();
+  else if(page==='sdetay')initDetail(detail);else if(page==='backtest')initBacktest();else if(page==='baglanti')initLink();else if(page==='analiz')initTA();else if(page==='sistem')initSys();else if(page==='bildirim')initNotify();else if(page==='portfoy')initPortfolio();else if(page==='haberler')initNews();else if(page==='performans')initPerf();else if(page==='raporlar')initReports();else if(page==='istatistik')initStats();else if(page==='arastirma')initResearch();
   window.scrollTo(0,0);
 }
 var lastHash=location.hash;
@@ -1132,6 +1148,23 @@ window.addEventListener('beforeunload',function(e){if(dirty){e.preventDefault();
 var SM={v:null};
 var SM_MODE={OFF:'KAPALI',OBSERVE:'GÖZLEM',SHADOW:'GÖLGE'};
 var SM_ST={IMPLEMENTED_NOT_VALIDATED:'uygulandı · ekonomik katkısı doğrulanmadı',MATHEMATICALLY_VALIDATED:'matematik testli · ekonomik: DEĞERLENDİRİLMEDİ',PARTIAL:'KISMİ',IMPLEMENTED:'uygulandı',INTEGRATION_VALIDATED:'entegrasyon testli',NOT_IMPLEMENTED:'UYGULANMADI'};
+function rsTbl(h,rows){return rows.length?'<table class="tbl"><thead><tr>'+h.map(function(x){return '<th>'+esc(x)+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table>':'<i>kayıt yok</i>'}
+function rsNo(x){return x&&x.status==='OK'?null:esc((x&&(x.reason||x.status))||'kayıt yok')}
+function rsAct(path,body,title,text){confirmBox(title,text,'','Uygula',function(){post(path,Object.assign({confirm:true},body)).then(loadResearch).catch(function(e){$('rsErr').innerHTML=errBox(e)})})}
+function loadResearch(){$('rsErr').innerHTML='';get('/api/research/summary').then(function(v){
+  if(!v.enabled){$('rsOff').innerHTML='Araştırma Laboratuvarı kapalı. Açmak için config.yaml: <code>research: {panel_enabled: true}</code> (yeniden başlatma gerekir).';['rsShadow','rsFam','rsAb','rsLc','rsEng'].forEach(function(i){$(i).innerHTML=''});return}
+  $('rsOff').innerHTML='';var s=v.shadow,f=v.families,a=v.ab,l=v.lifecycle,e=v.engine;
+  $('rsShadow').innerHTML=rsNo(s)||(esc(s.at_utc)+' · '+s.snapshots+' karar · '+s.outcomes+' kapanmış işlem'+rsTbl(['Politika','Eşli','Hüküm','Ort. R farkı','Not'],Object.keys(s.policies||{}).map(function(n){var p=s.policies[n];return [esc(n),(p.counts||{}).paired,esc(p.verdict||p.status),p.mean_diff_r==null?'—':p.mean_diff_r.toFixed(3),esc(p.reason||'')]})));
+  $('rsFam').innerHTML=rsNo(f)||(esc(f.file)+rsTbl(['Aile','Modeller','Öneri','Ayrıntı'],(f.recommendations||[]).map(function(r){return [esc(r.family),esc((r.members||[]).join(', ')),esc(r.label),esc(r.detail)]})));
+  $('rsAb').innerHTML=rsNo(a)||('toplam '+a.total+rsTbl(['Zaman','Deney','Durum','Hipotez','Hükümler'],(a.last||[]).map(function(r){return [ft(r.at_ms),esc(r.experiment_id),esc(r.status),esc(r.hypothesis||''),esc(JSON.stringify(r.verdicts||{}))]})));
+  $('rsLc').innerHTML=rsNo(l)||('canlıya aday (doğrulanmamış): '+esc((l.unvalidated_live||[]).join(', ')||'yok')+' · kayıt bütünlüğü '+((l.integrity||{}).ok?'sağlam':'<b>BOZUK</b>')+rsTbl(['Kalem','Tür','Durum','Güncelleme'],(l.items||[]).map(function(x){return [esc(x.item_id),esc(x.kind),esc(x.state),ft(x.updated_ms)]})));
+  $('rsEng').innerHTML=rsNo(e)||('ayar sürümü '+esc(String(e.config_version).slice(0,12))+' · açık '+e.enabled+' · emekli: '+esc((e.retired||[]).join(', ')||'yok')+rsTbl(['Zaman','Tür','Sürüm','Kim',''],(e.versions||[]).map(function(x,i){return [ft(x.at_ms),esc(x.kind),esc(String(x.version).slice(0,12)),esc(x.by||''),i===0?'<i>şu an</i>':'<button class="btn" data-rv="'+esc(x.version)+'">Bu sürüme dön</button>']})));
+  Array.prototype.forEach.call($('rsEng').querySelectorAll('[data-rv]'),function(b){b.onclick=function(){var ver=b.getAttribute('data-rv');rsAct('/api/research/stat/rollback',{version:ver},'İstatistik ayarı geri alınacak','Model aç/kapat, mod, bağlantı, çalıştırma kaydı ve emeklilik ayarları <b>'+esc(ver.slice(0,12))+'</b> sürümüne birebir döner. Profiller korunur. İşlem kararlarını etkilemez.')}});
+}).catch(function(e){$('rsErr').innerHTML=errBox(e)})}
+function initResearch(){
+  $('rsRetire').onclick=function(){var m=$('rsMid').value.trim().toUpperCase(),w=$('rsWhy').value.trim();if(!m||!w){$('rsErr').innerHTML='<div class="banner warn">Model ve gerekçe gerekli.</div>';return}rsAct('/api/research/stat/retire',{model_id:m,reason:w},m+' emekli edilecek','Model kapatılır ve emeklilik kaldırılana kadar açılamaz. Karar yaşam döngüsü kaydına gerekçesiyle yazılır. Gerekçe: '+esc(w))};
+  $('rsUnretire').onclick=function(){var m=$('rsMid').value.trim().toUpperCase();if(!m)return;rsAct('/api/research/stat/unretire',{model_id:m},m+' emekliliği kaldırılacak','Model yeniden açılabilir hale gelir (kendiliğinden açılmaz).')};
+  loadResearch()}
 function initStats(){$('smQ').oninput=renderStats;$('smF').onchange=renderStats;
   $('smPSave').onclick=function(){var n=($('smPName').value||'').trim();if(!n)return;post('/api/stats/profile/save',{name:n}).then(loadStats).catch(function(e){$('smErr').innerHTML=errBox(e)})};
   $('smPLoad').onclick=function(){var n=$('smPList').value;if(!n)return;confirmBox('Profil yüklensin mi?','“'+esc(n)+'” profilindeki model ayarları uygulanır (işlem kararları etkilenmez).','','Yükle',function(){post('/api/stats/profile/load',{name:n,confirm:true}).then(loadStats).catch(function(e){$('smErr').innerHTML=errBox(e)})})};

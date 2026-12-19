@@ -294,6 +294,8 @@ DEFAULTS = {
     # Tailscale hesapları için.  Boş liste = kapalı (yalnızca bu bilgisayardan).  Kimlik, Tailscale Serve'ün eklediği
     # Tailscale-User-Login başlığından okunur (Serve istemciden gelen kopyayı siler; Funnel trafiğinde yoktur).
     "remote_control": {"tailscale_logins": []},
+    # MQTP RES-008: araştırma paneli / rapor bölümü / günlük gölge koşusu - yeni özellik KAPALI gelir
+    "research": {"panel_enabled": False, "report_section": False, "daily_shadow": False, "shadow_days": 90},
     "orchestrator": {
         "enabled": True,
         "mode": None,                       # BINANCE_DEMO for the live runner (must be explicit); the

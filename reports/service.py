@@ -106,6 +106,7 @@ class ReportService:
     # ------------------------------------------------------------------ generation
     def generate_daily(self, d: date, trigger="MANUAL") -> dict:
         with self._gen_lock:
+            self._research_shadow()
             t = self.clock()
             body, md, snap, versions = D.build(self.ctx, d, t, self.perf_fn, eod=self.store.eod(d.isoformat()),
                                                eod_snap=self.store.eod_snapshot(d.isoformat()))
@@ -116,6 +117,18 @@ class ReportService:
                                  markdown=md, body=body, snapshot=snap, trigger=trigger, strategy_versions=versions)
             _log.info("REPORT_CREATED id=%s trigger=%s", rep["report_id"], trigger)
             return rep
+
+    def _research_shadow(self):
+        """MQTP RES-008: research.daily_shadow açıksa gölge politikaları raporun bölümünden önce güncellenir
+        (rapor iş parçacığı; botun veritabanlarını yalnız okur).  Hata raporu durdurmaz."""
+        rc = getattr(getattr(self.ctx, "cfg", None), "research", None)
+        if rc is None or not getattr(rc, "daily_shadow", False):
+            return
+        try:
+            from research import report as RS
+            RS.run_daily_shadow(self.ctx.cfg.storage.dir, int(getattr(rc, "shadow_days", 90) or 90))
+        except Exception as e:                                       # noqa: BLE001
+            _log.warning("RESEARCH_SHADOW_FAILED %s: %s", type(e).__name__, e)
 
     def generate_diagnostic(self, from_ms, to_ms, symbol=None, error_class=None) -> dict:
         t = self.clock()

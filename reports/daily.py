@@ -1370,6 +1370,13 @@ def build(ctx, d: date, now_ms: int, perf_fn=None, eod=None, eod_snap=None) -> t
         body["news_sentiment"] = se.report_view(from_ms, to_ms) if se is not None else None
     except Exception as e:                                           # noqa: BLE001
         body["news_sentiment"] = {"error": f"{type(e).__name__}: {e}"}
+    rc = getattr(getattr(ctx, "cfg", None), "research", None)
+    if rc is not None and getattr(rc, "report_section", False):          # MQTP RES-008 (varsayılan kapalı)
+        try:
+            from research import report as RS
+            body["research"] = RS.summary(ctx.cfg.storage.dir, getattr(ctx, "statlib", None))
+        except Exception as e:                                       # noqa: BLE001 - rapor yine üretilir
+            body["research"] = {"error": f"{type(e).__name__}: {e}"}
     tu = getattr(ctx, "tuner", None)
     try:
         body["cloud_tuning"] = tu.report_view(from_ms, to_ms) if tu is not None else None
@@ -1492,6 +1499,12 @@ def render(b: dict) -> str:
               "Stratejiye puanlanmaz.", ""]
     L += _tuning_lines(b.get("cloud_tuning"))
     L += _sentiment_lines(b.get("news_sentiment"))
+    if b.get("research"):
+        if b["research"].get("error"):
+            L += ["## Araştırma laboratuvarı", "", f"Bölüm üretilemedi: {b['research']['error']}", ""]
+        else:
+            from research import report as RS
+            L += RS.lines(b["research"])
     L += ["## Notlar", ""] + [f"- {x}" for x in b["notes"]] + [
         "", f"Kayıt kaynakları: defter {'var' if b['records']['ledger'] else 'YOK'} · orkestratör kararı "
             f"{b['records']['orchestrator_runs'] if b['records']['orchestrator_runs'] is not None else 'YOK'} · karar anlık görüntüsü "
