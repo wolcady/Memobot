@@ -96,6 +96,16 @@ class Engine:
             st.candles[c.open_time_ms] = c
         self._trim(st)
 
+    def release_gap(self, symbol: str, start: int, end: int) -> None:
+        """Başarısız boşluk onarımı: bu barlar daha sonra yeniden istenebilsin (runner çağırır)."""
+        st = self.syms.get(symbol)
+        if st is None:
+            return
+        b = start
+        while b <= end:
+            st.gap_requested.discard(b)
+            b += C.INTERVAL_MS
+
     def mark_known(self, symbol: str, event_type: str, bar_open: int) -> None:
         self.syms[symbol].known_packets.add((event_type, bar_open))
 

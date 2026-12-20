@@ -26,8 +26,9 @@ class RawRecorder:
     ``write`` call so the pipeline shows STORAGE_FAILURE exactly as before."""
 
     def __init__(self, root: str, rotate_s: int = 3600, rotate_bytes: int = 134217728, start_seq: int = 1,
-                 background: bool = False, max_pending: int = 200_000):
+                 background: bool = False, max_pending: int = 200_000, tag: str | None = None):
         self.root = root
+        self.tag = tag                           # DATA-011: veri işçisi dosyaları ayrı ad (çakışma yok)
         self.rotate_s, self.rotate_bytes = rotate_s, rotate_bytes
         self.seq = start_seq - 1
         self._f = None
@@ -61,7 +62,8 @@ class RawRecorder:
         day = time.strftime("%Y%m%d", time.gmtime())
         d = os.path.join(self.root, day)
         os.makedirs(d, exist_ok=True)
-        path = os.path.join(d, f"{self._session}-{self._part:04d}.jsonl.gz")
+        name = f"{self._session}-{self.tag}-{self._part:04d}" if self.tag else f"{self._session}-{self._part:04d}"
+        path = os.path.join(d, f"{name}.jsonl.gz")
         self._f = gzip.open(path, "at", encoding="utf-8")
         self._opened_at, self._bytes, self.path = time.time(), 0, path
 
@@ -185,9 +187,42 @@ def iter_raw(root_or_files):
         files = sorted(glob.glob(os.path.join(root_or_files, "**", "*.jsonl.gz"), recursive=True))
     else:
         files = [root_or_files]
+    tagged = any(_TAG_RE.search(os.path.basename(f)) for f in files)
+    if not tagged:
+        for fp in files:
+            yield from _iter_file(fp)
+        return
+    # DATA-011: ana süreç ve veri işçileri ayrı dosyalara yazar -> dosyalar (alış zamanı, sıra) ile birleştirilir;
+    # yalnız zaman aralığı çakışan dosyalar aynı anda açıktır
+    import heapq
+    firsts = []
     for fp in files:
-        with gzip.open(fp, "rt", encoding="utf-8") as fh:
-            for line in fh:
-                line = line.strip()
-                if line:
-                    yield Rec.from_dict(json.loads(line))
+        it = _iter_file(fp)
+        r = next(it, None)
+        if r is not None:
+            firsts.append(((r.recv_ms, r.seq), fp, r, it))
+    firsts.sort(key=lambda x: x[0])
+    heap, i, n = [], 0, 0
+    while heap or i < len(firsts):
+        while i < len(firsts) and (not heap or firsts[i][0] <= heap[0][0]):
+            k, _fp, r, it = firsts[i]
+            heapq.heappush(heap, (k, n, r, it))
+            n += 1
+            i += 1
+        _k, _n, r, it = heapq.heappop(heap)
+        yield r
+        nx = next(it, None)
+        if nx is not None:
+            heapq.heappush(heap, ((nx.recv_ms, nx.seq), n, nx, it))
+            n += 1
+
+
+_TAG_RE = __import__("re").compile(r"-w\d+-\d{4}\.jsonl\.gz$")
+
+
+def _iter_file(fp):
+    with gzip.open(fp, "rt", encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if line:
+                yield Rec.from_dict(json.loads(line))

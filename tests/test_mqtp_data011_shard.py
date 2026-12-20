@@ -61,16 +61,16 @@ def _stream():
     return out, BASE + 2 * IV + 5000
 
 
-def _engine(symbols):
+def _engine(symbols, backfill_done=True):
     e = Engine(load_config(None, {"symbols": symbols}), "LIVE")
     for s in symbols:
         e.seed_closed_candles(s, history(BASE - IV, 100))
-        e.syms[s].backfill_done = True
+        e.syms[s].backfill_done = backfill_done
     return e
 
 
-def _run_single(stream, end):
-    e = _engine(SYMS)
+def _run_single(stream, end, backfill_done=True):
+    e = _engine(SYMS, backfill_done)
     pk = []
     for r in stream:
         pk += e.process(r)

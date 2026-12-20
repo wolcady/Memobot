@@ -45,14 +45,17 @@ class _SymsView(dict):
 
 
 class ShardedEngine:
-    def __init__(self, cfg, mode: str, workers: int):
+    def __init__(self, cfg, mode: str, workers: int, engines=None):
         if workers < 1:
             raise ValueError("workers >= 1")
-        object.__setattr__(self, "engines", [Engine(cfg, mode) for _ in range(workers)])
         core = tuple(cfg.symbols)
-        for e in self.engines[1:]:
-            for s in core:
-                e.syms.pop(s, None)                 # çekirdek semboller yalnız işçi 0'da (e.core aynı kalır)
+        if engines is None:
+            engines = [Engine(cfg, mode) for _ in range(workers)]
+            for e in engines[1:]:
+                for s in core:
+                    e.syms.pop(s, None)             # çekirdek semboller yalnız işçi 0'da (e.core aynı kalır)
+        object.__setattr__(self, "engines", list(engines))
+        object.__setattr__(self, "_core", core)
         object.__setattr__(self, "assignment", {s: 0 for s in core})
         object.__setattr__(self, "_syms", {})
         self._rebuild()
@@ -72,7 +75,20 @@ class ShardedEngine:
         w = self.assignment.get(sym)
         return None if w is None else self.engines[w]
 
-    def _assign_new(self, syms) -> None:
+    def conn_worker(self, conn: str | None) -> int | None:
+        """Bağlantının sahibi işçi: çekirdek bağlantılar 0; 'scanK-...' -> 1 + (K-1) mod (n-1) (aynı grup = aynı işçi,
+        böylece bir bağlantının bütün sembolleri tek motorda)."""
+        if not conn or self.n == 1:
+            return 0
+        if not str(conn).startswith("scan"):
+            return 0
+        import re
+        m = re.match(r"scan(\d+)", str(conn))
+        if m is None:
+            return None
+        return 1 + (int(m.group(1)) - 1) % (self.n - 1)
+
+    def _assign_new(self, syms, conns=None) -> None:
         load = {w: 0 for w in range(1, self.n)} if self.n > 1 else {0: 0}
         for s, w in self.assignment.items():
             if w in load:
@@ -80,15 +96,18 @@ class ShardedEngine:
         for s in sorted(syms):
             if s in self.assignment:
                 continue
-            w = min(load, key=lambda k: (load[k], k))
+            w = self.conn_worker(((conns or {}).get(s) or {}).get("market"))
+            if w is None or (w == 0 and self.n > 1 and (conns or {}).get(s)):
+                w = min(load, key=lambda k: (load[k], k))
             self.assignment[s] = w
-            load[w] += 1
+            if w in load:
+                load[w] += 1
 
     # ------------------------------------------------------------------ Engine arayüzü: yazma
     def process(self, rec) -> list[dict]:
         if rec.channel == "sys.scan_set":
             p = (rec.payload or {}).get("symbols") or {}
-            self._assign_new([s for s in p if s not in self.engines[0].core])
+            self._assign_new([s for s in p if s not in self._core], p)
             out = []
             for w, e in enumerate(self.engines):
                 r = copy.copy(rec)
@@ -97,16 +116,64 @@ class ShardedEngine:
                 out += e.process(r)
             self._rebuild()
             return out
+        self._clear_step()
         out = []
         for w in targets(rec, self.assignment, self.n):
             out += self.engines[w].process(rec)
-        return out
+        return out + self._route_foreign()
 
     def tick(self, now_ms: int) -> list[dict]:
+        self._clear_step()
         out = []
-        for e in self.engines:
-            out += e.tick(now_ms)
+        if all(hasattr(e, "tick_send") for e in self.engines):        # süreçler: hepsine gönder, sonra topla
+            rids = [e.tick_send(now_ms) for e in self.engines]
+            for e, rid in zip(self.engines, rids):
+                out += e.tick_wait(rid)
+        else:
+            for e in self.engines:
+                out += e.tick(now_ms)
+        return out + self._route_foreign()
+
+    def _route_foreign(self) -> list[dict]:
+        """İşçinin kendi WebSocket'inden gelip başka işçilerin de görmesi gereken kayıtlar (bağlantı durumu, sahibi
+        başka işçide olan sembol): tek motordaki gibi her ilgili motora uygulanır (kaynak işçi hariç)."""
+        out = []
+        for _ in range(3):                                            # yayılan kayıt yeni yayılım doğurmaz; sınır
+            moved = False
+            for w, e in enumerate(self.engines):
+                tf = getattr(e, "take_foreign", None)
+                for r in (tf() if tf is not None else []):
+                    for k in targets(r, self.assignment, self.n):
+                        if k != w:
+                            out += self.engines[k].process(r)
+                            moved = True
+            if not moved:
+                break
+        if any(getattr(e, "touched", None) for e in self.engines):
+            self._rebuild_if_new()
         return out
+
+    def _rebuild_if_new(self) -> None:
+        if sum(len(e.syms) for e in self.engines) != len(self._syms):
+            self._rebuild()
+
+    def _clear_step(self) -> None:
+        for e in self.engines:
+            cs = getattr(e, "clear_step", None)
+            if cs is not None:
+                cs()
+
+    @property
+    def touched(self) -> set:
+        t = set()
+        for e in self.engines:
+            t |= set(getattr(e, "touched", ()) or ())
+        return t
+
+    def release_gap(self, symbol: str, start: int, end: int) -> None:
+        e = self._owner(symbol)
+        if e is not None:
+            e.release_gap(symbol, start, end)
 
     def drain_actions(self) -> list[dict]:
         out = []
@@ -165,12 +232,33 @@ class ShardedEngine:
     def __setattr__(self, name, value):
         if name in BROADCAST_ATTRS:
             for e in self.engines:
-                setattr(e, name, value)
+                sa = getattr(e, "set_attr", None)
+                if sa is not None:
+                    sa(name, value)
+                else:
+                    setattr(e, name, value)
             return
         object.__setattr__(self, name, value)
 
 
-def make_engine(cfg, mode: str):
+    # ------------------------------------------------------------------ süreç taşıması
+    def worker_for_conn(self, name):
+        """runner.ws_loop: bu bağlantıyı okuyan işçi vekili (yalnız süreç taşımasında)."""
+        w = self.conn_worker(name)
+        e = self.engines[w] if w is not None else None
+        return e if e is not None and hasattr(e, "ws") else None
+
+    def workers_view(self) -> list:
+        return [e.view() for e in self.engines if hasattr(e, "view")]
+
+    def shutdown(self) -> None:
+        for e in self.engines:
+            sd = getattr(e, "shutdown", None)
+            if sd is not None:
+                sd()
+
+
+def make_engine(cfg, mode: str, seq_base: int = 0, source_env: str = "", raw_root: str | None = None):
     """performance.data_workers: 0 = tek motor (bugünkü); N > 0 = N işçi (transport inproc | process)."""
     perf = getattr(cfg, "performance", None)
     n = int(getattr(perf, "data_workers", 0) or 0)
@@ -179,4 +267,8 @@ def make_engine(cfg, mode: str):
     tr = str(getattr(perf, "data_worker_transport", "inproc"))
     if tr == "inproc":
         return ShardedEngine(cfg, mode, n)
-    raise ValueError(f"performance.data_worker_transport {tr!r} henüz yok")
+    if tr == "process":
+        from .workerproc import WorkerProxy
+        return ShardedEngine(cfg, mode, n, engines=[WorkerProxy(k, cfg, mode, seq_base, source_env, raw_root)
+                                                    for k in range(n)])
+    raise ValueError(f"performance.data_worker_transport {tr!r}: inproc | process")

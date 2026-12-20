@@ -269,9 +269,11 @@ class LiveRunner:
         for cls in (Orchestrator, RiskManager, ExecutionAgent, StrategyAgent, StrategyCoordinator):
             cls.records_max = max(1000, win)
         self.storage = Storage(os.path.join(root, "agent.db"))
-        from .sharded import make_engine
-        self.engine = make_engine(cfg, "LIVE")          # DATA-011: performance.data_workers (0 = tek motor)
         base_seq = int(self.storage.get_checkpoint("ingest_seq", 0)) + 10_000   # skip any lost tail
+        from .sharded import make_engine
+        # DATA-011: performance.data_workers (0 = tek motor); process taşımasında işçiler kendi ham kayıt dosyalarına yazar
+        self.engine = make_engine(cfg, "LIVE", seq_base=base_seq, source_env=self.source_env_static(cfg),
+                                  raw_root=os.path.join(root, "raw"))
         # compression + file writes on the recorder's own thread (the line itself is built here, at write time)
         self.recorder = RawRecorder(os.path.join(root, "raw"), cfg.storage.raw_rotate_s,
                                     cfg.storage.raw_rotate_bytes, start_seq=base_seq + 1,
@@ -470,6 +472,10 @@ class LiveRunner:
         METRICS.inc(f"rest.errors.{e.error_class}")
         self.sys_rec("sys.error", {**e.to_payload(), "endpoint": endpoint, "source_env": self.source_env()}, symbol)
 
+    @staticmethod
+    def source_env_static(cfg) -> str:
+        return str(getattr(getattr(cfg, "market_data", None), "source_environment", "UNSPECIFIED"))
+
     def source_env(self) -> str:
         return str(getattr(getattr(self.cfg, "market_data", None), "source_environment", "UNSPECIFIED"))
 
@@ -588,6 +594,24 @@ class LiveRunner:
         """One combined-stream connection.  With the network process on (performance.feed_process) the connection
         is read there (TLS, frames, JSON) and its records arrive here in order; otherwise it is read in this
         process.  The connection logic is the same function in both places (run_ws_session)."""
+        wp = getattr(self.engine, "worker_for_conn", None)
+        wp = wp(name) if wp is not None else None
+        if wp is not None:
+            # DATA-011: bu bağlantıyı veri işçisi okur ve uygular; ana süreç yalnız başlatır / durdurur
+            tok = object()
+            reg = self.__dict__.setdefault("_ws_worker", {})
+            reg[name] = (tok, wp, list(streams))
+            wp.ws("start", name, base, list(streams))
+            try:
+                await self.stop.wait()
+            finally:
+                if reg.get(name, (None,))[0] is tok:
+                    reg.pop(name, None)
+                    try:
+                        wp.ws("stop", name)
+                    except (OSError, EOFError, ValueError):
+                        pass
+            return
         feed = getattr(self, "feed", None)
         if feed is not None and feed.handles(name):
             await feed.run_conn(name, base, streams)
@@ -605,6 +629,13 @@ class LiveRunner:
     def ws_update(self, name: str, add, remove) -> bool:
         """DATA-003: change the streams of a running connection without reconnecting.  False when the connection
         is not running here (the caller then starts / restarts it)."""
+        wk = self.__dict__.get("_ws_worker", {}).get(name)
+        if wk is not None:                              # DATA-011: bağlantı veri işçisinde
+            _tok, wp, lst = wk
+            ad, rm = apply_stream_update(lst, add, remove)
+            if ad or rm:
+                wp.ws("update", name, ad, rm)
+            return True
         feed = getattr(self, "feed", None)
         if feed is not None and feed.handles(name):
             return feed.update(name, add, remove)
@@ -1021,10 +1052,7 @@ class LiveRunner:
                         METRICS.inc("rest.retries")
                         await asyncio.sleep(self.retry_delay(attempt))
                 if not ok and st is not None and not verify:
-                    b = a["start"]
-                    while b <= a["end"]:                 # allow the engine to request this bar again later
-                        st.gap_requested.discard(b)
-                        b += C.INTERVAL_MS
+                    self.engine.release_gap(sym, a["start"], a["end"])   # bu barlar sonra yeniden istenebilsin
             elif k == "fetch_aggtrades":
                 await self.call("rest.aggTrades", "/fapi/v1/aggTrades",
                                 {"symbol": sym, "fromId": a["from_id"], "limit": 1000}, sym, WEIGHTS["aggTrades"],
@@ -1116,7 +1144,8 @@ class LiveRunner:
         self.ingest = IngestQueue(int(getattr(c.ws, "ingest_queue_max", 20000) or 20000))
         self.load.install_loop_probe(asyncio.get_running_loop())
         mode = str(getattr(getattr(c, "performance", None), "feed_process", "off") or "off")
-        if mode != "off":
+        if hasattr(self.engine, "worker_for_conn") and self.engine.worker_for_conn("market") is not None:
+            mode = "off"                                # DATA-011: bağlantıları veri işçileri okur
             from .feedproc import FeedProcess
             try:
                 self.feed = FeedProcess(self, mode)
@@ -1302,6 +1331,9 @@ class LiveRunner:
         self.stop.set()
         if self.feed is not None:
             await self.feed.stop()
+        sd = getattr(self.engine, "shutdown", None)
+        if sd is not None:
+            await asyncio.to_thread(sd)                 # DATA-011: veri işçisi süreçleri
         if self.scan is not None:
             self.scan.stop()
         for t in self.tasks:

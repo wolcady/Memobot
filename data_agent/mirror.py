@@ -20,7 +20,12 @@ from __future__ import annotations
 
 BOOK_DEPTH = 50
 SYM_FIELDS = ("info", "bt", "last_trade", "mark", "funding_history_ready", "conn_market", "conn_public",
-              "scan", "scan_active", "data_status", "invalid_symbol")
+              "scan", "scan_active", "data_status", "invalid_symbol",
+              # arayüz / metrik ekranları (metrics_view, view, scan): küçük sayaç ve durumlar
+              "backfill_done", "backfill_error", "backfill_info", "chan_last", "last_health", "gap_count",
+              "late_count", "dup_closed", "dup_agg", "agg_missing", "source_error", "source_conflicts",
+              "rest_errors", "cross_source_confirmed", "immutable_conflicts", "open_bar", "archive", "last_error",
+              "incident", "ever_ready", "oi", "funding_info", "cvd", "cvd_bars", "flow_last")
 
 
 def snapshot(eng, st, now_ms: int, depth: int = BOOK_DEPTH) -> dict:
@@ -29,15 +34,19 @@ def snapshot(eng, st, now_ms: int, depth: int = BOOK_DEPTH) -> dict:
     bids, asks = bk.levels() if bk.state == "SYNCED" else ([], [])
     return {
         "symbol": st.symbol, "snapshot_ms": now_ms,
-        **{k: getattr(st, k, None) for k in SYM_FIELDS},
+        **{k: _copy(getattr(st, k, None)) for k in SYM_FIELDS},
         "funding_hist": dict(st.funding_hist),
         "book": {"state": bk.state, "last_event_recv_ms": bk.last_event_recv_ms, "synced_at_ms": bk.synced_at_ms,
                  "last_u": bk.last_u, "last_event_ms": bk.last_event_ms, "bids": bids[:depth], "asks": asks[:depth],
-                 "truncated": len(bids) > depth or len(asks) > depth},
+                 "truncated": len(bids) > depth or len(asks) > depth, "status": bk.status()},
         "health": eng.health(st, now_ms),
         "published": list(st.published)[-8:],
         "recon": dict(st.recon), "recon_last": list(st.recon_last[-5:]),
     }
+
+
+def _copy(v):
+    return dict(v) if isinstance(v, dict) else v
 
 
 def engine_snapshot(eng, now_ms: int) -> dict:
@@ -49,15 +58,19 @@ def engine_snapshot(eng, now_ms: int) -> dict:
 class BookView:
     """LocalBook'un ana süreçte okunan kısmı (salt okunur)."""
     __slots__ = ("state", "last_event_recv_ms", "synced_at_ms", "last_u", "last_event_ms", "_bids", "_asks",
-                 "truncated")
+                 "truncated", "_status")
 
     def __init__(self, d: dict):
         for k in ("state", "last_event_recv_ms", "synced_at_ms", "last_u", "last_event_ms", "truncated"):
             setattr(self, k, d.get(k))
         self._bids, self._asks = list(d.get("bids") or []), list(d.get("asks") or [])
+        self._status = d.get("status") or {"state": self.state}
 
     def levels(self):
         return list(self._bids), list(self._asks)
+
+    def status(self) -> dict:
+        return dict(self._status)
 
 
 class SymMirror:
