@@ -84,8 +84,6 @@ def test_live_runner_with_worker_processes_backfills_routes_and_shuts_down(tmp_p
 
 
 def test_dead_worker_is_restarted_symbols_down_until_resynced(proc_engine):
-    import os
-    import signal
     import time
     from data_agent.normalize import Rec
     from .helpers import BASE
@@ -103,7 +101,7 @@ def test_dead_worker_is_restarted_symbols_down_until_resynced(proc_engine):
     sym = next(s for s, k in eng.assignment.items() if k == 1)
     assert sym in eng.syms
     old_pid = w1.proc.pid
-    os.kill(old_pid, signal.SIGKILL)
+    w1.proc.kill()                                             # SIGKILL / TerminateProcess (Windows)
     w1.proc.join(5)
     assert w1.dead()
     eng.tick(BASE + 10)                                        # ticker notices and restarts
