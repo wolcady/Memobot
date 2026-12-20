@@ -693,6 +693,14 @@ class LiveRunner:
                 return
 
     async def sync_time(self) -> None:
+        probe = getattr(self.rest, "time_probe", None)
+        if probe is not None:
+            try:
+                data, text, send_ms, recv_ms = await probe()
+                self.ingest_rest("rest.time", None, data, text, send_ms, recv_ms, {"probe": "keepalive"})
+                return
+            except Exception:                         # noqa: BLE001 - ölçüm olmadı: eski yönteme dön (hata orada sayılır)
+                pass
         await self.call("rest.time", "/fapi/v1/time", weight=1)
 
     async def backfill(self, sym: str, days=None, archive=None) -> None:

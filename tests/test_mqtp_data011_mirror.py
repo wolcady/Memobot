@@ -73,3 +73,17 @@ def test_unknown_symbol_is_not_ready_never_ready():
     m = EngineMirror()
     m.apply([{"symbol": "XUSDT"}])
     assert m.health(m.syms["XUSDT"], 0)["state"] == "NOT_READY"
+
+
+def test_book_top_equals_levels_prefix_and_unchanged_book_is_kept():
+    eng = _live_engine()
+    bk = eng.syms[SYM].book
+    b, a = bk.levels()
+    tb, ta = bk.top(3)
+    assert tb == b[:3] and ta == a[:3]
+    m = _mirror(eng, BASE + 60_500)
+    keep = m.syms[SYM].book
+    d = snapshot(eng, eng.syms[SYM], BASE + 60_600)
+    d["book"] = None                                            # worker: book unchanged since last snapshot
+    m.apply([d])
+    assert m.syms[SYM].book is keep

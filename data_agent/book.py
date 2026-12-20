@@ -171,6 +171,11 @@ class LocalBook:
         return ([(p, self.bids[p]) for p in reversed(self._bid_keys)],
                 [(p, self.asks[p]) for p in self._ask_keys])
 
+    def top(self, n: int):
+        """En iyi n seviye (levels()[:n] ile aynı, tüm defteri kopyalamadan)."""
+        bk, ak = self._bid_keys[-n:], self._ask_keys[:n]
+        return [(p, self.bids[p]) for p in reversed(bk)], [(p, self.asks[p]) for p in ak]
+
     def status(self) -> dict:
         return {
             "state": self.state,

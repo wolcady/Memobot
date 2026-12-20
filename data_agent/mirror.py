@@ -31,7 +31,10 @@ SYM_FIELDS = ("info", "bt", "last_trade", "mark", "funding_history_ready", "conn
 def snapshot(eng, st, now_ms: int, depth: int = BOOK_DEPTH) -> dict:
     """İşçi tarafı: bir sembolün ana sürecin ihtiyaç duyduğu özeti (seçilebilir / pickle edilebilir)."""
     bk = st.book
-    bids, asks = bk.levels() if bk.state == "SYNCED" else ([], [])
+    if bk.state == "SYNCED":
+        bids, asks = bk.top(depth + 1) if hasattr(bk, "top") else bk.levels()
+    else:
+        bids, asks = [], []
     return {
         "symbol": st.symbol, "snapshot_ms": now_ms,
         **{k: _copy(getattr(st, k, None)) for k in SYM_FIELDS},
@@ -91,7 +94,8 @@ class SymMirror:
         for k in SYM_FIELDS:
             setattr(self, k, d.get(k))
         self.funding_hist = d.get("funding_hist") or {}
-        self.book = BookView(d.get("book") or {})
+        if d.get("book") is not None:                # None: defter son özetten beri değişmedi
+            self.book = BookView(d["book"])
         self.health_cached = d.get("health")
         self.published = d.get("published") or []
         self.recon, self.recon_last = d.get("recon") or {}, d.get("recon_last") or []

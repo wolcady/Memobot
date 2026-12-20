@@ -110,7 +110,7 @@ def test_dead_worker_is_restarted_symbols_down_until_resynced(proc_engine):
     st = eng.health(eng.syms[sym], BASE + 10)["state"]
     assert st in ("DOWN", "WARMING_UP", "NOT_READY", "STALE")      # never shown as ready after a restart
     t0 = eng.syms[sym].snapshot_ms
-    time.sleep(0.6)
+    time.sleep(1.3)                                             # taranan semboller 1 sn'de bir özetlenir
     eng.tick(BASE + 20)
     assert eng.syms[sym].snapshot_ms > t0                           # the new process reports
     assert eng.workers_view()[1]["restarts"] == 1

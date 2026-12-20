@@ -237,6 +237,42 @@ class RestClient:
             raise RestError("source_unavailable", None, f["detail"], stage=f["stage"],
                             proxy_status=f["proxy_status"]) from e
 
+    def _time_probe(self):
+        """Saat ölçümü (DATA-012): aynı bağlantı üzerinden iki /fapi/v1/time; İKİNCİSİ ölçülür.  urllib her istekte
+        yeni TCP+TLS bağlantısı açar ve gönderim anı el sıkışmayı da içerir -> saat farkı tahmini kayar (hedef PC:
+        NTP 27 ms iken tahmin ~500 ms).  Açık bağlantıda gidiş-dönüş yalnız istek + cevaptır."""
+        import http.client
+        u = urllib.parse.urlparse(self.base)
+        conn = (http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection)(
+            u.hostname, u.port, timeout=self.timeout)
+        path = (u.path.rstrip("/") or "") + "/fapi/v1/time"
+        hdr = {"User-Agent": "data-agent/1.0", "Accept": "application/json", "Connection": "keep-alive"}
+        try:
+            conn.request("GET", path, headers=hdr)
+            conn.getresponse().read()                      # ısınma: DNS + TCP + TLS burada
+            send_ms = int(time.time() * 1000)
+            conn.request("GET", path, headers=hdr)
+            r = conn.getresponse()
+            body = r.read().decode("utf-8", errors="replace")
+            recv_ms = int(time.time() * 1000)
+            return r.status, dict(r.getheaders()), body, send_ms, recv_ms
+        finally:
+            conn.close()
+
+    async def time_probe(self):
+        """(veri, metin, gönderim, alım) - ağırlık 2 (iki istek), aynı oran sınırı kapısından."""
+        await self.gate.acquire(2, None)
+        try:
+            status, headers, body, send_ms, recv_ms = await asyncio.get_running_loop().run_in_executor(
+                None, self._time_probe)
+        except (OSError, TimeoutError) as e:
+            f = classify_exception(e)
+            raise RestError("source_unavailable", None, f["detail"], stage=f["stage"],
+                            proxy_status=f["proxy_status"]) from e
+        if status != 200:
+            raise RestError("http_error", status, body[:300])
+        return json.loads(body), body, send_ms, recv_ms
+
     async def get(self, path: str, params: dict | None = None, weight: int = 1,
                   group: tuple[str, int, float] | None = None):
         """Returns (parsed_json, raw_text, send_ms, recv_ms)."""

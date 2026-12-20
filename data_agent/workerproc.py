@@ -149,6 +149,27 @@ class DataWorker:
                     if c is not None:
                         self.pend["candles"].append((sym, bo, c, True))
 
+    SLOW_EVERY = 4                                    # taranan semboller: 4 özette bir (1 sn); çekirdek her özet
+
+    def _periodic(self, tm) -> list:
+        """Dönemsel özet.  Çekirdek semboller her 250 ms, taranan semboller 1 sn; defter yalnız değiştiyse."""
+        from .mirror import snapshot
+        self.tick_n = getattr(self, "tick_n", 0) + 1
+        slow_turn = self.tick_n % self.SLOW_EVERY == 0
+        sent_u = self.__dict__.setdefault("sent_u", {})
+        out = []
+        for st in self.eng.syms.values():
+            if st.symbol not in self.eng.core and not slow_turn:
+                continue
+            d = snapshot(self.eng, st, tm)
+            key = (st.book.state, st.book.last_u)
+            if sent_u.get(st.symbol) == key:
+                d["book"] = None
+            else:
+                sent_u[st.symbol] = key
+            out.append(d)
+        return out
+
     def _take(self) -> dict:
         from .mirror import snapshot
         p, self.pend = self.pend, {"out": [], "actions": [], "foreign": [], "candles": [], "syms": set()}
@@ -254,7 +275,7 @@ class DataWorker:
                 hb = {"at_ms": tm, "pid": os.getpid(), "cpu_s": round(time.process_time(), 3), "rss_mb": _rss_mb(),
                       "busy_s": round(self.busy_ns / 1e9, 3), "conns": len(self.tasks), "msgs": dict(self.count),
                       "metrics": dict(self.metrics), "gauges": dict(self.gauges), "symbols": len(self.eng.syms)}
-                self._send(("snap", [snapshot(self.eng, st, tm) for st in self.eng.syms.values()], es, hb))
+                self._send(("snap", self._periodic(tm), es, hb))
             await asyncio.sleep(FLUSH_S)
         for t in list(self.tasks.values()):
             t.cancel()
