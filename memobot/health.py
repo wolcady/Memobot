@@ -54,18 +54,23 @@ def connections(ws: list) -> dict:
 
 
 def latency(lat: dict) -> dict:
-    a, b = _p95(lat.get("packet_to_decision")), _p95(lat.get("bar_close_to_decision"))
-    if a is None and b is None:
+    """Kabul ölçütü A (kullanıcı, 20.12.2026): Binance kapanış mesajı alındı -> karar P95 < 3 sn ve paket -> karar
+    P95 < 1 sn.  Binance'in kapanış mesajını geç göndermesi (bar_close_to_kline) bilgi olarak gösterilir."""
+    a, k = _p95(lat.get("packet_to_decision")), _p95(lat.get("kline_to_decision"))
+    b, x = _p95(lat.get("bar_close_to_decision")), _p95(lat.get("bar_close_to_kline"))
+    if a is None and k is None:
         return _c("karar gecikmesi", "UNKNOWN", "henüz kapanan bar yok")
-    v = {"packet_to_decision_p95_ms": a, "bar_close_to_decision_p95_ms": b}
+    v = {"packet_to_decision_p95_ms": a, "kline_to_decision_p95_ms": k, "bar_close_to_decision_p95_ms": b,
+         "binance_close_delay_p95_ms": x}
     bad = []
     if a is not None and a >= 1000:
         bad.append(f"paket->karar P95 {a:.0f} ms (hedef < 1000)")
-    if b is not None and b >= 3000:
-        bad.append(f"kapanış->karar P95 {b:.0f} ms (hedef < 3000)")
+    if k is not None and k >= 3000:
+        bad.append(f"kapanış mesajı->karar P95 {k:.0f} ms (hedef < 3000)")
+    info = f"; Binance kapanış gecikmesi P95 {x:.0f} ms" if x is not None else ""
     if bad:
-        return _c("karar gecikmesi", "WARN", "; ".join(bad), v)
-    return _c("karar gecikmesi", "OK", f"paket->karar P95 {a} ms, kapanış->karar P95 {b} ms", v)
+        return _c("karar gecikmesi", "WARN", "; ".join(bad) + info, v)
+    return _c("karar gecikmesi", "OK", f"paket->karar P95 {a} ms, kapanış mesajı->karar P95 {k} ms" + info, v)
 
 
 def loop(summary: dict) -> dict:

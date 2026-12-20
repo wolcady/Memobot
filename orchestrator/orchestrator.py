@@ -843,6 +843,11 @@ class Orchestrator:
                     METRICS.timing("e2e.bar_close_to_packet", max(0, p["available_at_ms"] - (bo + IV)))
                     # DATA-001: paket hazır -> karar (iç işlem; close_grace_ms bekleme penceresi hariç)
                     METRICS.timing("e2e.packet_to_decision", max(0, e2e + (bo + IV) - p["available_at_ms"]))
+                    # DATA-001 kabul (kullanıcı kararı A, 20.12.2026): Binance kapanış mesajı ALINDI -> karar.
+                    # Kesim = kapanış mesajının alınışı + close_grace_ms; Binance'in kendi gecikmesi ayrı ölçülür.
+                    kl = p["available_at_ms"] - int(getattr(self.cfg, "close_grace_ms", 2000) or 0)
+                    METRICS.timing("e2e.kline_to_decision", max(0, e2e + (bo + IV) - kl))
+                    METRICS.timing("e2e.bar_close_to_kline", max(0, kl - (bo + IV)))
             self.done.add(rid)
             S["last_run"] = {k: run[k] for k in ("run_id", "candle_id", "bar_open_ms", "outcome", "outcome_reasons",
                                                  "counts", "decision_cutoff_at_ms")} | \

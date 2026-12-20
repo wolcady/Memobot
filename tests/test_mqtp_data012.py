@@ -19,8 +19,12 @@ def test_clock_uses_rtt_uncertainty():
 
 
 def test_latency_thresholds_are_the_data001_acceptance():
-    assert H.latency({"packet_to_decision": _t(300), "bar_close_to_decision": _t(2500)})["state"] == "OK"
-    assert H.latency({"packet_to_decision": _t(1200), "bar_close_to_decision": _t(2500)})["state"] == "WARN"
+    ok = {"packet_to_decision": _t(300), "kline_to_decision": _t(2500), "bar_close_to_decision": _t(5000),
+          "bar_close_to_kline": _t(2600)}
+    assert H.latency(ok)["state"] == "OK"                  # Binance's own close delay does not fail acceptance
+    assert "Binance kapanış gecikmesi" in H.latency(ok)["detail"]
+    assert H.latency({**ok, "packet_to_decision": _t(1200)})["state"] == "WARN"
+    assert H.latency({**ok, "kline_to_decision": _t(3100)})["state"] == "WARN"
     assert H.latency({})["state"] == "UNKNOWN"
 
 

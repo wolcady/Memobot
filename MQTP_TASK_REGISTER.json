@@ -138,7 +138,8 @@
    "tests": [
     "tests/test_mqtp_data001.py (6, yerelde geçti)",
     "hedefli: test_orchestrator ve ws/scan/ws_state testleri yeşil"
-   ]
+   ],
+   "acceptance": "Kullanıcı kararı (20.12.2026, seçenek A): (1) Binance kapanış mesajı alındı -> karar P95 < 3 sn (2 sn güvenlik payı + iç işlem); (2) paket -> karar P95 < 1 sn. Bar kapanışından karara süre ve Binance'in kapanış mesajı gecikmesi ayrıca raporlanır, kabulü bozmaz (Binance kaynaklı). Ölçüm hedef PC'de, data_workers 4, 24 saat."
   },
   {
    "code": "DATA-002",
