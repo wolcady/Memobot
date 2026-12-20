@@ -118,8 +118,14 @@ def live_metrics(url: str) -> dict:
     except Exception as e:                      # bot kapalı olabilir
         return {"error": str(e)[:200]}
     out = {k: m.get(k) for k in ("since_s", "latency", "ws_disconnects", "summary", "rest", "websocket",
-                                 "agent_timeouts", "trade_reconcile", "storage_tiers")}
+                                 "agent_timeouts", "trade_reconcile", "storage_tiers",
+                                 "data_workers", "eventbus")}
     out["ws_disconnect_kinds"] = disconnect_kinds(out.get("ws_disconnects") or [])
+    try:                                        # DATA-012 sağlık özeti (saat, bellek, işçiler, diskler)
+        with urllib.request.urlopen(url.rstrip("/") + "/api/health", timeout=30) as r:
+            out["health"] = json.loads(r.read().decode("utf-8"))
+    except Exception as e:                      # eski sürüm: uç nokta yok
+        out["health"] = {"error": str(e)[:200]}
     return out
 
 

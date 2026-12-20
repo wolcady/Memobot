@@ -69,3 +69,11 @@ def test_health_on_real_metrics_of_a_fresh_engine(tmp_path):
     h = H.health(system_metrics(ctx, 10**13), eng, cfg)
     names = [c["name"] for c in h["checks"]]
     assert "saat (Binance)" in names and "karar gecikmesi" in names and h["state"] in ("OK", "WARN", "FAIL")
+
+
+def test_workers_check():
+    assert H.workers(None)["state"] == "UNKNOWN"
+    ok = [{"worker": 0, "alive": True, "restarts": 0, "reply_timeouts": 0, "heartbeat": {"rss_mb": 300}}]
+    assert H.workers(ok)["state"] == "OK"
+    assert H.workers([{**ok[0], "restarts": 1}])["state"] == "WARN"
+    assert H.workers([{**ok[0], "alive": False}])["state"] == "FAIL"

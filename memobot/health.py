@@ -110,6 +110,22 @@ def bus(bv: dict | None) -> dict:
     return _c("veri yolu (EventBus)", "OK", f"{bv['published']} kayıt, {len(bv['subscribers'])} abone, hata yok", v)
 
 
+def workers(wv) -> dict:
+    """DATA-011 veri işçileri: hepsi canlı mı, yeniden başlayan var mı, her birinin çekirdek kullanımı."""
+    if not wv:
+        return _c("veri işçileri", "UNKNOWN", "tek motor (data_workers 0)")
+    dead = [w["worker"] for w in wv if not w.get("alive")]
+    rs = sum(int(w.get("restarts") or 0) for w in wv)
+    to = sum(int(w.get("reply_timeouts") or 0) for w in wv)
+    v = {"workers": len(wv), "dead": dead, "restarts": rs, "reply_timeouts": to,
+         "rss_mb": [(w.get("heartbeat") or {}).get("rss_mb") for w in wv]}
+    if dead:
+        return _c("veri işçileri", "FAIL", f"çalışmayan işçi: {dead}", v)
+    if rs or to:
+        return _c("veri işçileri", "WARN", f"{len(wv)} işçi; yeniden başlama {rs}, yanıt zaman aşımı {to}", v)
+    return _c("veri işçileri", "OK", f"{len(wv)} işçi çalışıyor", v)
+
+
 def disks(paths: dict) -> list[dict]:
     out = []
     for label, p in paths.items():
@@ -146,7 +162,8 @@ def health(metrics: dict, eng, cfg) -> dict:
     checks = [clock(eng, cfg.clock.max_skew_ms), connections(metrics.get("websocket") or []),
               latency(metrics.get("latency") or {}), loop(metrics.get("summary") or {}),
               readiness(metrics.get("summary") or {}, (metrics.get("coverage") or {}).get("symbols", 0)),
-              reconcile(metrics.get("trade_reconcile")), bus(metrics.get("eventbus")), memory()]
+              reconcile(metrics.get("trade_reconcile")), bus(metrics.get("eventbus")), memory(),
+              workers(metrics.get("data_workers"))]
     checks += disks({"canlı veri": getattr(st, "dir", None), "soğuk arşiv": getattr(st, "raw_cold_dir", None),
                      "yedek": getattr(st, "backup_dir", None)})
     worst = max(checks, key=lambda c: ORDER[c["state"]])["state"] if checks else "UNKNOWN"

@@ -81,3 +81,38 @@ def test_live_runner_with_worker_processes_backfills_routes_and_shuts_down(tmp_p
     finally:
         r.engine.shutdown()
     assert not any(e.proc.is_alive() for e in r.engine.engines)
+
+
+def test_dead_worker_is_restarted_symbols_down_until_resynced(proc_engine):
+    import os
+    import signal
+    import time
+    from data_agent.normalize import Rec
+    from .helpers import BASE
+    eng = proc_engine
+    seen = []
+    eng.on_worker_restart = lambda w, syms: seen.append((w, sorted(syms)))
+    p = {"serverTime": BASE + 2}
+    eng.process(Rec(1, "binance_usdm_rest", "rest.time", None, BASE + 2, payload=p, payload_text="{}",
+                    meta={"send_ms": BASE + 2}))
+    import json
+    sc = {"symbols": {"AAAUSDT": {"market": "scan1-market", "public": "scan1-public"},
+                      "BBBUSDT": {"market": "scan1-market", "public": "scan1-public"}}}
+    eng.process(Rec(2, "local", "sys.scan_set", None, BASE + 3, payload=sc, payload_text=json.dumps(sc)))
+    w1 = eng.engines[1]
+    sym = next(s for s, k in eng.assignment.items() if k == 1)
+    assert sym in eng.syms
+    old_pid = w1.proc.pid
+    os.kill(old_pid, signal.SIGKILL)
+    w1.proc.join(5)
+    assert w1.dead()
+    eng.tick(BASE + 10)                                        # ticker notices and restarts
+    assert w1.restarts == 1 and w1.proc.pid != old_pid and not w1.dead()
+    assert seen and seen[0][0] == 1 and sym in seen[0][1]
+    st = eng.health(eng.syms[sym], BASE + 10)["state"]
+    assert st in ("DOWN", "WARMING_UP", "NOT_READY", "STALE")      # never shown as ready after a restart
+    t0 = eng.syms[sym].snapshot_ms
+    time.sleep(0.6)
+    eng.tick(BASE + 20)
+    assert eng.syms[sym].snapshot_ms > t0                           # the new process reports
+    assert eng.workers_view()[1]["restarts"] == 1

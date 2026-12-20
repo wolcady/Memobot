@@ -104,7 +104,35 @@ class ShardedEngine:
                 load[w] += 1
 
     # ------------------------------------------------------------------ Engine arayüzü: yazma
+    # genel (sembolsüz) kayıtların sonuncusu: yeniden başlayan işçiye yeniden gönderilir
+    REPLAY_CHANNELS = ("rest.exchangeInfo", "rest.time", "sys.scan_set")
+
+    def check_workers(self) -> list[int]:
+        """Ölen işçi süreçlerini yeniden başlat (ticker'dan çağrılır).  Dönen liste: yeniden başlayan işçiler."""
+        done = []
+        for w, e in enumerate(self.engines):
+            dead = getattr(e, "dead", None)
+            if dead is None or not dead():
+                continue
+            e.restart()
+            cache = self.__dict__.get("_last_global") or {}
+            recs = [cache[c] for c in self.REPLAY_CHANNELS if c in cache]
+            for r in recs:
+                if r.channel == "sys.scan_set":
+                    p = (r.payload or {}).get("symbols") or {}
+                    r = copy.copy(r)
+                    r.payload = {**(r.payload or {}), "symbols": {s: c for s, c in p.items()
+                                                                  if self.assignment.get(s) == w}}
+                e.process(r)
+            cb = self.__dict__.get("on_worker_restart")
+            if cb is not None:
+                cb(w, [s for s, k in self.assignment.items() if k == w])
+            done.append(w)
+        return done
+
     def process(self, rec) -> list[dict]:
+        if rec.symbol is None and rec.channel in self.REPLAY_CHANNELS:
+            self.__dict__.setdefault("_last_global", {})[rec.channel] = rec
         if rec.channel == "sys.scan_set":
             p = (rec.payload or {}).get("symbols") or {}
             self._assign_new([s for s in p if s not in self._core], p)
@@ -123,6 +151,7 @@ class ShardedEngine:
         return out + self._route_foreign()
 
     def tick(self, now_ms: int) -> list[dict]:
+        self.check_workers()
         self._clear_step()
         out = []
         if all(hasattr(e, "tick_send") for e in self.engines):        # süreçler: hepsine gönder, sonra topla
@@ -230,6 +259,9 @@ class ShardedEngine:
         return getattr(self.engines[0], name)
 
     def __setattr__(self, name, value):
+        if name == "on_worker_restart":
+            object.__setattr__(self, name, value)
+            return
         if name in BROADCAST_ATTRS:
             for e in self.engines:
                 sa = getattr(e, "set_attr", None)

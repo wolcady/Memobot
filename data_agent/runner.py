@@ -282,6 +282,8 @@ class LiveRunner:
         self.feed = None                             # network process (feedproc.FeedProcess), started in run()
         self.feed_error = None
         self.pipeline = Pipeline(cfg, self.engine, self.storage, self.recorder)
+        if hasattr(self.engine, "check_workers"):
+            self.engine.on_worker_restart = self._on_worker_restart
         self.news_runner = None
         self.sentiment, self.sentiment_error = None, None
         if getattr(cfg, "news", None) is not None and cfg.news.enabled:
@@ -471,6 +473,22 @@ class LiveRunner:
         self.err_by[(endpoint, symbol)] = e
         METRICS.inc(f"rest.errors.{e.error_class}")
         self.sys_rec("sys.error", {**e.to_payload(), "endpoint": endpoint, "source_env": self.source_env()}, symbol)
+
+    def _on_worker_restart(self, w: int, symbols: list) -> None:
+        """DATA-011: veri işçisi yeniden başladı -> geçmişi tohumla, o işçinin bağlantılarını yeniden aç, kaydet."""
+        for s in symbols:
+            try:
+                self.pipeline.restore_symbol(s)
+            except Exception:                         # noqa: BLE001 - bir sembolün geçmişi okunamadı: motor onarır
+                pass
+        reg = self.__dict__.get("_ws_worker", {})
+        wp = self.engine.engines[w]
+        for name, (tok, p, streams) in list(reg.items()):
+            if p is wp:
+                base = self.cfg.ws.market_url if "market" in name else self.cfg.ws.public_url
+                wp.ws("start", name, base, list(streams))
+        METRICS.inc("data_worker.restarts")
+        self.sys_rec("sys.error", {"kind": "data_worker_restart", "worker": w, "symbols": len(symbols)})
 
     @staticmethod
     def source_env_static(cfg) -> str:

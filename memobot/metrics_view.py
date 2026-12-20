@@ -135,6 +135,7 @@ def system_metrics(ctx, t) -> dict:
                     "actions_overdue_wait": m["timings"].get("actions.overdue_wait")},
         "ws_disconnects": list(getattr(eng, "ws_downs", None) or [])[-50:],
         "storage_tiers": getattr(runner, "tiering_state", None),     # DATA-006: son taşıma / yedek turu
+        "data_workers": (lambda f: f() if f is not None else None)(getattr(eng, "workers_view", None)),
         "eventbus": (lambda b: b.view() if b is not None else None)(getattr(getattr(runner, "pipeline", None), "bus", None)),
         "trade_reconcile": _recon(eng),                                # DATA-007: kline <-> aggTrade mutabakatı
     }

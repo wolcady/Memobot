@@ -251,7 +251,7 @@ class DataWorker:
                 es = engine_snapshot(self.eng, tm)
                 for k in ("rate_limited_until", "last_rate_limit", "source_error", "global_malformed_ms", "now_ms"):
                     es[k] = getattr(self.eng, k, None)
-                hb = {"at_ms": tm, "pid": os.getpid(), "cpu_s": round(time.process_time(), 3),
+                hb = {"at_ms": tm, "pid": os.getpid(), "cpu_s": round(time.process_time(), 3), "rss_mb": _rss_mb(),
                       "busy_s": round(self.busy_ns / 1e9, 3), "conns": len(self.tasks), "msgs": dict(self.count),
                       "metrics": dict(self.metrics), "gauges": dict(self.gauges), "symbols": len(self.eng.syms)}
                 self._send(("snap", [snapshot(self.eng, st, tm) for st in self.eng.syms.values()], es, hb))
@@ -263,6 +263,14 @@ class DataWorker:
             self._send(("async", self._take()))
         if self.recorder is not None:
             self.recorder.close()
+
+
+def _rss_mb():
+    try:
+        import psutil
+        return round(psutil.Process().memory_info().rss / 2**20)
+    except Exception:                                 # noqa: BLE001 - psutil yok / okunamadı: ölçülmedi
+        return None
 
 
 def worker_main(k, cfg, mode, conn, seq_base, source_env, raw_root):
@@ -330,17 +338,48 @@ class WorkerProxy:
         self.hb: dict | None = None
         self.eng_snap: dict = {}
         self.foreign: list = []
-        self.alive = True
         self.errors = 0
+        self.restarts = 0
+        self.last_restart_ms = None
+        self._args = (mode, seq_base, source_env, raw_root)
+        self.wlock = threading.Lock()
+        self._spawn()
+
+    def _spawn(self) -> None:
+        mode, seq_base, source_env, raw_root = self._args
+        # yeniden başlatmada sıra numarası çakışmasın: her başlatma kendi aralığında
+        seq = seq_base + self.restarts * SEQ_SPAN * 64
         ctx = mp.get_context("spawn")
         a, b = ctx.Pipe(duplex=True)
-        self.proc = ctx.Process(target=worker_main, args=(k, cfg, mode, b, seq_base, source_env, raw_root),
-                                name=f"memobot-data{k}", daemon=True)
+        self.proc = ctx.Process(target=worker_main, args=(self.k, self.cfg, mode, b, seq, source_env, raw_root),
+                                name=f"memobot-data{self.k}", daemon=True)
         self.proc.start()
         b.close()
         self.conn = a
-        self.wlock = threading.Lock()
-        threading.Thread(target=self._reader, name=f"data{k}-reader", daemon=True).start()
+        self.alive = True
+        self.inbox, self.replies = deque(), {}
+        threading.Thread(target=self._reader, args=(a,), name=f"data{self.k}-reader", daemon=True).start()
+
+    def dead(self) -> bool:
+        return not self.alive or not self.proc.is_alive()
+
+    def restart(self) -> None:
+        """Ölen işçiyi yeniden başlat.  Sembolleri yeni özet gelene kadar KOPUK görünür (hazır sayılmaz);
+        motor durumu (defter, mum) yeniden kurulur: cephe genel kayıtları yeniden gönderir, runner geçmişi tohumlar
+        ve bağlantıları yeniden açar (ShardedEngine.check_workers)."""
+        try:
+            self.conn.close()
+        except OSError:
+            pass
+        if self.proc.is_alive():
+            self.proc.terminate()
+            self.proc.join(2)
+        self.restarts += 1
+        self.last_restart_ms = now_ms()
+        for sm in self.mirror.syms.values():
+            sm.health_cached = {"state": "DOWN", "reasons": ["DATA_WORKER_RESTART"], "worker": self.k}
+            sm.book = type(sm.book)({"state": "SYNCING"})
+        self._spawn()
 
     @staticmethod
     def _decorate(sm):
@@ -351,13 +390,18 @@ class WorkerProxy:
     def _send(self, obj) -> None:
         blob = pickle.dumps(obj, protocol=pickle.HIGHEST_PROTOCOL)
         with self.wlock:
-            self.conn.send_bytes(blob)
+            try:
+                self.conn.send_bytes(blob)
+            except (OSError, EOFError, ValueError):
+                self.alive = False                    # ShardedEngine.check_workers yeniden başlatır
 
-    def _reader(self) -> None:
+    def _reader(self, conn) -> None:
         while True:
             try:
-                msg = pickle.loads(self.conn.recv_bytes())
+                msg = pickle.loads(conn.recv_bytes())
             except (EOFError, OSError):
+                break
+            if conn is not self.conn:                 # eski (ölmüş) sürecin artığı
                 break
             if msg[0] == "reply":
                 with self.cv:
@@ -365,7 +409,8 @@ class WorkerProxy:
                     self.cv.notify_all()
             else:
                 self.inbox.append(msg)
-        self.alive = False
+        if conn is self.conn:
+            self.alive = False
         with self.cv:
             self.cv.notify_all()
 
@@ -520,8 +565,9 @@ class WorkerProxy:
         raise AttributeError(name)
 
     def view(self) -> dict:
-        return {"worker": self.k, "pid": self.proc.pid, "alive": self.alive and self.proc.is_alive(),
-                "symbols": len(self.mirror.syms), "reply_timeouts": self.errors, "heartbeat": self.hb}
+        return {"worker": self.k, "pid": self.proc.pid, "alive": not self.dead(), "symbols": len(self.mirror.syms),
+                "reply_timeouts": self.errors, "restarts": self.restarts, "last_restart_ms": self.last_restart_ms,
+                "heartbeat": self.hb}
 
     def shutdown(self) -> None:
         try:
