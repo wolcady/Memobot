@@ -78,6 +78,7 @@ class SymState:
         self.agg_first_ms: int | None = None          # bu oturumda ilk aggTrade'in işlem zamanı (öncesi kısmi)
         self.recon = {"MATCH": 0, "MISMATCH": 0, "PARTIAL": 0, "REPAIR_PENDING": 0, "AGG_BEHIND": 0, "BOUNDARY": 0}
         self.recon_carry = [D0, D0]                  # birikimli (agg - kline): hacim, taker alış
+        self.recon_wait: list[int] = []              # işlem akışını bekleyen kapanmış barlar (sıralı)
         self.recon_trades_diff = 0                   # işlem sayısı farklı barlar (yalnız bilgi; tanım farkı)
         self.agg_max_ms: int | None = None            # alınan en geç aggTrade zamanı (bar sonu görüldü mü?)
         self.recon_last: list[dict] = []              # son uyuşmazlıklar (en çok 20)

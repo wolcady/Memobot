@@ -104,6 +104,18 @@ def test_view_totals():
     assert C.INTERVAL_MS == IV
 
 
-def test_trade_stream_not_past_bar_end_is_agg_behind_not_mismatch():
+def test_trade_stream_behind_waits_then_reconciles_when_it_passes_the_bar_end():
     eng, st = _bar(next_bar_trade=False)
-    assert st.recon["AGG_BEHIND"] == 1 and st.recon["MISMATCH"] == 0 and st.recon["MATCH"] == 0
+    assert st.recon_wait == [BASE] and sum(st.recon.values()) == 0      # waiting, nothing counted yet
+    f = Feed()
+    eng.process(f.rec("ws.aggTrade", agg(11, q="1", t=BASE + IV + 30), BASE + IV + 3000))   # late trade stream
+    assert st.recon_wait == [] and st.recon["MATCH"] == 1
+
+
+def test_waiting_bars_give_up_after_the_limit_as_agg_behind():
+    eng, st = _bar(next_bar_trade=False)
+    for i in range(1, eng.RECON_WAIT_MAX + 1):
+        bo = BASE + i * IV
+        st.candles[bo] = candle(bo, "100")
+        assert eng._reconcile(st, bo) == "WAIT"
+    assert st.recon["AGG_BEHIND"] == 1 and len(st.recon_wait) == eng.RECON_WAIT_MAX

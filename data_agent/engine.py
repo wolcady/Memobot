@@ -366,6 +366,8 @@ class Engine:
             st.agg_first_ms = t
         if st.agg_max_ms is None or t > st.agg_max_ms:
             st.agg_max_ms = t
+            while st.recon_wait and t >= st.recon_wait[0] + C.INTERVAL_MS:
+                self._reconcile(st, st.recon_wait.pop(0), final=True)   # akış bar sonunu geçti: şimdi karşılaştır
         acc = st.bar_trades.get(t - t % C.INTERVAL_MS)
         if acc is None:
             acc = st.bar_trades[t - t % C.INTERVAL_MS] = [C.D("0"), 0, C.D("0")]
@@ -374,24 +376,34 @@ class Engine:
         if p.get("m") is False:
             acc[2] += q
 
-    def _reconcile(self, st, bo: int) -> str | None:
+    RECON_WAIT_MAX = 4                                  # en çok bu kadar bar işlem akışını bekler
+
+    def _reconcile(self, st, bo: int, final: bool = False) -> str | None:
         """Kapanan barın kline'ı (Binance: v, n, V) ile o barda alınan aggTrade toplamları birebir eşit mi?
-        MATCH / MISMATCH / PARTIAL (oturum bar ortasında başladı) / REPAIR_PENDING (eksik işlem onarılıyor).
-        Yalnız GÖZLEM: paketi, hazır olma durumunu ya da kararı değiştirmez (politika hedef PC ölçümünden sonra)."""
+        MATCH / BOUNDARY / MISMATCH / PARTIAL (oturum bar ortasında başladı) / REPAIR_PENDING (eksik işlem onarılıyor)
+        / AGG_BEHIND (işlem akışı bar sonunu en geç RECON_WAIT_MAX bar içinde geçmedi).
+        İşlem akışı (public bağlantısı) kline'dan (market bağlantısı) geride olabilir: o zaman bar BEKLER ve akış bar
+        sonunu geçince (_acc_trade) sırayla karşılaştırılır - geç gelen işlemler de sayılır, sıra (birikim) bozulmaz.
+        Yalnız GÖZLEM: paketi, hazır olma durumunu ya da kararı değiştirmez."""
         c = st.candles.get(bo)
-        acc = st.bar_trades.pop(bo, None)
-        for k in [k for k in st.bar_trades if k < bo]:
-            del st.bar_trades[k]
         if c is None or st.agg_first_ms is None:
+            st.bar_trades.pop(bo, None)
             return None
+        behind = st.agg_max_ms is None or st.agg_max_ms < bo + C.INTERVAL_MS
+        if not final and (behind or st.recon_wait) and st.agg_first_ms < bo and st.agg_missing == 0:
+            st.recon_wait.append(bo)                     # sıra korunur: önce bekleyenler biter
+            if len(st.recon_wait) > self.RECON_WAIT_MAX:
+                self._reconcile(st, st.recon_wait.pop(0), final=True)
+            return "WAIT"
+        acc = st.bar_trades.pop(bo, None)
+        for k in [k for k in st.bar_trades if k < bo and k not in st.recon_wait]:
+            del st.bar_trades[k]
         if st.agg_first_ms >= bo:                        # ilk alınan işlem bu barda: öncesini bilemeyiz
             res = "PARTIAL"
         elif st.agg_missing > 0:
             res = "REPAIR_PENDING"
-        elif st.agg_max_ms is None or st.agg_max_ms < bo + C.INTERVAL_MS:
-            # bar kapandığında aggTrade akışı henüz bar sonunu geçmedi (iki ayrı bağlantı: kline 'market', işlemler
-            # 'public'): son işlemler gelmemiş olabilir -> karşılaştırma yapılmaz, fark sayılmaz
-            res = "AGG_BEHIND"
+        elif behind:
+            res = "AGG_BEHIND"                           # beklendi ama akış gelmedi: karşılaştırılmaz
         else:
             # Kural (hedef PC, Binance arşiviyle kanıtlandı - tools/data007_check, 18.12.2026 BTC/INIT):
             #  * işlem SAYISI karşılaştırılmaz: aggTrade'in kapsadığı id aralığı (l-f+1) kline'ın saydığı işlemle aynı
