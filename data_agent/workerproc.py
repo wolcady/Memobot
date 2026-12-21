@@ -177,6 +177,16 @@ class DataWorker:
         p["snaps"] = [snapshot(self.eng, self.eng.syms[s], t) for s in p.pop("syms") if s in self.eng.syms]
         return p
 
+    def _incidents_changed(self, tm):
+        """Veri olayları: değiştiyse (ya da açık olay varsa) son 300 olay, yoksa None. Ana süreç rapor deposuna yazar."""
+        inc = self.eng.incidents
+        last = inc[-1] if inc else {}
+        sig = (len(inc), id(last), last.get("status"), last.get("end_ms"))
+        if sig == getattr(self, "inc_sig", None) and not any(x.get("status") == "OPEN" for x in inc[-20:]):
+            return None
+        self.inc_sig = sig
+        return self.eng.incidents_view(tm, None, getattr(self.eng, "INCIDENTS_MAX", 300))
+
     def _send(self, obj) -> None:
         blob = pickle.dumps(obj, protocol=pickle.HIGHEST_PROTOCOL)
         with self.lock:
@@ -272,6 +282,9 @@ class DataWorker:
                 es = engine_snapshot(self.eng, tm)
                 for k in ("rate_limited_until", "last_rate_limit", "source_error", "global_malformed_ms", "now_ms"):
                     es[k] = getattr(self.eng, k, None)
+                rows = self._incidents_changed(tm)
+                if rows is not None:
+                    es["incidents"] = rows
                 hb = {"at_ms": tm, "pid": os.getpid(), "cpu_s": round(time.process_time(), 3), "rss_mb": _rss_mb(),
                       "busy_s": round(self.busy_ns / 1e9, 3), "conns": len(self.tasks), "msgs": dict(self.count),
                       "metrics": dict(self.metrics), "gauges": dict(self.gauges), "symbols": len(self.eng.syms)}
@@ -490,6 +503,8 @@ class WorkerProxy:
                         self.mirror.syms[d["symbol"]] = self._decorate(SymMirror(d["symbol"]))
                 self.mirror.apply(m[1], m[2])
                 self.eng_snap, self.hb = m[2], m[3]
+                if "incidents" in m[2]:
+                    self.incidents_cache = m[2]["incidents"]
         return out
 
     def clear_step(self) -> None:
@@ -568,7 +583,11 @@ class WorkerProxy:
         return self.mirror.health(st, now)
 
     def incidents_view(self, now, symbol=None, limit=50):
-        return []
+        """İşçinin son gönderdiği veri olayları (en yeni önce; ~5 sn tazelikte)."""
+        rows = self.__dict__.get("incidents_cache") or []
+        if symbol is not None:
+            rows = [x for x in rows if x.get("symbol") == symbol]
+        return rows[:limit]
 
     LOCAL_DEFAULTS = {"storage_failed": False, "weight_limit": None, "processing_backlog_ms": 0,
                       "processing_lag_ms": 0}

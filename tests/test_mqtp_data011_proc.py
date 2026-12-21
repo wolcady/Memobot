@@ -114,3 +114,30 @@ def test_dead_worker_is_restarted_symbols_down_until_resynced(proc_engine):
     eng.tick(BASE + 20)
     assert eng.syms[sym].snapshot_ms > t0                           # the new process reports
     assert eng.workers_view()[1]["restarts"] == 1
+
+
+
+def test_worker_incidents_reach_main_for_reports():
+    """İşçi düzeninde veri olayları ana sürece (rapor deposuna) ulaşmalı - 21.12 kabul raporunda boş kalmıştı."""
+    from types import SimpleNamespace
+    from data_agent.workerproc import DataWorker
+    from data_agent.sharded import ShardedEngine
+    w = DataWorker.__new__(DataWorker)
+    inc = {"symbol": "SOLUSDT", "start_ms": 1000, "end_ms": None, "duration_ms": None, "status": "OPEN", "_rest0": 0}
+    w.eng = SimpleNamespace(incidents=[inc], INCIDENTS_MAX=300,
+                            incidents_view=lambda now, s, n: [{k: v for k, v in x.items() if not k.startswith("_")}
+                                                              for x in reversed(w.eng.incidents)][:n])
+    rows = w._incidents_changed(2000)
+    assert rows and rows[0]["symbol"] == "SOLUSDT" and "_rest0" not in rows[0]
+    assert w._incidents_changed(2250) is not None          # açık olay: süre güncel kalsın diye her seferinde
+    inc.update(status="RECOVERED", end_ms=3000)
+    assert w._incidents_changed(3250)[0]["status"] == "RECOVERED"
+    assert w._incidents_changed(3500) is None               # değişmedi: gönderme
+    # ana süreç tarafı: vekil son listeyi tutar, cephe işçileri birleştirir
+    p1, p2 = WorkerProxy.__new__(WorkerProxy), WorkerProxy.__new__(WorkerProxy)
+    p1.incidents_cache = [{"symbol": "SOLUSDT", "start_ms": 1000, "status": "RECOVERED"}]
+    p2.incidents_cache = [{"symbol": "XRPUSDT", "start_ms": 2000, "status": "OPEN"}]
+    sh = ShardedEngine.__new__(ShardedEngine)
+    sh.engines = [p1, p2]
+    got = sh.incidents_view(4000, None, 300)
+    assert [x["symbol"] for x in got] == ["XRPUSDT", "SOLUSDT"]
