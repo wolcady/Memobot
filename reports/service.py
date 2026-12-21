@@ -30,6 +30,8 @@ DEFAULTS = {"daily_time": "00:05", "email_enabled": False, "sender": "", "recipi
             "attach_json": False, "telegram_notice": False, "auto_send": True}
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 TELEMETRY_EVERY_MS = 600_000
+ACCEPT_EVERY_MS = 300_000       # DATA-001 kabul ölçümleri diske (bot kapanırsa rapor aracı buradan okur)
+ACCEPT_RETENTION_DAYS = 7
 RETRY_BACKOFF_MS = (300_000, 900_000, 1_800_000)
 CATCHUP_DAYS = 7
 RETENTION_DAYS = 45            # minute counters / telemetry summaries / rate events (reports and incidents are kept)
@@ -47,6 +49,7 @@ class ReportService:
         self._sending: set[str] = set()
         self.last_error = None
         self.last_telemetry_ms = None
+        self.last_accept_ms = None
         self.running = None
         self._rej = (0, None)
         from data_agent.metrics import METRICS
@@ -242,6 +245,18 @@ class ReportService:
             self.last_telemetry_ms = t
         return snap
 
+    def tick_accept(self, t=None):
+        """DATA-001 kabul ölçümleri (gecikme, mutabakat, bellek, işçiler, saat) 5 dk'da bir ve kapanışta diske."""
+        t = self.clock() if t is None else t
+        self.last_accept_ms = t
+        try:
+            snap = G.acceptance_snapshot(self.ctx, t)
+        except Exception as e:                           # noqa: BLE001 - raporlar botu durdurmaz
+            _log.warning("REPORT_ACCEPT_SNAPSHOT_ERROR %s: %s", type(e).__name__, str(e)[:200])
+            return None
+        self.store.put_accept(t, self.process_started_ms, snap)
+        return snap
+
     def counters_now(self) -> dict:
         """Small, cheap: process counters + WebSocket totals (no per-symbol health)."""
         from data_agent.metrics import METRICS
@@ -341,8 +356,10 @@ class ReportService:
                     self.tick_eod(t)
                     if self.last_telemetry_ms is None or t - self.last_telemetry_ms >= TELEMETRY_EVERY_MS:
                         self.tick_telemetry(t)          # on the loop (reads the same in-memory view the UI reads)
+                    if self.last_accept_ms is None or t - self.last_accept_ms >= ACCEPT_EVERY_MS:
+                        self.tick_accept(t)
                     if self._pruned != D.local_day(t):
-                        self.store.prune(t - RETENTION_DAYS * 86_400_000)
+                        self.store.prune(t - RETENTION_DAYS * 86_400_000, t - ACCEPT_RETENTION_DAYS * 86_400_000)
                         self._pruned = D.local_day(t)
                     for d in self.due_days(t):
                         self.running = d.isoformat()
@@ -364,6 +381,7 @@ class ReportService:
             self._stopping = True
             try:
                 self.tick_fast(final=True)               # last counters / incidents before the process ends
+                self.tick_accept()
             except Exception:                            # noqa: BLE001
                 pass
             if not bf.done():

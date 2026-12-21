@@ -25,6 +25,28 @@ def _num(v):
 
 
 # ------------------------------------------------------------------------------------------- telemetry snapshot
+ACCEPT_KEYS = ("since_s", "latency", "ws_disconnects", "summary", "rest", "websocket", "agent_timeouts",
+               "trade_reconcile", "storage_tiers", "data_workers", "eventbus")
+
+
+def acceptance_subset(m: dict) -> dict:
+    """DATA-001 kabul raporunun /api/metrics'ten kullandığı alanlar (rapor aracı ve kalıcı kayıt aynı alanları kullanır)."""
+    return {k: m.get(k) for k in ACCEPT_KEYS}
+
+
+def acceptance_snapshot(ctx, t) -> dict:
+    """Kabul ölçümleri: canlı /api/metrics alt kümesi + /api/health.  Salt okunur; hata veri akışını bozmaz."""
+    from memobot.health import health
+    from memobot.metrics_view import system_metrics
+    m = system_metrics(ctx, t)
+    out = acceptance_subset(m)
+    try:
+        out["health"] = health(m, getattr(ctx, "engine", None), getattr(ctx, "cfg", None))
+    except Exception as e:                                   # noqa: BLE001
+        out["health"] = {"error": f"{type(e).__name__}: {str(e)[:150]}"}
+    return out
+
+
 def telemetry_snapshot(ctx, t) -> dict | None:
     """Compact periodic record (stored every few minutes) so a period report survives restarts.  Read-only."""
     from memobot.pipeline_view import pipeline_view

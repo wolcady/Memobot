@@ -3,6 +3,8 @@
 reports    : her rapor sürümü (günlük / tanılama), Markdown + JSON + kullanılan anonim veri anlık görüntüsü
 sends      : e-posta gönderim denemeleri (aynı günlük rapor yalnızca bir kez SENT olur)
 telemetry  : veri hattı telemetrisinin periyodik özetleri (süreç yeniden başlasa da dönem raporu için)
+accept_snapshots : DATA-001 kabul ölçümleri (gecikme, mutabakat, bellek, işçiler, saat) 5 dk'da bir; bot kapalıyken
+             rapor aracı buradan okur (7 gün tutulur)
 kv         : küçük ayarlar (gizli bilgi YOK; uygulama şifresi şifreli depoda)
 """
 from __future__ import annotations
@@ -39,6 +41,9 @@ CREATE TABLE IF NOT EXISTS loop_stalls(at_ms INTEGER PRIMARY KEY, ms INTEGER, bo
 """),
     (4, """
 CREATE TABLE IF NOT EXISTS eod_snapshots(day TEXT PRIMARY KEY, created_ms INTEGER, content_hash TEXT, body TEXT);
+"""),
+    (5, """
+CREATE TABLE IF NOT EXISTS accept_snapshots(at_ms INTEGER PRIMARY KEY, process_started_ms INTEGER, body TEXT);
 """),
 ]
 
@@ -254,11 +259,31 @@ class ReportStore:
             out.append((day, snap if hasattr(snap, "get") else None))
         return out
 
-    def prune(self, before_ms):
+    def prune(self, before_ms, accept_before_ms=None):
         """Retention for the high-frequency telemetry only (reports, sends and incidents are kept)."""
         with self._lock:
             for tb in ("telemetry", "counters", "rate_events", "loop_stalls"):
                 self.db.execute(f"DELETE FROM {tb} WHERE at_ms<?", (int(before_ms),))
+            if accept_before_ms is not None:
+                self.db.execute("DELETE FROM accept_snapshots WHERE at_ms<?", (int(accept_before_ms),))
+
+    # ------------------------------------------------------------------ v5: DATA-001 acceptance snapshots
+    def put_accept(self, at_ms, process_started_ms, body):
+        with self._lock:
+            self.db.execute("INSERT OR REPLACE INTO accept_snapshots VALUES(?,?,?)",
+                            (int(at_ms), process_started_ms, json.dumps(body, ensure_ascii=False, default=str)))
+
+    def last_accept(self):
+        """Son kabul anlık görüntüsü + o sürecin ilk görüntüsünün zamanı (ölçüm ne kadar sürdü)."""
+        with self._lock:
+            r = self.db.execute("SELECT at_ms, process_started_ms, body FROM accept_snapshots "
+                                "ORDER BY at_ms DESC LIMIT 1").fetchone()
+            if r is None:
+                return None
+            first = self.db.execute("SELECT MIN(at_ms), COUNT(*) FROM accept_snapshots WHERE process_started_ms IS ?",
+                                    (r[1],)).fetchone()
+        return {"at_ms": r[0], "process_started_ms": r[1], "first_at_ms": first[0], "snapshots": first[1],
+                **json.loads(r[2])}
 
     def kv_get(self, k, default=None):
         with self._lock:

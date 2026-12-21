@@ -19,7 +19,7 @@ import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 DAY_MS = 86_400_000
 CORE = ("BTCUSDT", "ETHUSDT")
 
@@ -117,9 +117,9 @@ def live_metrics(url: str) -> dict:
             m = json.loads(r.read().decode("utf-8"))
     except Exception as e:                      # bot kapalı olabilir
         return {"error": str(e)[:200]}
-    out = {k: m.get(k) for k in ("since_s", "latency", "ws_disconnects", "summary", "rest", "websocket",
-                                 "agent_timeouts", "trade_reconcile", "storage_tiers",
-                                 "data_workers", "eventbus")}
+    from reports.diagnostic import acceptance_subset
+    out = acceptance_subset(m)
+    out["source"] = "api"
     out["ws_disconnect_kinds"] = disconnect_kinds(out.get("ws_disconnects") or [])
     try:                                        # DATA-012 sağlık özeti (saat, bellek, işçiler, diskler)
         with urllib.request.urlopen(url.rstrip("/") + "/api/health", timeout=30) as r:
@@ -127,6 +127,26 @@ def live_metrics(url: str) -> dict:
     except Exception as e:                      # eski sürüm: uç nokta yok
         out["health"] = {"error": str(e)[:200]}
     return out
+
+
+def stored_metrics(db: Path, now: int) -> dict:
+    """Bot kapalıyken: rapor deposundaki son kabul görüntüsü (5 dk'da bir ve kapanışta yazılır)."""
+    if not db.exists():
+        return {"error": "reports.db yok"}
+    try:
+        from reports.store import ReportStore
+        st = ReportStore(str(db))
+        snap = st.last_accept()
+        st.db.close()
+    except Exception as e:                      # noqa: BLE001
+        return {"error": f"reports.db: {str(e)[:200]}"}
+    if snap is None:
+        return {"error": "kayıtlı kabul görüntüsü yok (eski sürüm)"}
+    snap["source"] = "reports.db"
+    snap["age_s"] = round((now - snap["at_ms"]) / 1000, 1)
+    snap["covered_s"] = round((snap["at_ms"] - (snap.get("process_started_ms") or snap["at_ms"])) / 1000, 1)
+    snap["ws_disconnect_kinds"] = disconnect_kinds(snap.get("ws_disconnects") or [])
+    return snap
 
 
 def disconnect_kinds(downs: list) -> dict:
@@ -156,6 +176,8 @@ def main(argv=None) -> int:
            "incidents": incidents_report(d / "reports.db", a.days, now),
            "risk": risk_ages(d / "risk.db", a.days, now),
            "metrics": {"skipped": True} if a.no_api else live_metrics(a.url)}
+    if a.no_api or "error" in rep["metrics"]:   # bot kapalı: son kayıtlı kabul görüntüsü
+        rep["metrics_stored"] = stored_metrics(d / "reports.db", now)
     out = Path(a.out or f"MQTP_DATA001_{time.strftime('%Y%m%d_%H%M')}.json")
     out.write_text(json.dumps(rep, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     print(f"yazıldı: {out}")

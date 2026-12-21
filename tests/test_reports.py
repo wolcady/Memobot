@@ -151,7 +151,7 @@ def test_migration_is_idempotent_on_existing_db(tmp_path):
     s1 = ReportStore(p)
     s1.add("DAILY", "d", from_ms=0, to_ms=1, title="t", markdown="m", body={})
     s2 = ReportStore(p)
-    assert s2.schema_version == 4 and len(s2.list()) == 1       # 4: eod_snapshots (OPT-004 T08)
+    assert s2.schema_version == 5 and len(s2.list()) == 1       # 4: eod_snapshots (OPT-004 T08), 5: accept_snapshots
 
 
 # ----------------------------------------------------------------------------------------- daily report
