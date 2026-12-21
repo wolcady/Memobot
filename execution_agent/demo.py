@@ -231,6 +231,8 @@ class DemoMixin:
                                                                        "error": tr.get("entry_error")})
                 out += self.risk.release(o["candidate_id"], t, "EXECUTION_BINANCE_DEMO_NOT_OPENED")
             elif st in ("OPEN", "CLOSING", "CLOSED") and tr.get("entry_qty"):
+                if tr.get("entry_avg") is None:          # miktar geldi, ortalama fiyat henüz gelmedi (adaptör
+                    continue                             # yarış durumu) - bir sonraki pub_seq'te tekrar denenir
                 out += self._demo_open(o, tr, t)
         for pos in sorted(self.positions.values(), key=lambda p: p["position_id"]):
             if pos["state"] == "CLOSED" or not pos.get("exchange"):
