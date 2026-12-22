@@ -53,22 +53,38 @@ Son güncelleme: 22.12.2026 · Dal: **`ui-v2`** (kaynak: `mqtp-data011`) · `mai
 - Risk ekranındaki "Değiştirilebilir Risk Politikası" formu, "Zorunlu Risk Kapıları", "Politika Kayıt Geçmişi" —
   bunlar zaten baştan beri dürüst UNKNOWN/örnek placeholder, uydurma değildi; dokunulmadı.
 
-## Fazlar (kalan işlerin sırası)
+## Fazlar (kalan işlerin sırası) — MQTP faz bağımlılıklarıyla
+
+UI-V2, MQTP'nin (AUD→DATA→RES→VAL→VOL→REG→PROB→RISK→ALPHA→STAT→PORT→ML→NEWS→EXEC→ORCH→AUTO→INFRA→REP→LIVE)
+**dışında, ayrı bir iş**; `MQTP_TASK_REGISTER.json`'a kaydedilmiyor (kullanıcı kararı, 22.12.2026). Ama bazı UIV2
+ekranları MQTP'nin **henüz üretmediği** veriyi gösterecek şekilde tasarlandığı için, o ekranları şimdiden "gerçek"
+yapmaya çalışmak ya imkansız (gösterilecek gerçek veri yok) ya da yanıltıcı (olmayan bir şeyi var gibi göstermek)
+olur. Aşağıdaki sıra bunu engellemek için: **gerçek verisi zaten var olanlar önce, gerçek verisi bir MQTP fazının
+bitmesine bağlı olanlar o faz bitince.**
 
 Her faz bağımsız commit+push ile biter (test edilmeden sıradaki faza geçilmez). Onay gerektirenler işaretli;
 onaysız olanlar `ui-v2`'de serbestçe ilerletilebilir (yine de **main'e sadece "pushla" ile**).
 
-| Faz | İş | Onay gerekir mi | Neden bu sırada |
-|---|---|---|---|
-| **UIV2-1** | Gün Detayı ekranı (madde A) | Hayır | En büyük açık uç; Takvim/Ana Sayfa'nın gün tıklamasını tamamlıyor; İşlemler'de kurulan desen (gerçek karar kaydı, gerçek mum) doğrudan tekrar kullanılabiliyor — ek keşif gerekmiyor |
-| **UIV2-2** | Performans alt sayfaları — 7 adet (madde C) | Hayır | Aynı önbellekli `/api/trades`+`/api/risk/panel` verisini farklı kesitlerde gösteriyor; yeni API keşfi büyük ölçüde gerekmiyor, mekanik iş |
-| **UIV2-3** | Stratejiler + İstatistik Kütüphanesi (madde E) | Hayır | Yeni API keşfi gerekiyor (`/api/strategies`, `/api/stats/models`) ama yazma içermiyor |
-| **UIV2-4** | Backtest & Raporlar — 4 alt sayfa (madde F) | Hayır | Yeni API keşfi gerekiyor (`/api/backtest/*`), kapsam daha geniş |
-| **UIV2-5** | Bildirimler (madde G) | Hayır | Henüz hiç bakılmadı; küçükse öne de alınabilir |
-| **UIV2-6** | Kontrol / System Control Room (madde B) | **Evet** — hangi düğümlerin gerçeğe taşınacağı | 30 düğümün yalnızca birkaçının gerçek karşılığı var; yanlış eşleme yanıltıcı olur, önce kapsam onaylanmalı |
-| **UIV2-7** | Quant Lab (madde D) | **Evet** — statik kalsın mı, kısmen gerçek olsun mu | Ekran zaten "belgeden, canlı değil" diye dürüst; değiştirmek tasarım kararı |
-| **UIV2-8** | Ayarlar (madde H) | **Evet** — hangi alan salt-okunur, hangisi gerçekten yazılabilir | Kill-switch reset / risk limiti kaydetme gibi **canlıyı değiştiren** uçlara dokunuyor; en hassas, en son |
-| **UIV2-9** | Dağıtım: artifact senkronu (madde I) + `main`'e geçiş | **Evet** — kullanıcı test edip onaylayınca | `ui-v2` yeterince test edilip onaylanmadan hiçbir zaman otomatik yapılmaz |
+| Sıra | İş | MQTP bağımlılığı | Onay | Neden |
+|---|---|---|---|---|
+| 1 | **UIV2-1** Gün Detayı ekranı (A) | **Yok** — zaten gerçek olan `/api/trades`, `/api/trades/decision`, `/api/trades/candles` kullanıyor | Hayır | Şimdi yapılabilir; hiçbir MQTP fazını beklemiyor |
+| 2 | **UIV2-2** Performans alt sayfaları — 7 (C) | **Yok** — aynı gerçek `/api/trades`+`/api/risk/panel` | Hayır | Şimdi yapılabilir |
+| 3 | **UIV2-4** Backtest & Raporlar — 4 sayfa (F) | **Yok** — `main`'de zaten gerçek: bulut optimizasyonu, `optimizer/gates.py`, `memobot/tuner.py`, sürüm geçmişi paneli (`MQTP_DEVAM.md`'deki "main'de, canlı" listesi) | Hayır | Şimdi yapılabilir, gösterilecek gerçek veri zaten üretiliyor |
+| 4 | **UIV2-6** Kontrol / System Control Room (B) | **Yok** — `/api/health`+`/api/metrics` zaten gerçek; sadece hangi düğümün bunlarla eşleneceği bir kapsam kararı | **Evet** — hangi düğümler gerçeğe taşınsın | Şimdi yapılabilir, MQTP'yi beklemiyor |
+| 5 | **UIV2-8** Ayarlar (H) | **Yok** — mevcut risk ayarları (`risk_per_trade_pct` vb.) zaten gerçek ve `main`'de yaşıyor | **Evet** — hangi alan salt-okunur/yazılabilir | Şimdi yapılabilir, MQTP'yi beklemiyor; hassas olduğu için en son yapılması öneriliyor ama bağımlılıktan değil, risk yüzünden |
+| 6 | **UIV2-3a** Stratejiler (E, yarısı) | **Yok** — `/api/strategies` (S01–S21 roster) zaten gerçek, canlıda çalışıyor | Hayır | Şimdi yapılabilir |
+| — | *(bekleme noktası)* | **RES fazı** (şu an tamamen "Planlandı": RES-001 model envanteri/arayüzü, RES-002 kayıtlar, RES-008 araştırma paneli) bitmeden `statlib`'teki 35 modelin (SM01–35) gösterilecek bir "durum paneli" API'si yok | — | — |
+| 7 | **UIV2-3b** İstatistik Kütüphanesi (E, diğer yarısı) | **RES fazı** (özellikle RES-001/002/008) tamamlanınca | Hayır | RES bitmeden yapılırsa ya gösterilecek gerçek veri olmaz ya da ham/kararsız iç verilere doğrudan erişmek gerekir — istenmez |
+| — | *(bekleme noktası)* | **REP fazı** (REP-001 model registry paneli, REP-002 champion-challenger) RES'in üstüne kurulu | — | — |
+| 8 | **UIV2-7** Quant Lab (D) | **RES + REP-001/002** bitince | **Evet** (ayrıca) — statik kalsın mı, kısmen gerçek mi | Ekran şu an dürüstçe "MQTP belgelerinden, canlı değil" diyor çünkü arkasında henüz canlı bir model/registry API'si yok |
+| 9 | **UIV2-5** Bildirimler (G) — temel sürüm | **Yok** — `/api/health` tabanlı basit uyarılar şimdi de yapılabilir | Hayır | Basit, sağlık/hata tabanlı bildirimler şimdi mümkün |
+| 10 | **UIV2-5** Bildirimler — zengin sürüm (onay adayları, drift uyarıları) | **REP-005** (Telegram bildirimleri/onay adayları/veri ve drift uyarıları — şu an "Planlandı", REP fazının son görevi) bitince | Hayır | REP-005 bitmeden bu içerik için gerçek veri kaynağı yok |
+| 11 | **UIV2-9** Dağıtım: artifact senkronu (I) + `main`'e geçiş | — | **Evet** — kullanıcı test edip onaylayınca | Her zaman en son |
+
+**Özet cümleyle:** UIV2-1, 2, 4, 6, 8 ve Stratejiler (3a) için MQTP'den beklenecek hiçbir şey yok, hemen
+ilerletilebilir. Yalnız **İstatistik Kütüphanesi (3b) → RES fazını**, **Quant Lab (7) → RES + REP-001/002'yi**,
+**Bildirimler'in zengin kısmı (10) → REP-005'i** beklemeli; bunlar beklenmeden "gerçek" yapılırsa ya yapay veri
+gösterilmiş olur ya da hiç veri gösterilemez.
 
 ### A. Gün Detayı ekranı (`scr-day`, `openDay()`) — en büyük kalan iş
 Ana Sayfa/Takvim'deki gün hücrelerine tıklama şu an **bilerek kapalı** (gerçek toplam + sahte detay karışmasın
