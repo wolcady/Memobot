@@ -1117,7 +1117,7 @@ body.cs-line .lyr-closeline{display:block}
     <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;margin-bottom:16px">
       <div>
         <div class="mut" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">İşlemler</div>
-        <h2 style="font-size:22px;margin:4px 0 2px">Tüm İşlemler <span class="tag">ÖRNEK</span></h2>
+        <h2 style="font-size:22px;margin:4px 0 2px">Tüm İşlemler <span class="livetag" id="jLiveTag">CANLI</span></h2>
         <div class="mut" style="font-size:12.5px" id="jRange"></div>
       </div>
       <div class="calstats" id="jStats" style="grid-template-columns:repeat(4,1fr);margin-bottom:0"></div>
@@ -1125,7 +1125,7 @@ body.cs-line .lyr-closeline{display:block}
     <div class="panel" style="display:flex;gap:22px;flex-wrap:wrap;align-items:center;padding:12px 16px">
       <div><div class="mut" style="font-size:10px;text-transform:uppercase;margin-bottom:5px">Yön</div><div class="seg" id="jDir" style="margin:0"><button class="on" data-v="All">Tümü</button><button data-v="Long">Long</button><button data-v="Short">Short</button></div></div>
       <div><div class="mut" style="font-size:10px;text-transform:uppercase;margin-bottom:5px">Sonuç</div><div class="seg" id="jRes" style="margin:0"><button class="on" data-v="All">Tümü</button><button data-v="WIN">Kazanan</button><button data-v="LOSS">Kaybeden</button></div></div>
-      <div><div class="mut" style="font-size:10px;text-transform:uppercase;margin-bottom:5px">Sembol</div><div class="seg" id="jSym" style="margin:0"><button class="on" data-v="All">Tümü</button><button data-v="BTCUSDT">BTC</button><button data-v="ETHUSDT">ETH</button><button data-v="SOLUSDT">SOL</button><button data-v="BNBUSDT">BNB</button></div></div>
+      <div><div class="mut" style="font-size:10px;text-transform:uppercase;margin-bottom:5px">Sembol</div><div class="seg" id="jSym" style="margin:0"><button class="on" data-v="All">Tümü</button></div></div>
     </div>
     <p class="mut" style="font-size:11.5px;margin:10px 0 0">Koyu başlığa bas: o günün işlemleri açılır/kapanır.</p>
     <div id="jDays" style="margin-top:8px"></div>
@@ -1520,12 +1520,21 @@ function genCandles(t){
 }
 function maLine(closes,win){const out=[];for(let i=0;i<closes.length;i++){const s=Math.max(0,i-win+1);let sum=0;for(let j=s;j<=i;j++)sum+=closes[j];out.push(sum/(i-s+1));}return out;}
 
-function renderChartSVG(t, mini){
-  const {candles,entryIdx,exitIdx}=genCandles(t);
+function renderChartSVG(t, mini, realCandles){
+  let candles,entryIdx,exitIdx;
+  if(realCandles && realCandles.length){
+    candles=realCandles.map(c=>({o:c.o,h:c.h,l:c.l,c:c.c,v:c.v||0}));
+    const findIdx=ms=>{ if(ms==null) return 0; let best=0,bd=Infinity;
+      realCandles.forEach((c,i)=>{const d=Math.abs(c.t-ms); if(d<bd){bd=d;best=i;}}); return best; };
+    entryIdx=findIdx(t.entry_ms); exitIdx=findIdx(t.exit_ms);
+  } else {
+    ({candles,entryIdx,exitIdx}=genCandles(t));
+  }
   const W=mini?360:960, H=mini?90:230, VH=mini?0:46, PAD=mini?4:10;
   const allHi=candles.map(c=>c.h), allLo=candles.map(c=>c.l);
-  const lo=Math.min(...allLo,t.stop,t.target), hi=Math.max(...allHi,t.stop,t.target);
-  const y=p=>PAD+(H-2*PAD-VH)*(1-(p-lo)/(hi-lo));
+  const lvlVals=[t.stop,t.target,t.entry,t.exit].filter(v=>v!=null);
+  const lo=Math.min(...allLo,...lvlVals), hi=Math.max(...allHi,...lvlVals);
+  const y=p=>p==null?null:PAD+(H-2*PAD-VH)*(1-(p-lo)/(hi-lo));
   const cw=(W-2*PAD)/candles.length;
   const x=i=>PAD+cw*i+cw/2;
   let body='';
@@ -1543,17 +1552,22 @@ function renderChartSVG(t, mini){
   const maPts=ma.map((v,i)=>x(i)+','+y(v)).join(' ');
   let overlay='<polyline class="lyr-closeline" points="'+candles.map((c,i)=>x(i)+','+y(c.c)).join(' ')+'" fill="none" stroke="var(--acc)" stroke-width="2"/>';
   overlay+='<polyline points="'+maPts+'" fill="none" stroke="var(--acc)" stroke-width="1.4" opacity=".7" stroke-dasharray="0"/>';
-  const exX=x(entryIdx), exY=y(t.entry), exxX=x(exitIdx), exxY=y(t.exit);
   const dir=t.side==='Long'?1:-1;
   const arrow=(cx,cy,up,col)=>'<path d="M'+cx+' '+(cy+(up?6:-6))+' L'+(cx-5)+' '+(cy+(up?-2:2))+' L'+(cx+5)+' '+(cy+(up?-2:2))+' Z" fill="'+col+'"/>';
-  let execL='<g class="lyr-exec">'+arrow(exX,exY,dir>0,'var(--acc)')+arrow(exxX,exxY,dir<0,'var(--warn)')+'</g>';
-  let pathL='<line class="lyr-path" x1="'+exX+'" y1="'+exY+'" x2="'+exxX+'" y2="'+exxY+'" stroke="var(--mut)" stroke-width="1.2" stroke-dasharray="3 3"/>';
+  let execL='<g class="lyr-exec">';
+  let pathL='';
+  if(t.entry!=null && t.exit!=null){
+    const exX=x(entryIdx), exY=y(t.entry), exxX=x(exitIdx), exxY=y(t.exit);
+    execL+=arrow(exX,exY,dir>0,'var(--acc)')+arrow(exxX,exxY,dir<0,'var(--warn)');
+    pathL='<line class="lyr-path" x1="'+exX+'" y1="'+exY+'" x2="'+exxX+'" y2="'+exxY+'" stroke="var(--mut)" stroke-width="1.2" stroke-dasharray="3 3"/>';
+  }
+  execL+='</g>';
   let lvl='<g class="lyr-levels">';
-  lvl+='<line x1="'+PAD+'" x2="'+(W-PAD)+'" y1="'+y(t.stop)+'" y2="'+y(t.stop)+'" stroke="var(--bad)" stroke-width="1" stroke-dasharray="4 3"/>';
-  lvl+='<line x1="'+PAD+'" x2="'+(W-PAD)+'" y1="'+y(t.target)+'" y2="'+y(t.target)+'" stroke="var(--good)" stroke-width="1" stroke-dasharray="4 3"/>';
+  if(t.stop!=null) lvl+='<line x1="'+PAD+'" x2="'+(W-PAD)+'" y1="'+y(t.stop)+'" y2="'+y(t.stop)+'" stroke="var(--bad)" stroke-width="1" stroke-dasharray="4 3"/>';
+  if(t.target!=null) lvl+='<line x1="'+PAD+'" x2="'+(W-PAD)+'" y1="'+y(t.target)+'" y2="'+y(t.target)+'" stroke="var(--good)" stroke-width="1" stroke-dasharray="4 3"/>';
   if(!mini){
-    lvl+='<text x="'+(W-PAD-4)+'" y="'+(y(t.stop)-3)+'" font-size="9" fill="var(--bad)" text-anchor="end">STOP '+t.stop.toLocaleString('tr-TR')+'</text>';
-    lvl+='<text x="'+(W-PAD-4)+'" y="'+(y(t.target)-3)+'" font-size="9" fill="var(--good)" text-anchor="end">HEDEF '+t.target.toLocaleString('tr-TR')+'</text>';
+    if(t.stop!=null) lvl+='<text x="'+(W-PAD-4)+'" y="'+(y(t.stop)-3)+'" font-size="9" fill="var(--bad)" text-anchor="end">STOP '+t.stop.toLocaleString('tr-TR')+'</text>';
+    if(t.target!=null) lvl+='<text x="'+(W-PAD-4)+'" y="'+(y(t.target)-3)+'" font-size="9" fill="var(--good)" text-anchor="end">HEDEF '+t.target.toLocaleString('tr-TR')+'</text>';
   }
   lvl+='</g>';
   return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" preserveAspectRatio="none">'+body+overlay+pathL+execL+lvl+'</svg>';
@@ -2180,14 +2194,14 @@ function renderTradeModal(){
 /* ---- işlemler (trade journal) ---- */
 let J_DIR='All', J_RES='All', J_SYM='All';
 const J_OPEN=new Set([todayStr()]);
-function toggleJday(ds){ if(J_OPEN.has(ds)) J_OPEN.delete(ds); else J_OPEN.add(ds); renderJournal(); }
+function toggleJday(ds){ if(J_OPEN.has(ds)) J_OPEN.delete(ds); else J_OPEN.add(ds); renderJournalReal(); }
 function wireJournalFilters(){
   ['jDir','jRes','jSym'].forEach(id=>{
     document.getElementById(id).addEventListener('click',e=>{
       const b=e.target.closest('button'); if(!b) return;
       document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
       if(id==='jDir') J_DIR=b.dataset.v; else if(id==='jRes') J_RES=b.dataset.v; else J_SYM=b.dataset.v;
-      renderJournal();
+      renderJournalReal();
     });
   });
 }
@@ -2223,6 +2237,154 @@ function renderJournal(){
     '</div>';
   }).join('');
   applyMode();
+}
+
+/* ==================== İŞLEMLER · GERÇEK VERİ (Step 3) ==================== */
+let JOURNAL_REAL_RAW=null;    // ham /api/trades kayıtları (trade_id ile)
+let JOURNAL_REAL_RISKUSDT=null;
+async function loadJournalReal(){
+  const [closed,risk]=await Promise.all([getClosedTradesReal(), getRiskPanelReal()]);
+  const tag=document.getElementById('jLiveTag');
+  if(!closed.ok){ if(tag){tag.textContent='VERİ YOK'; tag.style.cssText='color:var(--bad);border-color:var(--bad)';} JOURNAL_REAL_RAW=[]; renderJournalReal(); return; }
+  JOURNAL_REAL_RISKUSDT=riskUsdtPerTrade(risk);
+  JOURNAL_REAL_RAW=closed.trades.filter(t=>t.realized_usdt!=null);
+  // sembol filtre butonlarını gerçek sembollerden kur (bir kere)
+  const syms=[...new Set(JOURNAL_REAL_RAW.map(t=>t.symbol))].sort();
+  const box=document.getElementById('jSym');
+  box.innerHTML='<button class="on" data-v="All">Tümü</button>'+syms.map(s=>'<button data-v="'+s+'">'+s.replace('USDT','')+'</button>').join('');
+  renderJournalReal();
+}
+function jTradeView(t){
+  const en=istDate(t.entry_ms), ex=istDate(t.exit_ms||t.entry_ms);
+  return {trade_id:t.trade_id, date:ex.date, tin:en.hm, tout:ex.hm, sym:t.symbol,
+          side:t.direction==='LONG'?'Long':'Short', entry:t.entry_price, exit:t.exit_price,
+          qty:t.entry_qty, usd:t.realized_usdt, r: JOURNAL_REAL_RISKUSDT?t.realized_usdt/JOURNAL_REAL_RISKUSDT:null};
+}
+function renderJournalReal(){
+  const raw=JOURNAL_REAL_RAW||[];
+  let list=raw.map(jTradeView);
+  if(J_DIR!=='All') list=list.filter(t=>t.side===J_DIR);
+  if(J_RES!=='All') list=list.filter(t=>J_RES==='WIN'?t.usd>0:t.usd<=0);
+  if(J_SYM!=='All') list=list.filter(t=>t.sym===J_SYM);
+  const allSorted=[...list].sort((a,b)=>(a.date+a.tin).localeCompare(b.date+b.tin));
+  document.getElementById('jRange').textContent = allSorted.length? allSorted[0].date.split('-').reverse().join('.')+' – '+allSorted[allSorted.length-1].date.split('-').reverse().join('.'):(raw.length?'':'veri yok');
+  const haveR=list.some(t=>t.r!=null);
+  const netUsd=list.reduce((s,t)=>s+t.usd,0), netR=list.reduce((s,t)=>s+(t.r||0),0);
+  const wins=list.filter(t=>t.usd>0).length, wr=list.length?100*wins/list.length:0;
+  const exp=list.length?netUsd/list.length:0;
+  const mvr=(usd,r)=> r==null?'<span class="num">'+fmtUsd(usd)+'</span>':mv(usd,r);
+  document.getElementById('jStats').innerHTML=
+    '<div><div class="l">Net Sonuç</div><div class="v">'+(list.length?mvr(netUsd,haveR?netR:null):'—')+'</div></div>'+
+    '<div><div class="l">İşlem</div><div class="v">'+list.length+'</div></div>'+
+    '<div><div class="l">Kazanma Oranı</div><div class="v">'+(list.length?'%'+wr.toFixed(1):'—')+'</div></div>'+
+    '<div><div class="l">Beklenti / İşlem</div><div class="v">'+(list.length?mvr(exp,haveR?netR/list.length:null):'—')+'</div></div>';
+  const byDate={};
+  list.forEach(t=>{(byDate[t.date]=byDate[t.date]||[]).push(t);});
+  const dates=Object.keys(byDate).sort((a,b)=>b.localeCompare(a));
+  if(!dates.length){ document.getElementById('jDays').innerHTML='<div class="empty">'+(raw.length===0&&JOURNAL_REAL_RAW!==null?'Veri yok — backend\'e ulaşılamadı':'Filtreyle eşleşen işlem yok')+'</div>'; applyMode(); return; }
+  document.getElementById('jDays').innerHTML=dates.map(ds=>{
+    const trs=[...byDate[ds]].sort((a,b)=>b.tin.localeCompare(a.tin));
+    const dUsd=trs.reduce((s,t)=>s+t.usd,0), dR=trs.reduce((s,t)=>s+(t.r||0),0);
+    const open=J_OPEN.has(ds);
+    const dd=new Date(ds+'T00:00:00');
+    const lbl=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'][dd.getDay()]+' · '+String(dd.getDate()).padStart(2,'0')+' '+['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'][dd.getMonth()]+' '+dd.getFullYear();
+    const rows=trs.map(t=>'<tr class="clk" onclick="openTradeReal(\''+t.trade_id+'\')"><td class="num">'+t.tin+'</td><td><b>'+t.sym+'</b></td><td>'+t.side+'</td><td class="num" style="font-size:11.5px">'+(t.entry!=null?t.entry.toLocaleString('tr-TR'):'—')+' → '+(t.exit!=null?t.exit.toLocaleString('tr-TR'):'—')+'</td><td class="num">'+(t.qty!=null?t.qty:'—')+'</td><td>'+mvr(t.usd,t.r)+'</td><td class="num '+(t.usd>=0?'good':'bad')+'">'+(t.r==null?'—':fmtR(t.r))+'</td></tr>').join('');
+    return '<div class="jday'+(open?' open':'')+'">'+
+      '<div class="jday-head" onclick="toggleJday(\''+ds+'\')"><div><span class="car">▸</span>'+lbl+' <span style="font-weight:400;opacity:.7">· '+trs.length+' işlem</span></div><span class="num '+(dUsd>=0?'good':'bad')+'">'+mvr(dUsd,haveR?dR:null)+'</span></div>'+
+      '<div class="jday-body"><table><tr><th>Saat</th><th>Sembol</th><th>Yön</th><th>Fiyat</th><th>Miktar</th><th>Sonuç</th><th>Risk R</th></tr>'+rows+'</table></div>'+
+    '</div>';
+  }).join('');
+  applyMode();
+}
+
+/* ---- gerçek işlem detay modalı ---- */
+let REAL_TRADE_ID=null;
+function openTradeReal(id){ REAL_TRADE_ID=id; renderTradeModalReal(); openModal('trade'); }
+function pageTradeReal(d){
+  const sorted=[...(JOURNAL_REAL_RAW||[])].sort((a,b)=>(a.entry_ms||0)-(b.entry_ms||0));
+  let i=sorted.findIndex(t=>t.trade_id===REAL_TRADE_ID); if(i<0) return;
+  i=(i+d+sorted.length)%sorted.length; REAL_TRADE_ID=sorted[i].trade_id; renderTradeModalReal();
+}
+async function renderTradeModalReal(){
+  const raw=(JOURNAL_REAL_RAW||[]).find(t=>t.trade_id===REAL_TRADE_ID);
+  if(!raw){ document.getElementById('tmOv').innerHTML='<div class="empty">İşlem bulunamadı</div>'; return; }
+  const sorted=[...(JOURNAL_REAL_RAW||[])].sort((a,b)=>(a.entry_ms||0)-(b.entry_ms||0));
+  const idx=sorted.findIndex(t=>t.trade_id===REAL_TRADE_ID);
+  const side=raw.direction==='LONG'?'Long':'Short';
+  const dir=raw.direction==='LONG'?1:-1;
+  const en=istDate(raw.entry_ms), ex=istDate(raw.exit_ms||raw.entry_ms);
+  document.getElementById('tmSide').textContent=(side==='Short'?'▼ SHORT':'▲ LONG');
+  document.getElementById('tmSide').className='tm-side '+side;
+  document.getElementById('tmSym').textContent=raw.symbol;
+  document.getElementById('tmMeta').textContent=raw.trade_id+' · '+en.date.split('-').reverse().join('.')+' '+en.hm+' açıldı · '+ex.hm+' kapandı';
+  document.getElementById('tmPage').textContent=(idx+1)+' / '+sorted.length;
+
+  const r=JOURNAL_REAL_RISKUSDT?raw.realized_usdt/JOURNAL_REAL_RISKUSDT:null;
+  const haveLevels = raw.stop!=null && raw.target!=null && raw.entry_price!=null;
+  const rr = haveLevels ? (dir*(raw.target-raw.entry_price)/(dir*(raw.entry_price-raw.stop))).toFixed(2) : null;
+  const pts=[{l:'STOP',p:raw.stop,c:'var(--bad)'},{l:'ÇIKIŞ',p:raw.exit_price,c:'var(--mut)'},{l:'GİRİŞ',p:raw.entry_price,c:'var(--acc)'}]
+    .filter(pt=>pt.p!=null).sort((a,b)=>b.p-a.p);
+  const ppRows=pts.map(pt=>'<div class="pp-row"><div class="pp-dot" style="background:'+pt.c+'"></div><div>'+pt.l+'</div><div class="pp-box num">'+pt.p.toLocaleString('tr-TR')+'</div></div>').join('');
+  const cumThrough = sorted.slice(0,idx+1).reduce((s,t)=>s+(t.realized_usdt||0),0);
+  const fee=(raw.fees_usdt!=null?raw.fees_usdt:null);
+  const ov=
+    '<div class="tm-grid"><div>'+
+      '<div class="pp"><div class="mut" style="font-size:11px;text-transform:uppercase;margin-bottom:6px">Fiyat Yolu</div>'+(ppRows||'<div class="mut" style="font-size:12px">seviye kaydı yok</div>')+'</div>'+
+      '<div class="stat2">'+
+        '<div class="sc"><div class="l">Giriş</div><div class="v num">'+(raw.entry_price!=null?raw.entry_price.toLocaleString('tr-TR'):'—')+'</div></div>'+
+        '<div class="sc"><div class="l">Stop</div><div class="v num bad">'+(raw.stop!=null?raw.stop.toLocaleString('tr-TR'):'—')+'</div></div>'+
+        '<div class="sc"><div class="l">Çıkış</div><div class="v num">'+(raw.exit_price!=null?raw.exit_price.toLocaleString('tr-TR'):'—')+'</div></div>'+
+        '<div class="sc"><div class="l">Planlanan R:R</div><div class="v num">'+(rr==null?'—':rr)+'</div></div>'+
+        '<div class="sc"><div class="l">Kapanış Nedeni</div><div class="v num" style="font-size:12px">'+(raw.exit_reason||'—')+'</div></div>'+
+        '<div class="sc"><div class="l">Miktar</div><div class="v num">'+(raw.entry_qty!=null?raw.entry_qty:'—')+'</div></div>'+
+        '<div class="sc"><div class="l">Kümülatif Sonuç</div><div class="v num '+(cumThrough>=0?'good':'bad')+'">'+fmtUsd(cumThrough)+'</div></div>'+
+        '<div class="sc"><div class="l">Sonuç</div><div class="v"><span class="pill '+(raw.realized_usdt>=0?'ok':'bad')+'">'+(raw.realized_usdt>=0?'KAZANDI':'KAYBETTİ')+'</span></div></div>'+
+      '</div>'+
+      '<div class="panel" style="padding:12px"><h3 style="margin-bottom:8px">İşlemler <span class="mut" style="font-weight:400;font-size:11px">(ortalama giriş/çıkış)</span></h3>'+
+        '<table><tr><th>Saat</th><th>Yön</th><th>Miktar</th><th>Fiyat</th><th>Ücret</th></tr>'+
+        '<tr><td class="num">'+en.hm+'</td><td>'+(side==='Long'?'Al · aç':'Sat · aç')+'</td><td class="num">'+(raw.entry_qty??'—')+'</td><td class="num">'+(raw.entry_price!=null?raw.entry_price.toLocaleString('tr-TR'):'—')+'</td><td class="num">'+(raw.entry_fees_usdt!=null?'$'+raw.entry_fees_usdt.toFixed(2):'—')+'</td></tr>'+
+        '<tr><td class="num">'+ex.hm+'</td><td>'+(side==='Long'?'Sat · kapat':'Al · kapat')+'</td><td class="num">'+(raw.exit_qty??'—')+'</td><td class="num">'+(raw.exit_price!=null?raw.exit_price.toLocaleString('tr-TR'):'—')+'</td><td class="num">'+(raw.exit_fees_usdt!=null?'$'+raw.exit_fees_usdt.toFixed(2):'—')+'</td></tr></table>'+
+        '<div class="foot-note">Borsa bu işlemi ortalama giriş/çıkış olarak bildirir, ayrı dolum yok'+(fee!=null?' · toplam ücret $'+fee.toFixed(2):'')+'</div>'+
+      '</div>'+
+    '</div><div>'+
+      '<div class="outcome"><div style="display:flex;justify-content:space-between"><span class="mut" style="font-size:11px;text-transform:uppercase">Sonuç</span><span class="pill '+(raw.realized_usdt>=0?'ok':'bad')+'">'+(raw.realized_usdt>=0?'KAZANDI':'KAYBETTİ')+'</span></div>'+
+        '<div class="val '+(raw.realized_usdt>=0?'good':'bad')+'" style="font-size:26px;margin-top:6px">'+(r==null?fmtUsd(raw.realized_usdt):mv(raw.realized_usdt,r))+'</div>'+
+        (r==null?'':'<div class="rbar"><i style="left:'+((Math.max(-2,Math.min(5,r))+2)/7*100)+'%;background:'+(r>=0?'var(--good)':'var(--bad)')+'"></i></div><div style="display:flex;justify-content:space-between;font-size:10.5px" class="mut"><span>-2R</span><span>0</span><span>+5R</span></div>')+'</div>'+
+      '<div class="panel" style="padding:12px"><h3>Fiyat Önizleme <a href="#" onclick="event.preventDefault();tmTab(\'ch\')" style="font-size:11.5px;font-weight:600">Grafiği aç ›</a></h3><div id="tmPreviewChart">Yükleniyor…</div></div>'+
+      '<div class="panel" style="padding:12px"><h3>Strateji</h3><div style="font-weight:700">'+(raw.strategy_id||'—')+'</div><div class="mut" style="font-size:11.5px;margin-top:4px">Ad/versiyon eşlemesi için Stratejiler ekranına bakın · bot tarafından otomatik atandı</div></div>'+
+      '<div class="foot-note">Bu kayıt bot tarafından otomatik oluşturuldu; elle düzenlenemez veya silinemez.</div>'+
+    '</div></div>';
+  document.getElementById('tmOv').innerHTML=ov;
+  document.getElementById('tmCh').innerHTML='<div class="chd" style="margin-bottom:8px"><b>'+raw.symbol+' · tam grafik</b><div class="chtools"><button onclick="openModal(\'chset\')">⚙</button></div></div><div id="tmFullChart">Yükleniyor…</div>';
+  document.getElementById('tmNt').innerHTML='<div class="panel" style="padding:14px"><h3>Karar Kaydı</h3><p class="mut" style="font-size:13px">Yükleniyor…</p></div>'+
+    '<div class="panel" style="padding:14px;margin-top:12px"><h3>Kullanıcı Notu</h3><p class="mut" style="font-size:13px">Bu işlem için henüz kullanıcı notu eklenmedi.</p><button class="btn ghost" disabled>Not ekle</button><p class="mut" style="font-size:11.5px;margin-top:8px">Not alma API\'si bugün yok — eklenecekse ayrı bir karar olarak sorulmalı.</p></div>';
+  tmTab('ov');
+  applyMode();
+  const myId=REAL_TRADE_ID;
+  const [candlesD, decisionD]=await Promise.all([
+    fetchJSON('/api/trades/candles?symbol='+encodeURIComponent(raw.symbol)+'&interval=15m&from_ms='+((raw.entry_ms||0)-3600000*6)+'&to_ms='+((raw.exit_ms||raw.entry_ms||0)+3600000*6)),
+    fetchJSON('/api/trades/decision?trade_id='+encodeURIComponent(raw.trade_id))
+  ]);
+  if(myId!==REAL_TRADE_ID) return;              // kullanıcı bu sırada başka işleme geçti
+  const cndl = candlesD && candlesD.candles;
+  const chartHtml = cndl && cndl.length
+    ? renderChartSVG({entry_ms:raw.entry_ms,exit_ms:raw.exit_ms,entry:raw.entry_price,exit:raw.exit_price,stop:raw.stop,target:raw.target,side:side}, true, cndl)
+    : '<div class="empty" style="padding:14px 0">Mum verisi yok'+(candlesD&&candlesD.error?' — '+candlesD.error:'')+'</div>';
+  document.getElementById('tmPreviewChart').innerHTML=chartHtml;
+  document.getElementById('tmFullChart').innerHTML = cndl && cndl.length
+    ? renderChartSVG({entry_ms:raw.entry_ms,exit_ms:raw.exit_ms,entry:raw.entry_price,exit:raw.exit_price,stop:raw.stop,target:raw.target,side:side}, false, cndl)
+    : '<div class="empty" style="padding:14px 0">Mum verisi yok'+(candlesD&&candlesD.error?' — '+candlesD.error:'')+'</div>';
+  let noteHtml;
+  if(decisionD && decisionD.available){
+    noteHtml='<p style="font-size:13px;line-height:1.6;margin:0">'+decisionD.summary+'</p>'+
+      (decisionD.probability?'<p class="mut" style="font-size:11.5px;margin-top:8px">'+decisionD.probability.text+'</p>':'');
+  } else if(decisionD){
+    noteHtml='<p class="mut" style="font-size:13px">'+(decisionD.message||'Karar kaydı yok')+'</p>';
+  } else {
+    noteHtml='<p class="mut" style="font-size:13px">Karar kaydına ulaşılamadı (/api/trades/decision)</p>';
+  }
+  document.getElementById('tmNt').innerHTML='<div class="panel" style="padding:14px"><h3>Karar Kaydı <span class="livetag">CANLI</span></h3>'+noteHtml+'</div>'+
+    '<div class="panel" style="padding:14px;margin-top:12px"><h3>Kullanıcı Notu</h3><p class="mut" style="font-size:13px">Bu işlem için henüz kullanıcı notu eklenmedi.</p><button class="btn ghost" disabled>Not ekle</button><p class="mut" style="font-size:11.5px;margin-top:8px">Not alma API\'si bugün yok — eklenecekse ayrı bir karar olarak sorulmalı.</p></div>';
 }
 
 /* ---- chart helpers ---- */
@@ -5330,7 +5492,7 @@ document.querySelectorAll('#side nav a').forEach(a=>a.addEventListener('click',e
   document.getElementById('scrTitle').textContent=a.querySelector('.lbl')?a.querySelector('.lbl').textContent:a.textContent.trim();
   toggleMobileNav(false);
   const go=a.dataset.go;
-  if(go==='islemler') renderJournal();
+  if(go==='islemler'){ if(JOURNAL_REAL_RAW===null) loadJournalReal(); else renderJournalReal(); }
   else if(go==='takvim') renderTakvim();
   else if(go==='perf-overview') renderPerfOverview();
   else if(go==='perf-core') renderCore();
