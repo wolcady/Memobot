@@ -3990,6 +3990,143 @@ function seedNum(id,salt){ // deterministik 0..1 (örnek veri üretimi için), i
   h^=h>>>13; h=Math.imul(h,0x85ebca6b); h^=h>>>16;
   return ((h>>>0)%100000)/100000;
 }
+/* ==================== STRATEJİLER · GERÇEK VERİ, OKUMA (UIV2-3a) ====================
+   Gerçek backend: /api/strategies (roster: aktif/pasif, canlı ayarlar, güven skoru, uyarlanabilir rejim),
+   /api/strategies/<sid> (detay: açıklama/kurallar, son değerlendirme/sinyal/işlem, T26 aşama hunisi, sürüm
+   geçmişi, backtest override, sembol seçenekleri). Aktif/pasif değiştirme, toplu açma/kapama ve ayar kaydetme
+   CANLI stratejiyi değiştirdiği için bu pass'te kasıtlı bağlanmadı — yalnızca okuma. */
+let STRAT_ROSTER=null, STRAT_ROSTER_PROMISE=null;
+function getStratRoster(){
+  if(STRAT_ROSTER_PROMISE) return STRAT_ROSTER_PROMISE;
+  STRAT_ROSTER_PROMISE=fetchJSON('/api/strategies').then(v=>{ STRAT_ROSTER=v; return v; });
+  return STRAT_ROSTER_PROMISE;
+}
+function stratRealGroupItems(roster,group){
+  if(!roster||!roster.items) return [];
+  return roster.items.filter(it=>STRAT_TEMEL_IDS.includes(it.strategy_id)===(group==='temel'));
+}
+function stratConfPill(it){
+  const c=it.confidence||{};
+  if(c.status==='RATED') return '<span class="pill '+(c.classification==='GÜVENİLİR'||c.confidence>=70?'ok':c.confidence>=40?'warn':'bad')+'">'+Math.round(c.confidence)+'/100'+(c.n!=null?' · n='+c.n:'')+'</span>';
+  return '<span class="pill off">'+(c.status||'UNAVAILABLE')+(c.note?': '+c.note:'')+'</span>';
+}
+async function renderStratListReal(group){
+  const listId=group==='temel'?'stratTemelList':'stratTeknikList';
+  const detId=group==='temel'?'stratTemelDetail':'stratTeknikDetail';
+  document.getElementById(detId).style.display='none';
+  const list=document.getElementById(listId);
+  list.style.display='';
+  list.innerHTML='<p class="mut">Yükleniyor…</p>';
+  const roster=await getStratRoster();
+  const title=group==='temel'?'Temel Stratejiler':'Teknik Stratejiler';
+  const subtitle=group==='temel'
+    ?'Fiyat hareketi dışı veriye dayanan stratejiler — funding/OI, hacim deltası, çoklu-varlık istatistiği.'
+    :'Mum/indikatör tabanlı klasik teknik analiz stratejileri — trend, kırılım, ortalamaya dönüş, yapı (SMC).';
+  if(!roster){
+    list.innerHTML='<div style="margin-bottom:14px"><p class="hello" style="font-size:20px">'+title+' <span class="livetag" id="stratLiveTag_'+group+'">VERİ YOK</span></p><p class="sub">'+subtitle+'</p></div>'+
+      '<div class="callout" style="color:var(--bad)">Strateji servisine ulaşılamadı (/api/strategies). Bot şu an çalışmıyor olabilir.</div>';
+    return;
+  }
+  const items=stratRealGroupItems(roster,group);
+  const onCount=items.filter(it=>it.active).length;
+  let html='<div style="margin-bottom:14px"><p class="hello" style="font-size:20px">'+title+' <span class="livetag">CANLI</span></p><p class="sub">'+subtitle+'</p></div>'+
+    '<div class="panel" style="margin-bottom:14px;background:var(--panel2);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'+
+      '<p class="mut" style="font-size:11.5px;margin:0">'+items.length+' strateji · '+onCount+' etkin · S01-S21 gerçek kataloğu, gerçek ayarlar ve güven skoru (ortam: Binance Demo). Aktif/pasif ve ayar değiştirme bu ekranda bağlı değil — canlı stratejiyi değiştirir.</p>'+
+    '</div>'+
+    '<div class="grid3" id="stratGrid_'+group+'">'+items.map(it=>{
+      const settings=it.settings||{};
+      const avail=it.available!==false;
+      return '<div class="card stratcard">'+
+        '<div class="sc-head"><div><span class="pill '+(it.active?'ok':'off')+'" style="margin-right:5px">'+(it.active?'AKTİF':'PASİF')+'</span><span class="mut" style="font-size:11px">'+it.strategy_id+'</span><div class="sc-name">'+it.name+'</div><div class="sc-sub">'+(it.description||'')+'</div></div>'+
+        '<button class="iconbtn" style="width:28px;height:28px" onclick="openStratDetailReal(\''+group+'\',\''+it.strategy_id+'\')">⚙</button></div>'+
+        '<div class="chipsrow" style="margin:0"><span class="chip2" style="cursor:default">'+(settings.timeframe||'—')+'</span><span class="chip2" style="cursor:default">'+(it.research?'ARAŞTIRMA':'ÇEKİRDEK')+'</span>'+(avail?'':'<span class="chip2" style="cursor:default;color:var(--bad)">'+(it.unavailable_reason||'kullanılamıyor')+'</span>')+'</div>'+
+        '<div><div class="mut" style="font-size:11px">Güven skoru (gerçek, Binance Demo)</div>'+stratConfPill(it)+'</div>'+
+        '<div class="sc-stat"><span>Semboller<b>'+((settings.symbols||[]).length)+'</b></span><span>Son değerlendirme<b>'+(it.last_evaluation?istDate(it.last_evaluation.at_ms||0).date:'—')+'</b></span><span>Son sinyal<b>'+(it.last_signal?istDate(it.last_signal.created_ms||it.last_signal.at_ms||0).date:'—')+'</b></span></div>'+
+        '<button class="btn" style="margin-top:4px" onclick="openStratDetailReal(\''+group+'\',\''+it.strategy_id+'\')">Detayı aç →</button>'+
+      '</div>';
+    }).join('')+'</div>';
+  list.innerHTML=html;
+}
+function stratDiagStageLbl(n){
+  return {enabled:'Etkin',data:'Veri',warmup:'Isınma',raw_signal:'Ham sinyal',opt_filter:'Opsiyonel filtre',orchestrator:'Orkestratör',risk:'Risk',execution:'Yürütme'}[n]||n;
+}
+function stratDiagTable(diag,sid){
+  if(!diag||diag.status!=='OK'||!diag.strategies||!diag.strategies[sid]){
+    return '<p class="mut" style="font-size:12px">Aşama hunisi hesaplanamadı: '+((diag&&diag.unrated_reason)||'veri yok')+'</p>';
+  }
+  const s=diag.strategies[sid];
+  const stages=s.stages||{};
+  return '<table class="newstable"><thead><tr><th>Aşama</th><th>Giriş</th><th>Geçti</th><th>Reddedildi</th><th>Oran</th><th>Durum</th></tr></thead><tbody>'+
+    Object.keys(stages).map(n=>{ const st=stages[n];
+      return '<tr><td>'+stratDiagStageLbl(n)+'</td><td>'+(st.in??'—')+'</td><td>'+(st.passed??'—')+'</td><td>'+(st.rejected??'—')+'</td><td>'+(st.rate!=null?Math.round(st.rate*100)+'%':'—')+'</td><td><span class="pill '+(st.status==='OK'?'ok':'off')+'">'+(st.status||'—')+'</span></td></tr>'; }).join('')+
+    '</tbody></table>'+
+    (s.status==='UNRATED'?'<p class="mut" style="font-size:11px;margin-top:6px">Genel durum: UNRATED ('+s.unrated_reason+')</p>':'');
+}
+async function openStratDetailReal(group,id){
+  window.STRAT_CUR_GROUP=group;
+  const listId=group==='temel'?'stratTemelList':'stratTeknikList';
+  const detId=group==='temel'?'stratTemelDetail':'stratTeknikDetail';
+  document.getElementById(listId).style.display='none';
+  const d=document.getElementById(detId);
+  d.style.display='';
+  d.innerHTML='<p class="mut">Yükleniyor…</p>';
+  const groupLbl=group==='temel'?'Temel Stratejiler':'Teknik Stratejiler';
+  const it=await fetchJSON('/api/strategies/'+encodeURIComponent(id));
+  if(!it){
+    d.innerHTML='<button class="clib-trigger" style="margin-bottom:12px" onclick="closeStratDetailReal(\''+group+'\')">← '+groupLbl+'</button>'+
+      '<div class="callout" style="color:var(--bad)">Strateji detayına ulaşılamadı (/api/strategies/'+id+').</div>';
+    return;
+  }
+  const s=it.settings||{};
+  const params=it.params||{};
+  const paramRows=Object.keys(params).map(k=>'<tr><td>'+k+'</td><td>'+(s.params&&s.params[k]!==undefined?JSON.stringify(s.params[k]):JSON.stringify(params[k]))+'</td></tr>').join('');
+  const evs=it.recent_evaluations||[], sigs=it.recent_signals||[], acts=it.recent_actions||[];
+  const posKeys=Object.keys(it.open_positions||{});
+  d.innerHTML='<button class="clib-trigger" style="margin-bottom:12px" onclick="closeStratDetailReal(\''+group+'\')">← '+groupLbl+'</button>'+
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px">'+
+      '<div><span class="pill '+(it.active?'ok':'off')+'" style="margin-right:6px">'+(it.active?'AKTİF':'PASİF')+'</span><span class="pill '+(it.research?'warn':'ok')+'" style="margin-right:6px">'+(it.research?'ARAŞTIRMA':'ÇEKİRDEK')+'</span><span class="livetag">CANLI</span>'+
+      '<div style="font-weight:700;font-size:20px;margin-top:6px">'+it.name+'</div><div class="mut" style="font-size:12px;margin-top:2px">'+id+' · '+(it.description||'')+'</div></div>'+
+    '</div>'+
+    (it.available===false?'<div class="callout" style="color:var(--bad)">Kullanılamıyor: '+(it.unavailable_reason||'—')+'</div>':'')+
+    '<div class="perfgrid2" style="align-items:start">'+
+      '<div class="panel"><h3>CANLI AYARLAR <span class="mut" style="font-size:10px;font-weight:400">gerçek, salt okunur</span></h3>'+
+        '<div class="togglerow"><span>Zaman dilimi</span><span class="mut">'+(s.timeframe||it.default_timeframe||'—')+(it.timeframe_fixed?' (sabit)':'')+'</span></div>'+
+        '<div class="togglerow"><span>Üst zaman dilimi filtresi</span><span class="mut">'+(it.higher_timeframe_filter||'—')+'</span></div>'+
+        '<div class="togglerow"><span>Semboller</span><span class="mut">'+((s.symbols||[]).join(', ')||'—')+'</span></div>'+
+        '<div class="togglerow"><span>Saatler</span><span class="mut">'+(s.hours?JSON.stringify(s.hours):'tüm gün')+'</span></div>'+
+        (paramRows?'<div class="mut" style="font-size:9.5px;letter-spacing:.04em;margin:12px 0 2px">PARAMETRELER</div><table class="newstable" style="font-size:11.5px"><tbody>'+paramRows+'</tbody></table>':'')+
+      '</div>'+
+      '<div class="panel"><h3>GÜVEN SKORU & UYARLANABİLİR REJİM</h3>'+
+        '<div style="margin-bottom:10px">'+stratConfPill(it)+'</div>'+
+        (it.confidence&&it.confidence.computed_at_ms?'<p class="mut" style="font-size:11px">Hesaplanma: '+istDate(it.confidence.computed_at_ms).date+' '+istDate(it.confidence.computed_at_ms).hm+'</p>':'')+
+        (it.confidence&&it.confidence.total_net_pnl_usdt!=null?'<div class="togglerow"><span>Net P&amp;L (gerçek, bu sürüm)</span><span class="'+(it.confidence.total_net_pnl_usdt>=0?'good':'bad')+'">'+(it.confidence.total_net_pnl_usdt>=0?'+':'')+'$'+Number(it.confidence.total_net_pnl_usdt).toFixed(2)+'</span></div>':'')+
+        (it.confidence&&it.confidence.avg_r!=null?'<div class="togglerow"><span>Ort. R</span><span class="mut">'+Number(it.confidence.avg_r).toFixed(2)+'R</span></div>':'')+
+        '<div class="mut" style="font-size:9.5px;letter-spacing:.04em;margin:12px 0 2px">AÇIK POZİSYONLAR</div>'+
+        (posKeys.length?posKeys.map(sym=>'<div class="togglerow"><span>'+sym+'</span><span class="mut">açık</span></div>').join(''):'<p class="mut" style="font-size:12px">Açık pozisyon yok.</p>')+
+      '</div>'+
+    '</div>'+
+    '<div class="panel" style="margin:14px 0"><h3>T26 AŞAMA HUNİSİ (son 24 sa, gerçek)</h3>'+stratDiagTable(it.diagnostics,id)+'</div>'+
+    '<div class="perfgrid2" style="align-items:start">'+
+      '<div class="panel"><h3>SON DEĞERLENDİRMELER<span class="mut" style="font-size:10px;font-weight:400">'+evs.length+' kayıt</span></h3>'+
+        (evs.length?'<div style="overflow-x:auto"><table class="newstable" style="font-size:11.5px"><thead><tr><th>Zaman</th><th>Sembol</th><th>Durum</th><th>Sonuç</th></tr></thead><tbody>'+
+          evs.slice(0,10).map(e=>'<tr><td>'+istDate(e.at_ms).date+' '+istDate(e.at_ms).hm+'</td><td>'+e.symbol+'</td><td>'+(e.status||'—')+'</td><td>'+(e.final_result||e.result||'—')+'</td></tr>').join('')+
+        '</tbody></table></div>':'<p class="mut" style="font-size:12px">Son 24 saatte kayıt yok.</p>')+
+      '</div>'+
+      '<div class="panel"><h3>SON SİNYALLER / İŞLEMLER<span class="mut" style="font-size:10px;font-weight:400">'+(sigs.length+acts.length)+' kayıt</span></h3>'+
+        (sigs.length?sigs.slice(0,6).map(sg=>'<div class="togglerow"><span>'+sg.symbol+' · '+(sg.direction||'—')+'</span><span class="mut">'+(sg.status||'—')+'</span></div>').join(''):'')+
+        (acts.length?acts.slice(0,6).map(a=>'<div class="togglerow"><span>'+a.symbol+' · '+(a.record_kind||'—')+'</span><span class="mut">'+(a.reason||'—')+'</span></div>').join(''):'')+
+        (!sigs.length&&!acts.length?'<p class="mut" style="font-size:12px">Kayıt yok.</p>':'')+
+      '</div>'+
+    '</div>'+
+    '<div class="panel" style="margin-top:14px"><h3>AYAR GEÇMİŞİ (T27, gerçek)</h3>'+
+      (it.config_history&&it.config_history.status==='OK'&&it.config_history.records&&it.config_history.records.length?
+        '<div style="overflow-x:auto"><table class="newstable" style="font-size:11.5px"><thead><tr><th>Zaman</th><th>Değişen alanlar</th></tr></thead><tbody>'+
+        it.config_history.records.slice(0,10).map(r=>'<tr><td>'+(r.at_ms?istDate(r.at_ms).date+' '+istDate(r.at_ms).hm:'—')+'</td><td class="mut">'+(r.changed_fields?JSON.stringify(r.changed_fields):(r.kind||'—'))+'</td></tr>').join('')+
+        '</tbody></table></div>':'<p class="mut" style="font-size:12px">'+(it.config_history?('Ayar değişikliği kaydı yok ('+(it.config_history.reason||'—')+')'):'—')+'</p>')+
+    '</div>';
+}
+function closeStratDetailReal(group){ renderStratListReal(group); }
+
 function stratList(group){ return QL_STRATEGIES.filter(s=>STRAT_TEMEL_IDS.includes(s.id)===(group==='temel')); }
 window.STRAT_FILTER={temel:'Tümü',teknik:'Tümü'};
 function renderStratList(group){
@@ -6389,8 +6526,8 @@ document.querySelectorAll('#side nav a').forEach(a=>a.addEventListener('click',e
   else if(go==='ql-validate') renderQlValidate();
   else if(go==='ql-learn') renderQlLearn();
   else if(go==='ql-registry') renderQlRegistry();
-  else if(go==='strat-temel') renderStratList('temel');
-  else if(go==='strat-teknik') renderStratList('teknik');
+  else if(go==='strat-temel') renderStratListReal('temel');
+  else if(go==='strat-teknik') renderStratListReal('teknik');
   else if(go==='istatistik') renderLibList();
   else if(go==='backtest-dash') renderBtDashReal();
   else if(go==='backtest-manuel') renderBtManuelReal();
