@@ -1614,6 +1614,15 @@ async function fetchJSON(url){
   try{const r=await fetch(url,{headers:{'Accept':'application/json'}}); if(!r.ok) return null; return await r.json();}
   catch(e){return null;}
 }
+async function postJSON(url,body){
+  // Her zaman {status, ok, data} döner — çağıran taraf gerçek hata mesajlarını (data.error/data.errors) gösterebilsin diye
+  // fetchJSON'un aksine null yutmaz.
+  try{
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body||{})});
+    let data=null; try{data=await r.json();}catch(e){}
+    return {status:r.status, ok:r.ok, data};
+  }catch(e){ return {status:0, ok:false, data:{error:'ağ hatası: '+e.message}}; }
+}
 function istDate(ms){ // Europe/Istanbul: {date:'YYYY-MM-DD', hm:'HH:MM'}
   if(ms==null) return {date:null,hm:null};
   const d=new Date(ms);
@@ -4595,6 +4604,205 @@ function renderBtCharts(){
   ).join('');
 }
 
+/* ==================== BACKTEST DASHBOARD + MANUEL · GERÇEK VERİ (UIV2-4) ====================
+   Gerçek motor: /api/backtest/config|list|status|result|run. Monte Carlo/robustluk-kapısı/worker
+   gibi eski ÖRNEK alanlar motorun gerçek girdi şemasında yok; buraya eklenmedi (bkz. UIV2_PLAN.md). */
+let BT_CONFIG=null, BT_CONFIG_PROMISE=null;
+function getBtConfig(){
+  if(!BT_CONFIG_PROMISE) BT_CONFIG_PROMISE=fetchJSON('/api/backtest/config').then(d=>{BT_CONFIG=d;return d;});
+  return BT_CONFIG_PROMISE;
+}
+function btFmtPct(v){ return v==null?'—':(v>=0?'+':'')+v.toFixed(2)+'%'; }
+function btFmtUsd2(v){ return v==null?'—':(v>=0?'+':'')+'$'+v.toFixed(2); }
+function btStateLabel(s){ return {QUEUED:'Sırada',LOADING_DATA:'Veri hazırlanıyor',RUNNING:'Çalışıyor',DONE:'Tamamlandı',ERROR:'Hata',IDLE:'Boşta'}[s]||s; }
+
+async function renderBtDashReal(){
+  const el=document.getElementById('btDashBody');
+  el.innerHTML='<p class="mut">Yükleniyor…</p>';
+  const [cfg, list, status] = await Promise.all([getBtConfig(), fetchJSON('/api/backtest/list'), fetchJSON('/api/backtest/status')]);
+  if(!cfg){ el.innerHTML='<div class="callout" style="color:var(--bad)">Backtest servisine ulaşılamadı (/api/backtest/config). Bot şu an çalışmıyor olabilir.</div>'; return; }
+  const runs=(list||[]).slice().sort((a,b)=>b.created_ms-a.created_ms);
+  const busy = status && ['QUEUED','LOADING_DATA','RUNNING'].includes(status.state);
+  const ok=runs.filter(r=>r.integrity_status==='OK').length;
+  let html = '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:14px">'+
+    '<div><p class="hello" style="font-size:20px">Backtest Dashboard <span class="livetag">CANLI</span></p><p class="sub">Gerçek backtest motoru · '+cfg.exchange+' · '+cfg.label+'</p></div>'+
+    '<button class="clib-trigger" onclick="goNav(\'backtest-manuel\')"'+(busy?' disabled title="Bir backtest zaten çalışıyor"':'')+'>+ Yeni Backtest</button>'+
+  '</div>';
+  if(busy){
+    html += '<div class="panel" style="margin-bottom:14px;border:1px solid var(--acc)">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center"><b>Şu an çalışıyor: '+status.id+'</b><span class="pill warn">'+btStateLabel(status.state)+'</span></div>'+
+      '<div class="barh" style="margin-top:8px"><i style="width:'+Math.round((status.progress||0)*100)+'%"></i></div>'+
+      '<p class="mut" style="font-size:11.5px;margin-top:6px">'+(status.message||'')+'</p>'+
+    '</div>';
+  }
+  html += '<div class="grid4">'+
+    '<div class="card"><div class="lbl">Kayıtlı koşu</div><div class="val">'+runs.length+'</div><div class="ctx">sunucu en fazla son N kaydı tutar</div></div>'+
+    '<div class="card"><div class="lbl">Bütünlük OK</div><div class="val">'+ok+'</div><div class="ctx">'+(runs.length-ok)+' INCONSISTENT/LEGACY</div></div>'+
+    '<div class="card"><div class="lbl">Durum</div><div class="val">'+(busy?btStateLabel(status.state):'Boşta')+'</div><div class="ctx">'+(busy?'':'yeni backtest başlatılabilir')+'</div></div>'+
+    '<div class="card"><div class="lbl">Doğrulanmış evren</div><div class="val">'+(cfg.universe_verified?'Evet':'Hayır')+'</div><div class="ctx">'+cfg.symbols.length+' sembol kullanılabilir</div></div>'+
+  '</div>';
+  html += '<div class="panel"><h3>GEÇMİŞ BACKTEST KAYITLARI <span class="livetag">CANLI</span><span class="mut" style="font-size:10.5px;font-weight:400">'+runs.length+' kayıt</span></h3>';
+  if(!runs.length){
+    html += '<div class="empty">Henüz kaydedilmiş backtest yok. "+ Yeni Backtest" ile bir tane başlatabilirsiniz.</div>';
+  } else {
+    html += '<div style="overflow-x:auto"><table class="newstable"><thead><tr><th>Koşu</th><th>Semboller</th><th>Stratejiler</th><th>Dönem</th><th>Sermaye</th><th>Net</th><th>PF</th><th>İşlem</th><th>Bütünlük</th><th></th></tr></thead><tbody>'+
+      runs.map(r=>{
+        const m=r.portfolio||{}; const p=r.params||{};
+        return '<tr><td><b>'+r.id+'</b><div class="mut" style="font-size:10.5px">'+istDate(r.created_ms).date+' '+istDate(r.created_ms).hm+'</div></td>'+
+          '<td>'+(p.symbols||[]).join(', ')+'</td>'+
+          '<td>'+(p.strategies||[]).join(', ')+'</td>'+
+          '<td>'+(p.start||'—')+' → '+(p.end||'—')+'</td>'+
+          '<td>'+(r.capital!=null?'$'+Number(r.capital).toLocaleString('tr-TR'):'—')+'</td>'+
+          '<td class="'+(m.net_return_pct>=0?'good':'bad')+'">'+btFmtPct(m.net_return_pct)+'</td>'+
+          '<td>'+(m.profit_factor!=null?m.profit_factor.toFixed(2):'—')+'</td>'+
+          '<td>'+(m.trades!=null?m.trades:'—')+'</td>'+
+          '<td><span class="pill '+(r.integrity_status==='OK'?'ok':'bad')+'">'+(r.integrity_status||'—')+'</span></td>'+
+          '<td><button class="chip2" onclick="openBtDetailReal(\''+r.id+'\')">Detay →</button></td></tr>';
+      }).join('')+
+    '</tbody></table></div>';
+  }
+  html += '<p class="mut" style="font-size:11px;margin-top:10px">'+cfg.disclaimer+'</p></div>';
+  el.innerHTML=html;
+}
+
+function btMetricRows(m){
+  if(!m) return '<div class="empty">Metrik yok</div>';
+  return '<div class="grid4">'+
+    '<div class="card"><div class="lbl">Net Getiri</div><div class="val '+(m.net_return_pct>=0?'good':'bad')+'">'+btFmtPct(m.net_return_pct)+'</div><div class="ctx">'+btFmtUsd2(m.net_pnl_usdt)+'</div></div>'+
+    '<div class="card"><div class="lbl">Profit Factor</div><div class="val">'+(m.profit_factor!=null?m.profit_factor.toFixed(2)+'×':(m.profit_factor_note||'—'))+'</div><div class="ctx">Kazanma %'+(m.win_rate_pct!=null?m.win_rate_pct.toFixed(1):'—')+'</div></div>'+
+    '<div class="card"><div class="lbl">Maks Düşüş</div><div class="val bad">%'+(m.max_drawdown_pct!=null?m.max_drawdown_pct.toFixed(2):'—')+'</div><div class="ctx">'+(m.trades||0)+' işlem</div></div>'+
+    '<div class="card"><div class="lbl">Beklenti (R)</div><div class="val">'+(m.expectancy_r!=null?m.expectancy_r.toFixed(2)+'R':'—')+'</div><div class="ctx">ort. işlem '+btFmtUsd2(m.avg_trade_usdt)+'</div></div>'+
+  '</div>'+
+  '<div class="mut" style="font-size:11.5px;margin-top:8px">Ücret '+btFmtUsd2(-(m.fees_usdt||0))+' · Funding '+(m.funding_complete?btFmtUsd2(m.funding_usdt):'eksik/dahil değil')+' · Kayma etkisi '+btFmtUsd2(m.slippage_effect_usdt)+'</div>';
+}
+async function openBtDetailReal(jid){
+  const el=document.getElementById('btDashBody');
+  el.innerHTML='<p class="mut">Yükleniyor…</p>';
+  const r=await fetchJSON('/api/backtest/result?id='+encodeURIComponent(jid));
+  if(!r){ el.innerHTML='<div class="callout" style="color:var(--bad)">Sonuç okunamadı.</div><button class="clib-trigger" onclick="renderBtDashReal()">← Geri</button>'; return; }
+  const p=r.params||{};
+  let html='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">'+
+    '<p class="hello" style="font-size:20px">'+r.id+' <span class="pill '+(r.integrity_status==='OK'?'ok':'bad')+'">'+r.integrity_status+'</span></p>'+
+    '<button class="clib-trigger" onclick="renderBtDashReal()">← Geri</button>'+
+  '</div>';
+  if(r.legacy_note) html+='<div class="callout" style="margin-bottom:12px">'+r.legacy_note+'</div>';
+  html += '<div class="panel" style="margin-bottom:14px">'+
+    ['Semboller|'+(p.symbols||[]).join(', '),'Stratejiler|'+(p.strategies||[]).map(sid=>(r.strategy_names&&r.strategy_names[sid])||sid).join(', '),
+     'Dönem|'+p.start+' → '+p.end,'Sermaye|$'+Number(p.capital||0).toLocaleString('tr-TR'),
+     'Ücret/Kayma|'+(p.include_fees?p.fee_bps+' bps':'hariç')+' / '+(p.include_slippage?p.slippage_bps+' bps':'hariç'),
+     'Funding|'+(p.include_funding?'dahil':'hariç'),'Oluşturuldu|'+istDate(r.created_ms).date+' '+istDate(r.created_ms).hm,
+    ].map(x=>{const[k,v]=x.split('|');return '<div class="togglerow"><span>'+k+'</span><span class="mut" style="font-family:ui-monospace,monospace">'+v+'</span></div>';}).join('')+
+  '</div>';
+  html += '<div class="panel" style="margin-bottom:14px"><h3>PORTFÖY SONUCU</h3>'+btMetricRows((r.portfolio||{}).metrics)+'</div>';
+  const singles=r.singles||{};
+  if(Object.keys(singles).length){
+    html += '<div class="panel" style="margin-bottom:14px"><h3>STRATEJİ BAZINDA</h3><div style="overflow-x:auto"><table class="newstable"><thead><tr><th>Strateji</th><th>İşlem</th><th>Kazanma %</th><th>Net</th><th>PF</th><th>Beklenti R</th></tr></thead><tbody>'+
+      Object.keys(singles).map(sid=>{ const m=(singles[sid]||{}).metrics||{};
+        return '<tr><td><b>'+((r.strategy_names&&r.strategy_names[sid])||sid)+'</b></td><td>'+(m.trades||0)+'</td><td>%'+(m.win_rate_pct!=null?m.win_rate_pct.toFixed(0):'—')+'</td><td class="'+(m.net_pnl_usdt>=0?'good':'bad')+'">'+btFmtUsd2(m.net_pnl_usdt)+'</td><td>'+(m.profit_factor!=null?m.profit_factor.toFixed(2):'—')+'</td><td>'+(m.expectancy_r!=null?m.expectancy_r.toFixed(2):'—')+'</td></tr>';
+      }).join('')+'</tbody></table></div></div>';
+  }
+  const bad=((r.portfolio||{}).integrity||[]).filter(c=>!c.ok);
+  if(bad.length){
+    html += '<div class="panel" style="margin-bottom:14px"><h3>Bütünlük Uyarıları</h3>'+bad.map(c=>'<div class="mut" style="font-size:12px">⚠ '+c.detail+'</div>').join('')+'</div>';
+  }
+  html += '<div class="panel"><h3>Varsayımlar &amp; Kapsam Dışı</h3><p class="mut" style="font-size:11.5px">'+r.disclaimer+'</p>'+
+    '<p class="mut" style="font-size:10.5px;margin-top:8px;cursor:pointer" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display===\'none\'?\'block\':\'none\'">▸ Tüm varsayımlar / kapsam dışı (ham)</p>'+
+    '<pre class="mut" style="display:none;font-size:10px;white-space:pre-wrap;background:var(--panel2);border-radius:8px;padding:10px;margin-top:6px">'+JSON.stringify({assumptions:r.assumptions,not_included:r.not_included},null,1)+'</pre>'+
+  '</div>';
+  el.innerHTML=html;
+}
+
+window.BT_REAL_DRAFT=null;
+function btDefaultDraft(cfg){
+  const today=new Date(); const end=today.toISOString().slice(0,10);
+  const startD=new Date(today.getTime()-30*86400000); const start=startD.toISOString().slice(0,10);
+  return {symbols:cfg.symbols.slice(0,1), strategies:[], start, end,
+    capital:cfg.defaults_from_config.capital||10000, fee_bps:cfg.defaults_from_config.fee_bps||4, slippage_bps:cfg.defaults_from_config.slippage_bps||2,
+    include_fees:true, include_slippage:true, include_funding:false, proof_desk:false, trailing_compare:false};
+}
+async function renderBtManuelReal(){
+  const el=document.getElementById('btManuelBody');
+  el.innerHTML='<p class="mut">Yükleniyor…</p>';
+  const [cfg,status]=await Promise.all([getBtConfig(), fetchJSON('/api/backtest/status')]);
+  if(!cfg){ el.innerHTML='<div class="callout" style="color:var(--bad)">Backtest servisine ulaşılamadı.</div>'; return; }
+  if(!window.BT_REAL_DRAFT) window.BT_REAL_DRAFT=btDefaultDraft(cfg);
+  const d=window.BT_REAL_DRAFT;
+  const busy = status && ['QUEUED','LOADING_DATA','RUNNING'].includes(status.state);
+  let html='<div style="margin-bottom:14px"><p class="hello" style="font-size:20px">Yeni Backtest <span class="livetag">CANLI</span></p><p class="sub">Gerçek motor · '+cfg.exchange+' · geçmiş veri, emir göndermez</p></div>';
+  if(busy){
+    html+='<div class="callout">Bir backtest zaten çalışıyor ('+status.id+' · '+btStateLabel(status.state)+'). Yeni bir tane başlatmadan önce bitmesini bekleyin.</div>'+
+      '<div class="barh" style="margin:8px 0"><i style="width:'+Math.round((status.progress||0)*100)+'%"></i></div>'+
+      '<p class="mut" style="font-size:11.5px">'+(status.message||'')+'</p>'+
+      '<button class="clib-trigger" onclick="renderBtManuelReal()">Yenile</button>';
+    el.innerHTML=html; return;
+  }
+  html += '<div class="panel" style="margin-bottom:14px"><h3>Semboller <span class="mut" style="font-weight:400;font-size:11px">en fazla '+cfg.max_symbols+'</span></h3>'+
+    '<div class="chipsrow">'+cfg.symbols.map(s=>'<label class="chip2" style="cursor:pointer"><input type="checkbox" style="margin-right:5px" '+(d.symbols.includes(s)?'checked':'')+' onchange="btToggleSym(\''+s+'\',this)">'+s.replace('USDT','')+'</label>').join('')+'</div></div>';
+  html += '<div class="panel" style="margin-bottom:14px"><h3>Stratejiler</h3>'+
+    '<div class="chipsrow">'+cfg.strategies.map(s=>'<label class="chip2" style="cursor:'+(s.available?'pointer':'not-allowed')+';opacity:'+(s.available?'1':'0.45')+'" title="'+(s.available?'':(s.unavailable_reason||'kullanılamaz'))+'"><input type="checkbox" style="margin-right:5px" '+(d.strategies.includes(s.strategy_id)?'checked':'')+' '+(s.available?'':'disabled')+' onchange="btToggleStrat(\''+s.strategy_id+'\',this)">'+s.number+' · '+s.name+'</label>').join('')+'</div></div>';
+  html += '<div class="panel" style="margin-bottom:14px"><h3>Dönem &amp; Sermaye</h3>'+
+    '<div class="perfgrid2">'+
+      '<label class="mut" style="font-size:11px">Başlangıç<input type="date" id="btStart" value="'+d.start+'" min="'+cfg.limits.earliest+'" max="'+d.end+'" onchange="window.BT_REAL_DRAFT.start=this.value" style="display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel2);color:var(--ink);font:inherit"></label>'+
+      '<label class="mut" style="font-size:11px">Bitiş<input type="date" id="btEnd" value="'+d.end+'" onchange="window.BT_REAL_DRAFT.end=this.value" style="display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel2);color:var(--ink);font:inherit"></label>'+
+    '</div>'+
+    '<p class="mut" style="font-size:10.5px;margin:6px 0 10px">En fazla '+cfg.limits.max_range_days+' gün · en erken '+cfg.limits.earliest+'</p>'+
+    '<div class="perfgrid2">'+
+      '<label class="mut" style="font-size:11px">Sermaye ($)<input type="number" value="'+d.capital+'" min="'+cfg.limits.capital[0]+'" max="'+cfg.limits.capital[1]+'" onchange="window.BT_REAL_DRAFT.capital=+this.value" style="display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel2);color:var(--ink);font:inherit"></label>'+
+      '<label class="mut" style="font-size:11px">Komisyon (bps)<input type="number" value="'+d.fee_bps+'" min="'+cfg.limits.fee_bps[0]+'" max="'+cfg.limits.fee_bps[1]+'" onchange="window.BT_REAL_DRAFT.fee_bps=+this.value" style="display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel2);color:var(--ink);font:inherit"></label>'+
+      '<label class="mut" style="font-size:11px">Kayma (bps)<input type="number" value="'+d.slippage_bps+'" min="'+cfg.limits.slippage_bps[0]+'" max="'+cfg.limits.slippage_bps[1]+'" onchange="window.BT_REAL_DRAFT.slippage_bps=+this.value" style="display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel2);color:var(--ink);font:inherit"></label>'+
+    '</div>'+
+    '<div style="margin-top:10px;display:flex;gap:16px;flex-wrap:wrap">'+
+      '<label class="mut" style="font-size:12px"><input type="checkbox" '+(d.include_fees?'checked':'')+' onchange="window.BT_REAL_DRAFT.include_fees=this.checked"> Komisyon dahil</label>'+
+      '<label class="mut" style="font-size:12px"><input type="checkbox" '+(d.include_slippage?'checked':'')+' onchange="window.BT_REAL_DRAFT.include_slippage=this.checked"> Kayma dahil</label>'+
+      '<label class="mut" style="font-size:12px"><input type="checkbox" '+(d.include_funding?'checked':'')+' onchange="window.BT_REAL_DRAFT.include_funding=this.checked"> Funding dahil (gerçek Binance kaydı; yoksa başabaş sayılır, sıfır değil)</label>'+
+    '</div>'+
+  '</div>';
+  html += '<div class="panel" style="margin-bottom:14px"><h3>İleri Düzey <span class="mut" style="font-weight:400;font-size:11px">isteğe bağlı, gerçek ek hesaplama yapar</span></h3>'+
+    '<label class="mut" style="font-size:12px;display:block;margin-bottom:6px"><input type="checkbox" '+(d.trailing_compare?'checked':'')+' onchange="window.BT_REAL_DRAFT.trailing_compare=this.checked"> Trailing-stop karşılaştırması (takip stopu açık/kapalı farkı)</label>'+
+    '<label class="mut" style="font-size:12px;display:block"><input type="checkbox" '+(d.proof_desk?'checked':'')+' onchange="window.BT_REAL_DRAFT.proof_desk=this.checked"> Kanıt Masası (walk-forward, rastgele-giriş karşılaştırması, filtre ablasyonu — ekstra varyant koşuları çalıştırır, süreyi uzatır)</label>'+
+  '</div>';
+  html += '<div id="btSubmitMsg"></div>'+
+    '<div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn ghost" onclick="window.BT_REAL_DRAFT=btDefaultDraft(BT_CONFIG);renderBtManuelReal()">Sıfırla</button><button class="btn" onclick="submitBacktestReal()">Backtest\'i Başlat</button></div>';
+  el.innerHTML=html;
+}
+function btToggleSym(s,cb){ const d=window.BT_REAL_DRAFT; const i=d.symbols.indexOf(s); if(cb.checked){ if(i<0) d.symbols.push(s); } else if(i>=0) d.symbols.splice(i,1); }
+function btToggleStrat(sid,cb){ const d=window.BT_REAL_DRAFT; const i=d.strategies.indexOf(sid); if(cb.checked){ if(i<0) d.strategies.push(sid); } else if(i>=0) d.strategies.splice(i,1); }
+async function submitBacktestReal(){
+  const d=window.BT_REAL_DRAFT; const msg=document.getElementById('btSubmitMsg');
+  if(!d.symbols.length){ msg.innerHTML='<div class="callout" style="color:var(--bad)">En az bir sembol seçin.</div>'; return; }
+  if(!d.strategies.length){ msg.innerHTML='<div class="callout" style="color:var(--bad)">En az bir strateji seçin.</div>'; return; }
+  msg.innerHTML='<p class="mut">Gönderiliyor…</p>';
+  const raw={symbols:d.symbols, strategies:d.strategies, start:d.start, end:d.end, capital:d.capital, fee_bps:d.fee_bps,
+    slippage_bps:d.slippage_bps, include_fees:d.include_fees, include_slippage:d.include_slippage, include_funding:d.include_funding,
+    trailing_compare:d.trailing_compare, proof_desk:d.proof_desk};
+  const res=await postJSON('/api/backtest/run', raw);
+  if(res.status===202){ msg.innerHTML=''; pollBacktestStatus(); return; }
+  const errs=(res.data&&(res.data.errors||[res.data.error]))||['bilinmeyen hata ('+res.status+')'];
+  msg.innerHTML='<div class="callout" style="color:var(--bad)">'+errs.filter(Boolean).join('<br>')+'</div>';
+}
+async function pollBacktestStatus(){
+  const el=document.getElementById('btManuelBody');
+  const status=await fetchJSON('/api/backtest/status');
+  if(!status){ el.innerHTML='<div class="callout" style="color:var(--bad)">Durum okunamadı.</div>'; return; }
+  if(['QUEUED','LOADING_DATA','RUNNING'].includes(status.state)){
+    el.innerHTML='<div style="margin-bottom:14px"><p class="hello" style="font-size:20px">Backtest çalışıyor <span class="livetag">CANLI</span></p></div>'+
+      '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+status.id+'</b><span class="pill warn">'+btStateLabel(status.state)+'</span></div>'+
+      '<div class="barh" style="margin-top:8px"><i style="width:'+Math.round((status.progress||0)*100)+'%"></i></div>'+
+      '<p class="mut" style="font-size:11.5px;margin-top:6px">'+(status.message||'')+'</p></div>';
+    setTimeout(pollBacktestStatus,2000);
+  } else if(status.state==='DONE'){
+    window.BT_REAL_DRAFT=null;
+    openBtDetailReal(status.id);
+    document.getElementById('scrTitle').textContent='Backtest Dashboard';
+    document.querySelectorAll('section.scr').forEach(s=>s.classList.toggle('on', s.id==='scr-backtest-dash'));
+  } else if(status.state==='ERROR'){
+    el.innerHTML='<div class="callout" style="color:var(--bad)">Backtest hata ile sonuçlandı: '+(status.error||'bilinmeyen hata')+'</div>'+
+      '<button class="clib-trigger" onclick="renderBtManuelReal()">Geri dön</button>';
+  } else {
+    renderBtManuelReal();
+  }
+}
+
 /* ---- Manuel Backtest ---- */
 window.BT_ACC_OPEN={1:true,2:false,3:false,4:false,5:false,6:false,7:false,8:false,9:false,10:false,11:false};
 window.BT_DRAFT={sym:'BTCUSDT',strat:'S01',libs:[],start:'2026-11-02',end:'2026-12-11',candle:'15m',dir:'long',thr:70,cap:10000,risk:0.25,lev:1,fee:4,slip:2,bench:'Buy & Hold BTCUSDT',isPct:70,oosPct:30,gate:true,pf:1.3,ev:0,minTrades:100,mc:'block',paths:1000,ror:true};
@@ -4821,6 +5029,45 @@ const REPORTS=[
 ];
 window.RAPOR_TUR='Tümü';
 function setRaporTur(t,btn){ window.RAPOR_TUR=t; document.querySelectorAll('#raporSeg button').forEach(b=>b.classList.remove('on')); btn.classList.add('on'); renderRaporTable(); }
+/* ==================== RAPOR MERKEZİ · GERÇEK VERİ (okuma-salt, UIV2-4) ====================
+   Gerçek backend var (/api/reports, /api/reports/send, /api/reports/email/test) ama "gönder" ve
+   "e-posta testi" gerçek e-posta atar — kullanıcı onayı olmadan bağlanmadı; yalnız listeleme gerçek. */
+async function renderRaporReal(){
+  const el=document.getElementById('raporBody');
+  el.innerHTML='<p class="mut">Yükleniyor…</p>';
+  const v=await fetchJSON('/api/reports');
+  if(!v){ el.innerHTML='<div class="callout" style="color:var(--bad)">Rapor servisine ulaşılamadı (/api/reports). Bu süreçte çalışmıyor olabilir.</div>'; return; }
+  const daily=v.daily||[], diag=v.diagnostic||[], sends=v.sends||[], s=v.settings||{};
+  const sent=sends.filter(x=>x.status==='SENT').length, hata=sends.filter(x=>x.status==='ERROR'||x.status==='FAILED').length, bekleyen=sends.filter(x=>x.status!=='SENT'&&x.status!=='ERROR'&&x.status!=='FAILED').length;
+  el.innerHTML='<div style="margin-bottom:14px"><p class="hello" style="font-size:20px">Rapor Merkezi <span class="livetag">CANLI</span></p><p class="sub">Günlük / tanılama raporları ve e-posta gönderim geçmişi — gerçek kayıt deposundan (okuma)</p></div>'+
+    '<div class="grid4">'+
+      '<div class="card"><div class="lbl">Günlük rapor</div><div class="val">'+daily.length+'</div><div class="ctx">'+v.due.length+' gün bekliyor</div></div>'+
+      '<div class="card"><div class="lbl">Gönderildi</div><div class="val">'+sent+'</div><div class="ctx">son '+sends.length+' denemeden</div></div>'+
+      '<div class="card"><div class="lbl">Bekleyen / hata</div><div class="val">'+bekleyen+' / '+hata+'</div><div class="ctx">gerçek SMTP durumu</div></div>'+
+      '<div class="card"><div class="lbl">Üretim durumu</div><div class="val '+(v.last_error?'bad':'good')+'">'+(v.running?'Çalışıyor':(v.last_error?'Hata':'Boşta'))+'</div><div class="ctx">'+(v.last_error?String(v.last_error).slice(0,40):'son hata yok')+'</div></div>'+
+    '</div>'+
+    '<div class="perfgrid2" style="align-items:start;grid-template-columns:1.6fr 1fr">'+
+      '<div class="panel" style="grid-column:1"><h3>GÜNLÜK RAPORLAR<span class="mut" style="font-size:10.5px;font-weight:400">'+daily.length+' kayıt</span></h3>'+
+        (daily.length?'<div style="overflow-x:auto"><table class="newstable"><thead><tr><th>Rapor</th><th>Dönem</th><th>Oluşturuldu</th><th>Tetikleyici</th></tr></thead><tbody>'+
+          daily.map(r=>'<tr><td><b>'+r.report_id+'</b><div class="mut" style="font-size:10.5px">v'+r.version+'</div></td><td>'+r.period_key+'</td><td>'+istDate(r.created_ms).date+' '+istDate(r.created_ms).hm+'</td><td>'+(r.trigger||'—')+'</td></tr>').join('')+
+        '</tbody></table></div>':'<div class="empty">Henüz günlük rapor üretilmedi.</div>')+
+      '</div>'+
+      '<div>'+
+        '<div class="panel"><h3>E-POSTA AYARLARI</h3>'+
+          '<div class="togglerow"><span>Durum</span><span class="mut">'+(s.email_enabled?'Etkin':'Kapalı')+'</span></div>'+
+          '<div class="togglerow"><span>Gönderen</span><span class="mut">'+(s.sender_set?s.sender_masked:'ayarlanmadı')+'</span></div>'+
+          '<div class="togglerow"><span>Alıcı</span><span class="mut">'+(s.recipient_set?s.recipient_masked:'ayarlanmadı')+'</span></div>'+
+          '<div class="togglerow"><span>Yöntem</span><span class="mut">'+(s.method||'—')+'</span></div>'+
+          '<div class="togglerow"><span>Günlük saat</span><span class="mut">'+(s.daily_time||'—')+' ('+(s.timezone||'')+')</span></div>'+
+          '<p class="mut" style="font-size:11px;margin-top:8px">Gönderme ve e-posta testi butonları bu pass\'te kasıtlı bağlanmadı (gerçek e-posta gönderir) — yalnızca okuma.</p>'+
+        '</div>'+
+        '<div class="panel"><h3>SON GÖNDERİM DENEMELERİ<span class="mut" style="font-size:10.5px;font-weight:400">'+sends.length+' kayıt</span></h3>'+
+          (sends.length?sends.slice(0,10).map(x=>'<div class="togglerow"><span>'+x.period_key+' · '+(x.recipient||'—')+'</span><span class="pill '+(x.status==='SENT'?'ok':(x.status==='ERROR'||x.status==='FAILED')?'bad':'warn')+'">'+x.status+'</span></div>').join(''):'<p class="mut" style="font-size:12.5px">Gönderim denemesi yok.</p>')+
+        '</div>'+
+      '</div>'+
+    '</div>';
+}
+
 function renderRapor(){
   const el=document.getElementById('raporBody');
   const gonderildi=REPORTS.filter(r=>r.eposta.startsWith('Gönderildi')).length;
@@ -6100,10 +6347,10 @@ document.querySelectorAll('#side nav a').forEach(a=>a.addEventListener('click',e
   else if(go==='strat-temel') renderStratList('temel');
   else if(go==='strat-teknik') renderStratList('teknik');
   else if(go==='istatistik') renderLibList();
-  else if(go==='backtest-dash') renderBtDash();
-  else if(go==='backtest-manuel') renderBtManuel();
+  else if(go==='backtest-dash') renderBtDashReal();
+  else if(go==='backtest-manuel') renderBtManuelReal();
   else if(go==='backtest-auto') renderBtAuto();
-  else if(go==='rapor') renderRapor();
+  else if(go==='rapor') renderRaporReal();
   else if(go==='risk') renderRisk();
   else if(go==='kontrol') renderKontrol();
   else if(go==='bildirimler') renderBildirimler();
