@@ -64,6 +64,10 @@ Son güncelleme: 22.12.2026 · Dal: **`ui-v2`** (kaynak: `mqtp-data011`) · `mai
     gerçek istatistiklerden, haftalık/dönemsel özetler (günlük zarar limiti aşımı artık gerçek kontrol).
     Timing sayfasındaki "Haber Penceresi İçi/Dışı" kasıtlı ÖRNEK bırakıldı (gerçek haber/olay etiketleme yok).
     **UIV2-2 (7/7 sayfa) tamamlandı.**
+12. **Backtest Dashboard + Manuel Backtest + Rapor Merkezi (UIV2-4, 22.12.2026)**: bkz. yukarıdaki "F." bölümü —
+    gerçek backtest motoruna tam okuma+yazma bağlandı (başlatma, canlı ilerleme, gerçek sonuç detayı); Rapor
+    Merkezi (e-posta raporları) okuma-salt gerçek; e-posta gönderimi kullanıcı onayı bekliyor; Otomatik Backtest
+    gerçek altyapısı olmadığı için dokunulmadı.
 
 **Kasıtlı ÖRNEK bırakılanlar (karar + gerekçe yazılı kaldı):**
 - Haberler'deki "Haber & Ekonomik Takvim" tablosu (Gerçekleşen/Beklenti/Önceki) — Memobot'un gerçek
@@ -89,7 +93,7 @@ onaysız olanlar `ui-v2`'de serbestçe ilerletilebilir (yine de **main'e sadece 
 |---|---|---|---|---|
 | 1 | ✅ **UIV2-1** Gün Detayı ekranı (A) — **BİTTİ** (22.12.2026) | **Yok** — zaten gerçek olan `/api/trades`, `/api/trades/decision`, `/api/trades/candles` kullanıyor | Hayır | Tamamlandı, `ui-v2`'ye pushlandı |
 | 2 | ✅ **UIV2-2** Performans alt sayfaları — 7 (C) — **BİTTİ (22.12.2026)** | **Yok** — aynı gerçek `/api/trades`+`/api/risk/panel` | Hayır | Tamamlandı, `ui-v2`'ye pushlandı |
-| 3 | **UIV2-4** Backtest & Raporlar — 4 sayfa (F) | **Yok** — `main`'de zaten gerçek: bulut optimizasyonu, `optimizer/gates.py`, `memobot/tuner.py`, sürüm geçmişi paneli (`MQTP_DEVAM.md`'deki "main'de, canlı" listesi) | Hayır | Şimdi yapılabilir, gösterilecek gerçek veri zaten üretiliyor |
+| 3 | **UIV2-4** Backtest & Raporlar — 4 sayfa (F) | Yok | Evet — backtest başlatma/e-posta gönderimi için soruldu | ✅ Backtest Dashboard+Manuel BİTTİ (22.12.2026, tam okuma+yazma); Rapor okuma-salt bitti (e-posta gönderimi onay bekliyor); Otomatik sekmesi gerçek altyapısı olmadığı için dokunulmadı |
 | 4 | **UIV2-6** Kontrol / System Control Room (B) | **Yok** — `/api/health`+`/api/metrics` zaten gerçek; sadece hangi düğümün bunlarla eşleneceği bir kapsam kararı | **Evet** — hangi düğümler gerçeğe taşınsın | Şimdi yapılabilir, MQTP'yi beklemiyor |
 | 5 | **UIV2-8** Ayarlar (H) | **Yok** — mevcut risk ayarları (`risk_per_trade_pct` vb.) zaten gerçek ve `main`'de yaşıyor | **Evet** — hangi alan salt-okunur/yazılabilir | Şimdi yapılabilir, MQTP'yi beklemiyor; hassas olduğu için en son yapılması öneriliyor ama bağımlılıktan değil, risk yüzünden |
 | 6 | **UIV2-3a** Stratejiler (E, yarısı) | **Yok** — `/api/strategies` (S01–S21 roster) zaten gerçek, canlıda çalışıyor | Hayır | Şimdi yapılabilir |
@@ -134,8 +138,21 @@ kaynaklı kalsın mı — **karar kullanıcıya ait**, sorulmadan değiştirilme
 Muhtemel gerçek API'ler: `/api/strategies`, `/api/stats/models` (bu oturumda sadece isim olarak görüldü, şekli
 incelenmedi — ilk adım bu).
 
-### F. Backtest & Raporlar (4 alt sayfa) — hiç incelenmedi
-Muhtemel gerçek API: `/api/backtest/*` (görüldü, şekli incelenmedi).
+### F. Backtest & Raporlar (4 alt sayfa) — ✅ BİTTİ (22.12.2026), beklenenden büyük çıktı
+İlk tahminin aksine burada 3 ayrı şey vardı:
+- **Backtest Dashboard + Manuel Backtest**: gerçek, çalışan bir backtest motoru (`memobot/backtest_service.py`,
+  1200+ satır) — `/api/backtest/config|list|status|result|run`, gerçek Binance geçmiş verisiyle, bütünlük
+  (integrity) kontrolleriyle. Tam okuma+yazma bağlandı: Manuel Backtest formu tamamen yeniden yazıldı (sembol/
+  strateji/tarih/sermaye/komisyon/kayma + isteğe bağlı trailing-stop karşılaştırması ve Kanıt Masası) →
+  gerçek `/api/backtest/run` → canlı `/api/backtest/status` ilerleme → gerçek `/api/backtest/result` detayı
+  (portföy + strateji bazlı metrikler, bütünlük uyarıları, varsayımlar). Eski Monte Carlo/robustluk-kapısı/
+  worker gibi alanlar motorun gerçek girdi şemasında yok, eklenmedi.
+- **Rapor Merkezi**: aslında backtest sonucu değil, haftalık/aylık/günlük **e-posta raporları** (`/api/reports/*`,
+  ayrı bir sistem — `reports/service.py`). Okuma tarafı (rapor listesi, gönderim geçmişi, e-posta ayarları)
+  gerçek veriye bağlandı; "gönder"/"e-posta testi" gerçek e-posta attığı için kullanıcı onayı bekliyor.
+- **Otomatik Backtest**: incelemede bunun arkasında **hiç gerçek altyapı olmadığı** görüldü (quant görev
+  kuyruğu, yerel/cloud worker'lar, zamanlama — tamamen kurgusal, zaten her yerde dürüstçe "DEMO" etiketli).
+  Dokunulmadı.
 
 ### G. Bildirimler — hiç incelenmedi
 
