@@ -111,6 +111,8 @@ class FakeDemo:
                 return 503, json.dumps({"code": -1007, "msg": "timeout"})
             if mode == "reject":
                 return self._err(-2021, "Order would immediately trigger.")
+            if mode == "reject_other":
+                return self._err(-1021, "Timestamp for this request was outside the recvWindow.")
             a = {"algoId": self._id(), "clientAlgoId": cid, "algoStatus": "NEW", "orderType": q["type"],
                  "symbol": q["symbol"], "side": q["side"], "quantity": q["quantity"], "triggerPrice": q["triggerPrice"],
                  "reduceOnly": q.get("reduceOnly") == "true", "workingType": q.get("workingType")}

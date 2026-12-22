@@ -103,6 +103,18 @@ def _serialized(fn):
 
 
 DUPLICATE_ID = -4116                 # ClientOrderId is duplicated: an OPEN order with this id already exists
+STOP_PRICE_INVALID = -2021           # "Order would immediately trigger": the trigger price is already on the
+                                      # wrong side of the current market - resending the SAME price will never
+                                      # succeed (price only moves further away), so this is not a transient /
+                                      # retriable failure like a disconnect or a rate limit
+CLOSE_RETRY_MAX = 3                  # _close(): bounded retries when a fresh symbol_state() read right after an
+                                      # entry/close disagrees with the read that was just acted on (Binance demo's
+                                      # positionRisk can lag a fresh fill by a second or two)
+CLOSE_RETRY_DELAY_S = 1.0
+PROTECT_RESTORE_FAIL_STREAK_MAX = 3  # _check_protection(): consecutive re-verifies (each VERIFY_EVERY_MS apart)
+                                      # that may fail with STOP_PRICE_INVALID before giving up and closing instead
+                                      # of retrying the same price forever - gives a brief price wick a couple of
+                                      # minutes to pass on its own before treating the level as permanently gone
 
 
 class TestnetExecutor:
@@ -1007,13 +1019,23 @@ class TestnetExecutor:
             need -= x["qty"]
         return out
 
-    def _close(self, cl, tr, reason):
-        """reduce-only MARKET for the CURRENT demo position amount: can only reduce / close, never reverse."""
+    def _close(self, cl, tr, reason, _retry=0):
+        """reduce-only MARKET for the CURRENT demo position amount: can only reduce / close, never reverse.
+
+        The very first symbol_state() read below can race a fill that just happened a second or two earlier
+        (Binance demo's positionRisk can lag): read here as flat, it skips straight to _finish() without ever
+        placing a close order - and if _finish()'s OWN fresh re-check then finds a real, nonzero position, that
+        used to be the end of it (NOT_FLAT_AFTER_CLOSE logged, nothing retried - 22.12-23 INITUSDT: an entry whose
+        initial stop was rejected right after the fill stayed open and unprotected for 2h16m because of exactly
+        this).  Now: whenever _finish() didn't actually reach CLOSED (either path - already-flat fast path or a
+        placed order that still reads non-flat), retry the whole close a bounded number of times after a short
+        delay, so a second, now-caught-up read gets a real chance to flatten the position."""
         st = self.symbol_state(cl, tr["symbol"])
         amt = abs(st["amount"])
         if amt <= 0:
             tr["fills"] += self._exit_fills(cl, tr)
             self._finish(cl, tr, reason, None)
+            self._retry_close_if_not_flat(cl, tr, reason, _retry)
             return
         f = self.filters(cl, tr["symbol"])
         q = round_step(amt, f["market_step"], "down")
@@ -1033,9 +1055,20 @@ class TestnetExecutor:
             o = self._wait_filled(cl, tr["symbol"], cid, r)
             tr["fills"] += self._trades_of(cl, tr["symbol"], o.get("orderId"), "EXIT")
             self._finish(cl, tr, reason, o)
+            self._retry_close_if_not_flat(cl, tr, reason, _retry)
         else:
             tr["alarms"].append({"at_ms": now_ms(), "what": "CLOSE_NOT_CONFIRMED", "detail": stt})
             tr["state"] = "OPEN"
+
+    def _retry_close_if_not_flat(self, cl, tr, reason, _retry):
+        if tr["state"] == "CLOSED" or _retry >= CLOSE_RETRY_MAX:
+            if tr["state"] != "CLOSED" and _retry >= CLOSE_RETRY_MAX:
+                tr["alarms"].append({"at_ms": now_ms(), "what": "CLOSE_RETRY_EXHAUSTED",
+                                     "detail": f"{CLOSE_RETRY_MAX} deneme sonrası hâlâ kapanmadı - pozisyon açık "
+                                               "ve korumasız kalmış olabilir, elle kontrol gerekir"})
+            return
+        time.sleep(CLOSE_RETRY_DELAY_S)
+        self._close(cl, tr, reason, _retry=_retry + 1)
 
     def _finish(self, cl, tr, reason, o):
         """Position is flat: cancel EVERY protective order Memobot created for this trade (current stop / target and
@@ -1533,10 +1566,30 @@ class TestnetExecutor:
             _tl_stop_active(tr, new)                      # T09: first active time if the initial stop never got one
             tr["protection"] = _prot_state(tr)
             tr["alarms"].append({"at_ms": now_ms(), "what": "PROTECTION_RESTORED", "detail": new["price"]})
+            tr.pop("protect_restore_fail_streak", None)
         else:
             tr["alarms"].append({"at_ms": now_ms(), "what": "PROTECTION_NOT_RESTORED",
                                  "detail": str((self.last_reject or {}).get("detail") if getattr(self, "last_reject", None)
                                                else "doğrulanamadı")[:200]})
+            if (self.last_reject or {}).get("code") == STOP_PRICE_INVALID:
+                # the planned level is on the wrong side of the current market RIGHT NOW: could be a brief wick
+                # (a retry a minute later, at the next VERIFY_EVERY_MS, may well succeed at the SAME price once it
+                # moves back - see test_missing_protective_stop_blocks_entries_and_is_restored_with_the_same_path),
+                # so a single rejection is not escalated.  But if it keeps failing for the SAME reason across
+                # several consecutive re-verifies in a row, the price is not coming back (22.12-23 INITUSDT: 126
+                # identical PROTECTION_NOT_RESTORED over 2h16m, closed by hand only when a human noticed) - the risk
+                # rules never widen a stop past its planned level (see _protect: "never more risk than planned"),
+                # so once that level can no longer be honored the only safe option left is the same one a failed
+                # INITIAL stop placement already takes in _after_entry_order: close now.
+                streak = tr.get("protect_restore_fail_streak", 0) + 1
+                tr["protect_restore_fail_streak"] = streak
+                if streak >= PROTECT_RESTORE_FAIL_STREAK_MAX:
+                    tr["alarms"].append({"at_ms": now_ms(), "what": "PROTECTION_FAILED_CLOSING",
+                                         "detail": f"stop fiyatı {streak} ardışık denemede piyasaya göre geçersiz "
+                                                   "kaldı; pozisyon acil kapatılıyor"})
+                    self._close(cl, tr, "PROTECTION_FAILED_REPEATED")
+            else:
+                tr.pop("protect_restore_fail_streak", None)
         return True
 
     @_serialized
