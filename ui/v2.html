@@ -3996,10 +3996,68 @@ function seedNum(id,salt){ // deterministik 0..1 (örnek veri üretimi için), i
    geçmişi, backtest override, sembol seçenekleri). Aktif/pasif değiştirme, toplu açma/kapama ve ayar kaydetme
    CANLI stratejiyi değiştirdiği için bu pass'te kasıtlı bağlanmadı — yalnızca okuma. */
 let STRAT_ROSTER=null, STRAT_ROSTER_PROMISE=null;
-function getStratRoster(){
+function getStratRoster(force){
+  if(force) STRAT_ROSTER_PROMISE=null;
   if(STRAT_ROSTER_PROMISE) return STRAT_ROSTER_PROMISE;
   STRAT_ROSTER_PROMISE=fetchJSON('/api/strategies').then(v=>{ STRAT_ROSTER=v; return v; });
   return STRAT_ROSTER_PROMISE;
+}
+/* ---- Stratejiler — GERÇEK yazma (aktif/pasif + ayar kaydetme) ---- */
+function stratListMsg(group,html){ const el=document.getElementById('stratListMsg_'+group); if(el) el.innerHTML=html; }
+async function stratToggleActive(group,sid,turnOn,fromDetail){
+  if(!confirm((turnOn?'"'+sid+'" GERÇEKTEN AKTİF edilsin mi?':'"'+sid+'" GERÇEKTEN PASİF edilsin mi?')+' Bu, botun canlı karar motorunu etkiler (bir sonraki kapanan 15m mumdan itibaren geçerli).')) return;
+  const res=await postJSON('/api/strategies/'+encodeURIComponent(sid)+'/active',{active:turnOn});
+  if(!res.ok){ stratListMsg(group,'<div class="callout" style="color:var(--bad)">Değiştirilemedi: '+((res.data&&res.data.error)||('HTTP '+res.status))+'</div>'); return; }
+  await getStratRoster(true);
+  if(fromDetail){ await openStratDetailReal(group,sid); stratDetailMsg('<div class="callout" style="color:var(--good)">"'+sid+'" '+(turnOn?'aktif edildi':'durduruldu')+'.</div>'); }
+  else { await renderStratListReal(group); stratListMsg(group,'<div class="callout" style="color:var(--good)">"'+sid+'" '+(turnOn?'aktif edildi':'durduruldu')+'.</div>'); }
+}
+async function stratBulkActive(group,turnOn){
+  const scope='TÜM stratejiler (Temel + Teknik, ekrandaki filtre fark etmez)';
+  if(!confirm((turnOn?'TÜM stratejiler (araştırma hariç) GERÇEKTEN aktif edilsin mi?':'TÜM stratejiler GERÇEKTEN durdurulsun mu?')+' Bu, '+scope+' için geçerli — botun canlı karar motorunu etkiler. Devam?')) return;
+  const res=await postJSON('/api/strategies/bulk',{active:turnOn,confirm:true});
+  if(!res.ok){ stratListMsg(group,'<div class="callout" style="color:var(--bad)">Toplu işlem başarısız: '+((res.data&&res.data.error)||('HTTP '+res.status))+'</div>'); return; }
+  await getStratRoster(true);
+  await renderStratListReal(group);
+  stratListMsg(group,'<div class="callout" style="color:var(--good)">Toplu işlem uygulandı ('+(res.data&&res.data.note||'')+').</div>');
+}
+function stratDetailMsg(html){ const el=document.getElementById('stratDetailMsg'); if(el) el.innerHTML=html; }
+function stratSettingsFormHtml(it){
+  const s=it.settings||{};
+  const paramsObj=(s.params!==undefined?s.params:it.params)||{};
+  const paramRows=Object.keys(paramsObj).map(k=>'<div class="bild-field"><div><div class="ttl" style="font-family:ui-monospace,monospace;font-size:12px">'+k+'</div></div><input type="text" id="stratParam_'+k+'" value=\''+JSON.stringify(paramsObj[k]).replace(/'/g,"&#39;")+'\' style="width:150px;border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--panel2);color:var(--ink);font:inherit;font-family:ui-monospace,monospace;font-size:11.5px"></div>').join('');
+  return '<div class="bild-field"><div><div class="ttl">Zaman dilimi</div><div class="mut">'+(it.timeframe_fixed?'Bu stratejide sabit, değiştirilemez':'Boş bırakılırsa değişmez')+'</div></div><input type="text" id="stratFTimeframe" value="'+(s.timeframe||it.default_timeframe||'')+'" '+(it.timeframe_fixed?'disabled':'')+' style="width:90px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--panel2);color:var(--ink);font:inherit"></div>'+
+    '<div class="bild-field" style="align-items:flex-start"><div><div class="ttl">Semboller</div><div class="mut">Virgülle ayrılmış, gerçek evrenle doğrulanır (ör. BTCUSDT,ETHUSDT)</div></div><input type="text" id="stratFSymbols" value="'+((s.symbols||[]).join(','))+'" style="width:220px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--panel2);color:var(--ink);font:inherit"></div>'+
+    '<div class="bild-field" style="align-items:flex-start"><div><div class="ttl">Saatler (JSON)</div><div class="mut">Boş = tüm gün; değiştirmeden bırak</div></div><input type="text" id="stratFHours" value="'+(s.hours?JSON.stringify(s.hours).replace(/"/g,'&quot;'):'')+'" placeholder="tüm gün" style="width:220px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--panel2);color:var(--ink);font:inherit;font-family:ui-monospace,monospace;font-size:11px"></div>'+
+    (paramRows?'<div class="mut" style="font-size:9.5px;letter-spacing:.04em;margin:12px 0 2px">PARAMETRELER (JSON değer)</div>'+paramRows:'')+
+    '<div id="stratDetailMsg" style="margin-top:10px"></div>'+
+    '<button class="btn" style="margin-top:8px" onclick="stratSaveSettings(\''+it.strategy_id+'\')">Ayarları kaydet (gerçek)</button>';
+}
+async function stratSaveSettings(sid){
+  const patch={};
+  const tfEl=document.getElementById('stratFTimeframe');
+  if(tfEl && !tfEl.disabled && tfEl.value.trim()) patch.timeframe=tfEl.value.trim();
+  const symEl=document.getElementById('stratFSymbols');
+  if(symEl) patch.symbols=symEl.value.split(',').map(s=>s.trim()).filter(Boolean);
+  const hrEl=document.getElementById('stratFHours');
+  if(hrEl && hrEl.value.trim()){
+    try{ patch.hours=JSON.parse(hrEl.value); }catch(e){ stratDetailMsg('<div class="callout" style="color:var(--bad)">Saatler geçerli JSON değil: '+e.message+'</div>'); return; }
+  }
+  const paramInputs=document.querySelectorAll('[id^="stratParam_"]');
+  if(paramInputs.length){
+    const params={};
+    for(const el of paramInputs){
+      const k=el.id.replace('stratParam_','');
+      try{ params[k]=JSON.parse(el.value); }catch(e){ stratDetailMsg('<div class="callout" style="color:var(--bad)">Parametre \''+k+'\' geçerli JSON değil: '+e.message+'</div>'); return; }
+    }
+    patch.params=params;
+  }
+  if(!confirm('"'+sid+'" ayarları GERÇEKTEN kaydedilsin mi? Bu, botun canlı karar motorunda bu stratejinin kullandığı gerçek ayarı değiştirir (bir sonraki kapanan 15m mumdan itibaren).')) return;
+  const res=await postJSON('/api/strategies/'+encodeURIComponent(sid)+'/settings',patch);
+  if(!res.ok){ stratDetailMsg('<div class="callout" style="color:var(--bad)">Kaydedilemedi: '+((res.data&&res.data.error)||('HTTP '+res.status))+(res.data&&res.data.errors?' — '+res.data.errors.join('; '):'')+'</div>'); return; }
+  await getStratRoster(true);
+  await openStratDetailReal(window.STRAT_CUR_GROUP,sid);
+  stratDetailMsg('<div class="callout" style="color:var(--good)">Ayarlar kaydedildi ('+(res.data.effective||'')+').</div>');
 }
 function stratRealGroupItems(roster,group){
   if(!roster||!roster.items) return [];
@@ -4030,8 +4088,13 @@ async function renderStratListReal(group){
   const items=stratRealGroupItems(roster,group);
   const onCount=items.filter(it=>it.active).length;
   let html='<div style="margin-bottom:14px"><p class="hello" style="font-size:20px">'+title+' <span class="livetag">CANLI</span></p><p class="sub">'+subtitle+'</p></div>'+
-    '<div class="panel" style="margin-bottom:14px;background:var(--panel2);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'+
-      '<p class="mut" style="font-size:11.5px;margin:0">'+items.length+' strateji · '+onCount+' etkin · S01-S21 gerçek kataloğu, gerçek ayarlar ve güven skoru (ortam: Binance Demo). Aktif/pasif ve ayar değiştirme bu ekranda bağlı değil — canlı stratejiyi değiştirir.</p>'+
+    '<div class="panel" style="margin-bottom:14px;background:var(--panel2)">'+
+      '<p class="mut" style="font-size:11.5px;margin:0 0 8px">'+items.length+' strateji · '+onCount+' etkin · S01-S21 gerçek kataloğu, gerçek ayarlar ve güven skoru (ortam: Binance Demo). Aktif/pasif ve ayar değiştirme <b>gerçek</b> — canlı karar motorunu etkiler.</p>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+        '<button class="btn ghost" onclick="stratBulkActive(\''+group+'\',true)">Tümünü aktif et (araştırma hariç)</button>'+
+        '<button class="btn ghost" style="border-color:var(--bad);color:var(--bad)" onclick="stratBulkActive(\''+group+'\',false)">Tümünü durdur</button>'+
+      '</div>'+
+      '<div id="stratListMsg_'+group+'" style="margin-top:8px"></div>'+
     '</div>'+
     '<div class="grid3" id="stratGrid_'+group+'">'+items.map(it=>{
       const settings=it.settings||{};
@@ -4042,7 +4105,10 @@ async function renderStratListReal(group){
         '<div class="chipsrow" style="margin:0"><span class="chip2" style="cursor:default">'+(settings.timeframe||'—')+'</span><span class="chip2" style="cursor:default">'+(it.research?'ARAŞTIRMA':'ÇEKİRDEK')+'</span>'+(avail?'':'<span class="chip2" style="cursor:default;color:var(--bad)">'+(it.unavailable_reason||'kullanılamıyor')+'</span>')+'</div>'+
         '<div><div class="mut" style="font-size:11px">Güven skoru (gerçek, Binance Demo)</div>'+stratConfPill(it)+'</div>'+
         '<div class="sc-stat"><span>Semboller<b>'+((settings.symbols||[]).length)+'</b></span><span>Son değerlendirme<b>'+(it.last_evaluation?istDate(it.last_evaluation.at_ms||0).date:'—')+'</b></span><span>Son sinyal<b>'+(it.last_signal?istDate(it.last_signal.created_ms||it.last_signal.at_ms||0).date:'—')+'</b></span></div>'+
-        '<button class="btn" style="margin-top:4px" onclick="openStratDetailReal(\''+group+'\',\''+it.strategy_id+'\')">Detayı aç →</button>'+
+        '<div style="display:flex;gap:6px;margin-top:4px">'+
+          '<button class="btn" style="flex:1" onclick="openStratDetailReal(\''+group+'\',\''+it.strategy_id+'\')">Detayı aç →</button>'+
+          '<button class="btn ghost" style="'+(it.active?'border-color:var(--bad);color:var(--bad)':'')+'" onclick="stratToggleActive(\''+group+'\',\''+it.strategy_id+'\','+(!it.active)+',false)">'+(it.active?'Durdur':'Aktif et')+'</button>'+
+        '</div>'+
       '</div>';
     }).join('')+'</div>';
   list.innerHTML=html;
@@ -4086,15 +4152,13 @@ async function openStratDetailReal(group,id){
     '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px">'+
       '<div><span class="pill '+(it.active?'ok':'off')+'" style="margin-right:6px">'+(it.active?'AKTİF':'PASİF')+'</span><span class="pill '+(it.research?'warn':'ok')+'" style="margin-right:6px">'+(it.research?'ARAŞTIRMA':'ÇEKİRDEK')+'</span><span class="livetag">CANLI</span>'+
       '<div style="font-weight:700;font-size:20px;margin-top:6px">'+it.name+'</div><div class="mut" style="font-size:12px;margin-top:2px">'+id+' · '+(it.description||'')+'</div></div>'+
+      '<button class="btn ghost" style="'+(it.active?'border-color:var(--bad);color:var(--bad)':'')+'" onclick="stratToggleActive(\''+group+'\',\''+id+'\','+(!it.active)+',true)">'+(it.active?'Durdur (gerçek)':'Aktif et (gerçek)')+'</button>'+
     '</div>'+
     (it.available===false?'<div class="callout" style="color:var(--bad)">Kullanılamıyor: '+(it.unavailable_reason||'—')+'</div>':'')+
     '<div class="perfgrid2" style="align-items:start">'+
-      '<div class="panel"><h3>CANLI AYARLAR <span class="mut" style="font-size:10px;font-weight:400">gerçek, salt okunur</span></h3>'+
-        '<div class="togglerow"><span>Zaman dilimi</span><span class="mut">'+(s.timeframe||it.default_timeframe||'—')+(it.timeframe_fixed?' (sabit)':'')+'</span></div>'+
+      '<div class="panel"><h3>CANLI AYARLAR <span class="mut" style="font-size:10px;font-weight:400">gerçek, düzenlenebilir</span></h3>'+
         '<div class="togglerow"><span>Üst zaman dilimi filtresi</span><span class="mut">'+(it.higher_timeframe_filter||'—')+'</span></div>'+
-        '<div class="togglerow"><span>Semboller</span><span class="mut">'+((s.symbols||[]).join(', ')||'—')+'</span></div>'+
-        '<div class="togglerow"><span>Saatler</span><span class="mut">'+(s.hours?JSON.stringify(s.hours):'tüm gün')+'</span></div>'+
-        (paramRows?'<div class="mut" style="font-size:9.5px;letter-spacing:.04em;margin:12px 0 2px">PARAMETRELER</div><table class="newstable" style="font-size:11.5px"><tbody>'+paramRows+'</tbody></table>':'')+
+        stratSettingsFormHtml(it)+
       '</div>'+
       '<div class="panel"><h3>GÜVEN SKORU & UYARLANABİLİR REJİM</h3>'+
         '<div style="margin-bottom:10px">'+stratConfPill(it)+'</div>'+
