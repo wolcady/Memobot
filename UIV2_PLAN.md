@@ -118,6 +118,9 @@ Son güncelleme: 22.12.2026 · Dal: **`ui-v2`** (kaynak: `mqtp-data011`) · `mai
     onay+not, LIVE kilitli); Connections yalnız maskeli durum (Binance/Cloud/Telegram/Haber Kaynakları + Rapor
     e-postasına link); Kill Switch Kontrol ekranıyla aynı gerçek uca bağlı. Backup/Appearance/Sistem tercihleri
     henüz onaylanmadığı için dokunulmadı.
+16. **Bildirimler — temel sağlık tabanlı sürüm (UIV2-5, 22.12.2026) — ✅ TAMAMLANDI**: bkz. yukarıdaki "G." bölümü —
+    `/api/health` checks'inden gerçek WARN/FAIL uyarı listesi; geri kalan kanal/içerik/önizleme ÖRNEK bırakıldı
+    (gerçek kanal yok, REP-005 bekleniyor).
 
 **Kasıtlı ÖRNEK bırakılanlar (karar + gerekçe yazılı kaldı):**
 - Haberler'deki "Haber & Ekonomik Takvim" tablosu (Gerçekleşen/Beklenti/Önceki) — Memobot'un gerçek
@@ -151,7 +154,7 @@ onaysız olanlar `ui-v2`'de serbestçe ilerletilebilir (yine de **main'e sadece 
 | 7 | **UIV2-3b** İstatistik Kütüphanesi (E, diğer yarısı) | **RES fazı** (özellikle RES-001/002/008) tamamlanınca | Hayır | RES bitmeden yapılırsa ya gösterilecek gerçek veri olmaz ya da ham/kararsız iç verilere doğrudan erişmek gerekir — istenmez |
 | — | *(bekleme noktası)* | **REP fazı** (REP-001 model registry paneli, REP-002 champion-challenger) RES'in üstüne kurulu | — | — |
 | 8 | **UIV2-7** Quant Lab (D) | **RES + REP-001/002** bitince | **Evet** (ayrıca) — statik kalsın mı, kısmen gerçek mi | Ekran şu an dürüstçe "MQTP belgelerinden, canlı değil" diyor çünkü arkasında henüz canlı bir model/registry API'si yok |
-| 9 | **UIV2-5** Bildirimler (G) — temel sürüm | **Yok** — `/api/health` tabanlı basit uyarılar şimdi de yapılabilir | Hayır | Basit, sağlık/hata tabanlı bildirimler şimdi mümkün |
+| 9 | **UIV2-5** Bildirimler (G) — temel sürüm | **Yok** — `/api/health` tabanlı basit uyarılar şimdi de yapılabilir | Hayır | ✅ **BİTTİ (22.12.2026)** — "Gerçek Uyarılar · Sağlık Tabanlı" paneli eklendi |
 | 10 | **UIV2-5** Bildirimler — zengin sürüm (onay adayları, drift uyarıları) | **REP-005** (Telegram bildirimleri/onay adayları/veri ve drift uyarıları — şu an "Planlandı", REP fazının son görevi) bitince | Hayır | REP-005 bitmeden bu içerik için gerçek veri kaynağı yok |
 | 11 | **UIV2-9** Dağıtım: artifact senkronu (I) + `main`'e geçiş | — | **Evet** — kullanıcı test edip onaylayınca | Her zaman en son |
 
@@ -211,7 +214,19 @@ gerektirir. Eski "İstatistik Kütüphanesi" (`/api/stats/models`) hâlâ tamame
   kuyruğu, yerel/cloud worker'lar, zamanlama — tamamen kurgusal, zaten her yerde dürüstçe "DEMO" etiketli).
   Dokunulmadı.
 
-### G. Bildirimler — hiç incelenmedi
+### G. Bildirimler — temel (sağlık tabanlı) sürüm ✅ TAMAMLANDI (22.12.2026), zengin sürüm REP-005'i bekliyor
+Ekranın tepesine yeni, tamamen gerçek bir panel eklendi: **"Gerçek Uyarılar · Sağlık Tabanlı"** — `/api/health`'in
+`checks[]` listesinden WARN/FAIL durumundaki kontrolleri gerçek isim/detay/değerle listeler ("Yenile" butonu ile
+tazelenir); hiçbiri WARN/FAIL değilse dürüstçe "şu an bildirim tetikleyecek bir sağlık sorunu yok" yazar; veri
+alınamazsa VERİ YOK. Panelin altına **açıkça not düşüldü**: bu liste "şimdi olsa bildirim giderdi" öngörüsüdür,
+gerçek Telegram/Chrome gönderimi bağlı değildir — ekranın geri kalanı (kanal ayarları, olay/içerik seçimleri,
+örnek önizleme kartı) kasıtlı olarak ÖRNEK bırakıldı çünkü arkasında gerçek bir bildirim kanalı (token kaydı var
+ama gerçek gönderim motoru/kuyruğu yok) ve REP-005 (onay adayı/drift uyarıları) henüz yok. Zengin sürüm için
+aşağıdaki UIV2-5 satırına bakın.
+*(Bu arada mock test sunucusundaki `/api/health` sabiti, Kontrol ekranının (UIV2-6) `healthCheck()` aramasının
+kullandığı gerçek kontrol isimleriyle (`"saat (Binance)"`, `"WebSocket bağlantıları"` vb.) eşleşmiyordu — genel
+isimler (`"saat"`, `"ws"` vb.) kullanıyordu. Düzeltildi; artık hem Bildirimler hem Kontrol aynı gerçekçi mock
+health verisiyle test ediliyor.)*
 
 ### H. Ayarlar — Protection + Connections + Kill Switch ✅ TAMAMLANDI (22.12.2026), Backup/Appearance/Sistem tercihleri dokunulmadı
 Kullanıcının 4 soruya cevabıyla (Q3: Protection tam okuma+yazma; Q4: Connections yalnız maskeli durum + unutulmaması

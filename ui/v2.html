@@ -6377,10 +6377,34 @@ function bildContentCat(ck){
 function bildScenarioOptions(){
   return Object.keys(BILD_EVENTS).map(ck=>'<optgroup label="'+BILD_EVENTS[ck].title+'">'+BILD_EVENTS[ck].items.map(it=>'<option value="'+it[0]+'" '+(it[0]===window.BILD.scenario?'selected':'')+'>'+it[1]+'</option>').join('')+'</optgroup>').join('');
 }
+/* ===== Bildirimler — GERÇEK temel sürüm (UIV2-5): sağlık tabanlı uyarılar, /api/health ===== */
+let HEALTH_PROMISE=null;
+function getHealthReal(force){ if(force) HEALTH_PROMISE=null; if(!HEALTH_PROMISE) HEALTH_PROMISE=fetchJSON('/api/health'); return HEALTH_PROMISE; }
+function bildHealthAlertCard(c){
+  const cls=hcCls(c.state), lbl=hcLbl(c.state);
+  return '<div class="togglerow"><span><b>'+(c.name||'—')+'</b><div class="mut" style="font-size:11px;margin-top:2px">'+(c.detail||'—')+(c.value!=null?' · '+c.value:'')+'</div></span><span class="pill '+cls+'">'+lbl+'</span></div>';
+}
+async function renderBildHealthReal(force){
+  const el=document.getElementById('bildHealthReal'); if(!el) return;
+  const h=await getHealthReal(force);
+  if(!h){ el.innerHTML='<div class="callout" style="color:var(--bad)">VERİ YOK — /api/health ulaşılamadı</div>'; return; }
+  const checks=h.checks||[];
+  const bad=checks.filter(c=>c.state==='WARN'||c.state==='FAIL');
+  el.innerHTML=
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'+
+      '<div class="mut" style="font-size:11px">Genel durum: <span class="pill '+hcCls(h.state)+'">'+hcLbl(h.state)+'</span></div>'+
+      '<button class="btn ghost" style="padding:4px 10px;font-size:11px" onclick="renderBildHealthReal(true)">Yenile</button>'+
+    '</div>'+
+    (bad.length?bad.map(bildHealthAlertCard).join(''):'<p class="mut" style="font-size:12.5px">Şu an bildirim tetikleyecek bir sağlık sorunu yok (tüm kontroller OK/UNKNOWN).</p>')+
+    '<p class="mut" style="font-size:10.5px;margin-top:8px">Bu liste, bu an itibarıyla gerçek sağlık kontrollerinden ('+'/api/health'+') üretildi — bu, "şimdi gerçekleşse bildirim gönderilirdi" öngörüsüdür. Gerçek Telegram/Chrome gönderimi bu ekranda henüz bağlı değil (aşağıdaki kanal/içerik ayarları hâlâ ÖRNEK).</p>';
+}
 function renderBildirimler(){
   if(!window.BILD) window.BILD=bildDefaultState();
   const B=window.BILD;
   let left='<h2 style="font-size:22px;margin:0">Bildirimler</h2><p class="mut" style="font-size:12.5px;margin:4px 0 16px">Kanal bazında içerik, olay ve gönderim tercihleri</p>';
+  left+='<div class="panel" style="margin-bottom:14px"><h3 style="margin-bottom:8px">Gerçek Uyarılar · Sağlık Tabanlı <span class="livetag">CANLI</span></h3>'+
+    '<div id="bildHealthReal"><p class="mut" style="font-size:12.5px">Yükleniyor…</p></div>'+
+  '</div>';
   left+='<div class="seg">'+
     '<button class="'+(B.tab==='telegram'?'on':'')+'" onclick="bildSetTab(\'telegram\')">✈️ Telegram</button>'+
     '<button class="'+(B.tab==='chrome'?'on':'')+'" onclick="bildSetTab(\'chrome\')">🌐 Chrome</button>'+
@@ -6430,6 +6454,7 @@ function renderBildirimler(){
   '</div>';
 
   document.getElementById('bildBody').innerHTML='<div class="bgrid2"><div>'+left+'</div><div>'+right+'</div></div>';
+  renderBildHealthReal(false);
 }
 
 /* ==================== AYARLAR ==================== */
