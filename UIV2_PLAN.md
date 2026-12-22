@@ -49,8 +49,16 @@ Son güncelleme: 22.12.2026 · Dal: **`ui-v2`** (kaynak: `mqtp-data011`) · `mai
 8. **Gün Detayı (UIV2-1)**: Takvim'deki gün hücreleri tekrar tıklanabilir (`openDayReal`) — gerçek günlük
    özet, işlem günlüğü (gerçek işlem detayına gider), sembol bazlı gerçek mum grafikleri, gerçek günlük zarar
    bütçesi göstergesi (`daily_loss_limit_pct`'ten). Sahte haber olayları ve şablon "bot notu" tamamen kaldırıldı
-   (dürüst "haber eşleştirmesi yok" notuyla). Ana Sayfa'nın mini takvimi kasıtlı olarak hâlâ ÖRNEK (kendi
-   etiketiyle) — oraya dokunulmadı.
+   (dürüst "haber eşleştirmesi yok" notuyla).
+9. **Ana Sayfa mini takvimi (düzeltme, 22.12.2026)**: önceki not yanlıştı — bu alan "kasıtlı örnek" değil,
+   Takvim ekranındaki gibi gerçek olmalıydı. `renderHomeCalendarReal()` ile gerçek işlem verisine bağlandı,
+   gün hücresi tıklaması gerçek Gün Detayı'nı açıyor (`openDayReal`). Artık Ana Sayfa'da hiçbir ÖRNEK veri
+   gösteren takvim/özet yok.
+10. **Performans > Genel Bakış (UIV2-2'nin ilk sayfası)**: Net Sonuç/Profit Factor/Kazanma Oranı/Payoff,
+    equity eğrisi, "Para Nereden Geliyor" kazanan/kaybeden ortalamaları, Gün×Saat performans haritası ve
+    alt bölüm önizleme sayıları gerçek kapanmış işlemlerden. Az örnekte "edge pozitif" gibi iddialı dil
+    kaldırıldı, yerine dürüst "az örnekle anlamlılık yorumu yapılmaz" notu kondu. Alt bölümler (Core/Risk/
+    Dynamics/Timing/AI Insights/Summaries) henüz ÖRNEK — sırada.
 
 **Kasıtlı ÖRNEK bırakılanlar (karar + gerekçe yazılı kaldı):**
 - Haberler'deki "Haber & Ekonomik Takvim" tablosu (Gerçekleşen/Beklenti/Önceki) — Memobot'un gerçek
@@ -73,7 +81,7 @@ onaysız olanlar `ui-v2`'de serbestçe ilerletilebilir (yine de **main'e sadece 
 | Sıra | İş | MQTP bağımlılığı | Onay | Neden |
 |---|---|---|---|---|
 | 1 | ✅ **UIV2-1** Gün Detayı ekranı (A) — **BİTTİ** (22.12.2026) | **Yok** — zaten gerçek olan `/api/trades`, `/api/trades/decision`, `/api/trades/candles` kullanıyor | Hayır | Tamamlandı, `ui-v2`'ye pushlandı |
-| 2 | **UIV2-2** Performans alt sayfaları — 7 (C) | **Yok** — aynı gerçek `/api/trades`+`/api/risk/panel` | Hayır | Şimdi yapılabilir |
+| 2 | **UIV2-2** Performans alt sayfaları — 7 (C) | **Yok** — aynı gerçek `/api/trades`+`/api/risk/panel` | Hayır | ✅ Genel Bakış bitti (22.12.2026); Core/Risk/Dynamics/Timing/AI Insights/Summaries (6 sayfa) kaldı |
 | 3 | **UIV2-4** Backtest & Raporlar — 4 sayfa (F) | **Yok** — `main`'de zaten gerçek: bulut optimizasyonu, `optimizer/gates.py`, `memobot/tuner.py`, sürüm geçmişi paneli (`MQTP_DEVAM.md`'deki "main'de, canlı" listesi) | Hayır | Şimdi yapılabilir, gösterilecek gerçek veri zaten üretiliyor |
 | 4 | **UIV2-6** Kontrol / System Control Room (B) | **Yok** — `/api/health`+`/api/metrics` zaten gerçek; sadece hangi düğümün bunlarla eşleneceği bir kapsam kararı | **Evet** — hangi düğümler gerçeğe taşınsın | Şimdi yapılabilir, MQTP'yi beklemiyor |
 | 5 | **UIV2-8** Ayarlar (H) | **Yok** — mevcut risk ayarları (`risk_per_trade_pct` vb.) zaten gerçek ve `main`'de yaşıyor | **Evet** — hangi alan salt-okunur/yazılabilir | Şimdi yapılabilir, MQTP'yi beklemiyor; hassas olduğu için en son yapılması öneriliyor ama bağımlılıktan değil, risk yüzünden |
@@ -91,14 +99,9 @@ ilerletilebilir. Yalnız **İstatistik Kütüphanesi (3b) → RES fazını**, **
 **Bildirimler'in zengin kısmı (10) → REP-005'i** beklemeli; bunlar beklenmeden "gerçek" yapılırsa ya yapay veri
 gösterilmiş olur ya da hiç veri gösterilemez.
 
-### A. Gün Detayı ekranı (`scr-day`, `openDay()`) — en büyük kalan iş
-Ana Sayfa/Takvim'deki gün hücrelerine tıklama şu an **bilerek kapalı** (gerçek toplam + sahte detay karışmasın
-diye). Gerçeğe taşımak için: `openDayReal(ds)` yaz — `JOURNAL_REAL_RAW`'dan o günün gerçek işlemlerini listele,
-her satır `openTradeReal()`'a gitsin. **Dokunulmaması/yeniden tasarlanması gerekenler:** sahte haber olayları
-(`dayHasEvent`, `dayEventList`), şablon "bot notu" (zaten İşlemler'de gerçek decision API ile çözüldü, burada da
-aynısı kullanılabilir), sembol bazlı mini-grafik kartları (`renderDayCharts` → gerçek mum için `/api/trades/candles`
-tekrar kullanılabilir), gauge/bütçe kartı (`-1.5R` sabiti uydurma — gerçek günlük kayıp limiti `risk.limit_settings`'ten
-gelmeli). Bitince gün hücrelerindeki `title="... İşlemler ekranında gelecek"` devre dışı bırakma kaldırılır.
+### A. Gün Detayı ekranı (`scr-day`) — ✅ TAMAMLANDI (22.12.2026)
+`openDayReal(ds)` yazıldı; Takvim **ve** Ana Sayfa'nın gün hücreleri artık tıklanabilir ve gerçek veriye gidiyor
+(bkz. "Bitti" listesi madde 8-9). Aşağıdaki orijinal not tarihsel referans için bırakıldı, artık güncel değil.
 
 ### B. Kontrol (System Control Room) — kısmen mümkün, dikkatli yapılmalı
 30 düğümlük akış şeması + sahte kuyruk/log akışı tamamen simülasyon (`window.KONTROL_SCENARIO`). Gerçek veriyle
@@ -108,11 +111,14 @@ sinyal puanlama, haber politikası vb.) için tek-tek gerçek sinyal yok — bun
 yanıltıcı olur. **Öneri:** yalnız gerçek karşılığı olan düğümleri (health checks ile eşleşenler) gerçek yap, geri
 kalanını "örnek senaryo" etiketiyle bırak; hangi düğümlerin gerçeğe taşınacağı kullanıcı onayı gerektirir.
 
-### C. Performans alt sayfaları (7 adet) — hiç incelenmedi
-`perf-overview`, `perf-core`, `perf-risk`, `perf-dynamics`, `perf-timing`, `perf-ai`, `perf-summaries`.
-Muhtemelen çoğu zaten İşlemler/Ana Sayfa'da kurulan `getClosedTradesReal()`/`getRiskPanelReal()` önbelleğinden
-türetilebilir (aynı R-türetme formülüyle); her sayfanın kartları tek tek incelenip hangisinin gerçek API karşılığı
-olduğu (`/api/stats/models`, `/api/metrics` vb.) çıkarılmalı.
+### C. Performans alt sayfaları (7 adet)
+`perf-overview` ✅ **TAMAMLANDI** (22.12.2026) — `renderPerfOverviewReal()`, `JOURNAL_REAL_RAW`'dan Net Sonuç/PF/
+Kazanma/Payoff/Equity/Gün×Saat ısı haritası. Kalan 6: `perf-core`, `perf-risk`, `perf-dynamics`, `perf-timing`,
+`perf-ai`, `perf-summaries` — hiç incelenmedi. Muhtemelen çoğu zaten `getClosedTradesReal()`/`getRiskPanelReal()`
+önbelleğinden türetilebilir (aynı R-türetme formülüyle); her sayfanın kartları tek tek incelenip hangisinin gerçek
+API karşılığı olduğu (`/api/stats/models`, `/api/metrics` vb.) çıkarılmalı. `perf-core`'daki "Bootstrap" ve
+`perf-ai`'daki "AI Insights" gibi bazı kartlar yapısal olarak sahte-örneklem/üretken metin gerektirdiğinden muhtemelen
+kasıtlı ÖRNEK kalacak — her kart için ayrı karar gerekecek.
 
 ### D. Quant Lab — kullanıcı onayı gerekiyor
 Kendi ekranında zaten "canlı API'ye bağlı değil, MQTP belgelerinden" diye açıkça yazıyor (dürüst). Kısmen gerçek
