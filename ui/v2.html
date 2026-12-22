@@ -1131,8 +1131,8 @@ body.cs-line .lyr-closeline{display:block}
     <div id="jDays" style="margin-top:8px"></div>
   </section>
   <section class="scr" id="scr-haberler">
-    <p class="hello" style="font-size:20px">Haberler <span class="tag">ÖRNEK</span></p>
-    <p class="sub">Oturum saatleri ve kripto/makro haber takvimi — ilgisiz forex detayları çıkarıldı</p>
+    <p class="hello" style="font-size:20px">Haberler</p>
+    <p class="sub">Oturum saati gerçek, oturum performansı gerçek işlemlerden · haber takvimi <span class="tag">ÖRNEK</span> (Memobot'un haber API'si makro ekonomik takvim değil, kaynak/duyarlılık bazlıdır)</p>
 
     <div class="newsgrid">
       <div style="display:flex;flex-direction:column;gap:14px">
@@ -1143,7 +1143,7 @@ body.cs-line .lyr-closeline{display:block}
           <div class="sesstrip" id="sessTimeline"></div>
         </div>
         <div class="panel">
-          <h3>Oturum Performansı</h3>
+          <h3>Oturum Performansı <span class="livetag" id="sessLiveTag">CANLI</span></h3>
           <div class="perftabs">
             <button class="on" data-m="pnl" onclick="setSessMetric('pnl')">Net P&amp;L</button>
             <button data-m="wr" onclick="setSessMetric('wr')">Kazanma %</button>
@@ -2792,8 +2792,8 @@ function setNewsRange(r){NEWS_RANGE=r;document.querySelectorAll('.daytabs button
 function setNewsImp(v){NEWS_IMP=v;document.querySelectorAll('.impchips button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));renderNews();}
 function toggleNewsSym(s,btn){if(NEWS_SYMS.has(s))NEWS_SYMS.delete(s);else NEWS_SYMS.add(s);btn.classList.toggle('on');renderNews();}
 function setNewsQ(v){NEWS_Q=v;renderNews();}
-function setSessMode(m){SESS_MODE=m;document.querySelectorAll('.entryexit button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));renderSessionPerf();}
-function setSessMetric(m){SESS_METRIC=m;document.querySelectorAll('.perftabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));renderSessionPerf();}
+function setSessMode(m){SESS_MODE=m;document.querySelectorAll('.entryexit button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));renderSessionPerfReal();}
+function setSessMetric(m){SESS_METRIC=m;document.querySelectorAll('.perftabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));renderSessionPerfReal();}
 function renderNews(){
   if(!NEWS_ALL) NEWS_ALL=buildNewsEvents();
   let rows=NEWS_ALL.filter(e=>inNewsRange(e.date,NEWS_RANGE));
@@ -2808,7 +2808,7 @@ function renderNews(){
     html+='<tr><td>'+e.time+'</td><td><span class="symtag">'+e.cur+'</span></td><td><div class="impbars">'+impBars(e.imp)+'</div></td><td>'+e.name+'</td><td class="num">'+e.actual+'</td><td class="num">'+e.forecast+'</td><td class="num">'+e.previous+'</td></tr>';
   });
   document.getElementById('newsBody').innerHTML=html||'<tr><td colspan="7" class="mut" style="padding:16px;text-align:center">Bu aralıkta sonuç yok</td></tr>';
-  renderSessionPerf();
+  if(SESS_REAL_LOADED) renderSessionPerfReal(); else loadSessionPerfReal();
 }
 function sessionBuckets(mode){
   const b={Asya:[],Avrupa:[],'New York':[]};
@@ -2836,6 +2836,51 @@ function renderSessionPerf(){
       '<div class="sessmeta">'+r.n+' işlem · %'+r.wr.toFixed(0)+' kazanma · '+fmtUsd(r.exp)+'/işlem</div></div>';
   }).join('');
 }
+/* ==================== HABERLER · OTURUM PERFORMANSI GERÇEK VERİ (Step 3) ==================== */
+let SESS_REAL_LOADED=false, SESS_REAL_LIST=null;
+async function loadSessionPerfReal(){
+  const closed=await getClosedTradesReal();
+  const tag=document.getElementById('sessLiveTag');
+  if(!closed.ok){ if(tag){tag.textContent='VERİ YOK'; tag.style.cssText='color:var(--bad);border-color:var(--bad)';} SESS_REAL_LIST=[]; }
+  else SESS_REAL_LIST=closed.trades.filter(t=>t.realized_usdt!=null);
+  SESS_REAL_LOADED=true;
+  renderSessionPerfReal();
+}
+function sessionBucketsReal(mode){
+  const b={Asya:[],Avrupa:[],'New York':[]};
+  (SESS_REAL_LIST||[]).forEach(t=>{
+    const ms=mode==='exit'?(t.exit_ms||t.entry_ms):t.entry_ms;
+    const h=istDate(ms).hm.split(':').map(Number)[0];
+    b[h<8?'Asya':h<16?'Avrupa':'New York'].push(t);
+  });
+  return b;
+}
+function renderSessionPerfReal(){
+  const buckets=sessionBucketsReal(SESS_MODE);
+  const rows=Object.keys(buckets).map(name=>{
+    const list=buckets[name], n=list.length;
+    const pnl=list.reduce((s,t)=>s+t.realized_usdt,0);
+    const wr=n?100*list.filter(t=>t.realized_usdt>0).length/n:0;
+    const exp=n?pnl/n:0;
+    return {name,n,pnl,wr,exp};
+  });
+  if(!(SESS_REAL_LIST||[]).length){
+    document.getElementById('sessList').innerHTML='<div class="empty">'+(SESS_REAL_LOADED?'Gerçek işlem yok veya veri yok':'Yükleniyor…')+'</div>';
+    return;
+  }
+  const val=r=>SESS_METRIC==='pnl'?r.pnl:SESS_METRIC==='wr'?r.wr:SESS_METRIC==='exp'?r.exp:r.n;
+  const sorted=[...rows].sort((a,b)=>val(b)-val(a));
+  const max=Math.max(1,...sorted.map(r=>Math.abs(val(r))));
+  document.getElementById('sessList').innerHTML=sorted.map((r,i)=>{
+    const v=val(r);
+    const disp=SESS_METRIC==='pnl'?fmtUsd(r.pnl):SESS_METRIC==='wr'?'%'+r.wr.toFixed(0):SESS_METRIC==='exp'?fmtUsd(r.exp):r.n+' işlem';
+    const w=Math.min(100,Math.abs(v)/max*100);
+    return '<div class="sessrankrow"><div class="rk"><b>'+(i+1)+'</b><span class="nm">'+r.name+'</span>'+(i===0&&r.n?'<span class="best">En iyi</span>':'')+'<span class="val num '+(v>=0?'good':'bad')+'">'+(r.n?disp:'—')+'</span></div>'+
+      '<div class="sessbar"><i style="width:'+w+'%;background:'+(v>=0?'var(--good)':'var(--bad)')+'"></i></div>'+
+      '<div class="sessmeta">'+r.n+' işlem'+(r.n?' · %'+r.wr.toFixed(0)+' kazanma · '+fmtUsd(r.exp)+'/işlem':'')+'</div></div>';
+  }).join('');
+}
+
 function tickClock(){
   const now=new Date();
   const elU=document.getElementById('clockUTC'); if(elU) elU.textContent=now.toISOString().slice(11,19);
