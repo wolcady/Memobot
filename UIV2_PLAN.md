@@ -46,6 +46,11 @@ Son güncelleme: 22.12.2026 · Dal: **`ui-v2`** (kaynak: `mqtp-data011`) · `mai
    (`/api/trades/candles`); "Bot Kararı" artık `/api/trades/decision` — uydurma metin yok.
 6. **Haberler**: Oturum Saati (zaten gerçekti) + Oturum Performansı (Asya/Avrupa/NY, Giriş/Çıkış modları) gerçek.
 7. **Risk**: üst 4 özet kart (Giriş Durumu/Açık Pozisyon/Stop Riski/Kayıp-Maruziyet) gerçek risk panelinden.
+8. **Gün Detayı (UIV2-1)**: Takvim'deki gün hücreleri tekrar tıklanabilir (`openDayReal`) — gerçek günlük
+   özet, işlem günlüğü (gerçek işlem detayına gider), sembol bazlı gerçek mum grafikleri, gerçek günlük zarar
+   bütçesi göstergesi (`daily_loss_limit_pct`'ten). Sahte haber olayları ve şablon "bot notu" tamamen kaldırıldı
+   (dürüst "haber eşleştirmesi yok" notuyla). Ana Sayfa'nın mini takvimi kasıtlı olarak hâlâ ÖRNEK (kendi
+   etiketiyle) — oraya dokunulmadı.
 
 **Kasıtlı ÖRNEK bırakılanlar (karar + gerekçe yazılı kaldı):**
 - Haberler'deki "Haber & Ekonomik Takvim" tablosu (Gerçekleşen/Beklenti/Önceki) — Memobot'un gerçek
@@ -67,7 +72,7 @@ onaysız olanlar `ui-v2`'de serbestçe ilerletilebilir (yine de **main'e sadece 
 
 | Sıra | İş | MQTP bağımlılığı | Onay | Neden |
 |---|---|---|---|---|
-| 1 | **UIV2-1** Gün Detayı ekranı (A) | **Yok** — zaten gerçek olan `/api/trades`, `/api/trades/decision`, `/api/trades/candles` kullanıyor | Hayır | Şimdi yapılabilir; hiçbir MQTP fazını beklemiyor |
+| 1 | ✅ **UIV2-1** Gün Detayı ekranı (A) — **BİTTİ** (22.12.2026) | **Yok** — zaten gerçek olan `/api/trades`, `/api/trades/decision`, `/api/trades/candles` kullanıyor | Hayır | Tamamlandı, `ui-v2`'ye pushlandı |
 | 2 | **UIV2-2** Performans alt sayfaları — 7 (C) | **Yok** — aynı gerçek `/api/trades`+`/api/risk/panel` | Hayır | Şimdi yapılabilir |
 | 3 | **UIV2-4** Backtest & Raporlar — 4 sayfa (F) | **Yok** — `main`'de zaten gerçek: bulut optimizasyonu, `optimizer/gates.py`, `memobot/tuner.py`, sürüm geçmişi paneli (`MQTP_DEVAM.md`'deki "main'de, canlı" listesi) | Hayır | Şimdi yapılabilir, gösterilecek gerçek veri zaten üretiliyor |
 | 4 | **UIV2-6** Kontrol / System Control Room (B) | **Yok** — `/api/health`+`/api/metrics` zaten gerçek; sadece hangi düğümün bunlarla eşleneceği bir kapsam kararı | **Evet** — hangi düğümler gerçeğe taşınsın | Şimdi yapılabilir, MQTP'yi beklemiyor |
