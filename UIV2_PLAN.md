@@ -53,7 +53,22 @@ Son güncelleme: 22.12.2026 · Dal: **`ui-v2`** (kaynak: `mqtp-data011`) · `mai
 - Risk ekranındaki "Değiştirilebilir Risk Politikası" formu, "Zorunlu Risk Kapıları", "Politika Kayıt Geçmişi" —
   bunlar zaten baştan beri dürüst UNKNOWN/örnek placeholder, uydurma değildi; dokunulmadı.
 
-## Kalan işler (vakti geldikçe, önerilen sıra)
+## Fazlar (kalan işlerin sırası)
+
+Her faz bağımsız commit+push ile biter (test edilmeden sıradaki faza geçilmez). Onay gerektirenler işaretli;
+onaysız olanlar `ui-v2`'de serbestçe ilerletilebilir (yine de **main'e sadece "pushla" ile**).
+
+| Faz | İş | Onay gerekir mi | Neden bu sırada |
+|---|---|---|---|
+| **UIV2-1** | Gün Detayı ekranı (madde A) | Hayır | En büyük açık uç; Takvim/Ana Sayfa'nın gün tıklamasını tamamlıyor; İşlemler'de kurulan desen (gerçek karar kaydı, gerçek mum) doğrudan tekrar kullanılabiliyor — ek keşif gerekmiyor |
+| **UIV2-2** | Performans alt sayfaları — 7 adet (madde C) | Hayır | Aynı önbellekli `/api/trades`+`/api/risk/panel` verisini farklı kesitlerde gösteriyor; yeni API keşfi büyük ölçüde gerekmiyor, mekanik iş |
+| **UIV2-3** | Stratejiler + İstatistik Kütüphanesi (madde E) | Hayır | Yeni API keşfi gerekiyor (`/api/strategies`, `/api/stats/models`) ama yazma içermiyor |
+| **UIV2-4** | Backtest & Raporlar — 4 alt sayfa (madde F) | Hayır | Yeni API keşfi gerekiyor (`/api/backtest/*`), kapsam daha geniş |
+| **UIV2-5** | Bildirimler (madde G) | Hayır | Henüz hiç bakılmadı; küçükse öne de alınabilir |
+| **UIV2-6** | Kontrol / System Control Room (madde B) | **Evet** — hangi düğümlerin gerçeğe taşınacağı | 30 düğümün yalnızca birkaçının gerçek karşılığı var; yanlış eşleme yanıltıcı olur, önce kapsam onaylanmalı |
+| **UIV2-7** | Quant Lab (madde D) | **Evet** — statik kalsın mı, kısmen gerçek olsun mu | Ekran zaten "belgeden, canlı değil" diye dürüst; değiştirmek tasarım kararı |
+| **UIV2-8** | Ayarlar (madde H) | **Evet** — hangi alan salt-okunur, hangisi gerçekten yazılabilir | Kill-switch reset / risk limiti kaydetme gibi **canlıyı değiştiren** uçlara dokunuyor; en hassas, en son |
+| **UIV2-9** | Dağıtım: artifact senkronu (madde I) + `main`'e geçiş | **Evet** — kullanıcı test edip onaylayınca | `ui-v2` yeterince test edilip onaylanmadan hiçbir zaman otomatik yapılmaz |
 
 ### A. Gün Detayı ekranı (`scr-day`, `openDay()`) — en büyük kalan iş
 Ana Sayfa/Takvim'deki gün hücrelerine tıklama şu an **bilerek kapalı** (gerçek toplam + sahte detay karışmasın
