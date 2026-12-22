@@ -4609,18 +4609,44 @@ function riskSection(n,title,rows){
     '<div class="acc-body"><div style="overflow-x:auto"><table class="newstable" style="min-width:700px"><thead><tr><th>Risk / kısıtlama</th><th>Taslak ayarı</th><th>Kayıtlı değer</th><th>Gerçek durum</th></tr></thead><tbody>'+rows.map(riskRow).join('')+'</tbody></table></div></div>'+
   '</div>';
 }
+let RISK_SCREEN_REAL=null;   // null=yüklenmedi, false=ulaşılamadı, obj=gerçek panel
+async function loadRiskScreenReal(){
+  const r=await getRiskPanelReal();
+  RISK_SCREEN_REAL = (r && r.state) ? r : false;
+  if(document.getElementById('scr-risk').classList.contains('on')) renderRisk();
+}
+function riskTopCards(){
+  const r=RISK_SCREEN_REAL;
+  if(r===null){ loadRiskScreenReal(); return
+    '<div class="card"><div class="lbl">Gerçek giriş durumu</div><div class="val mut" style="font-size:20px">Yükleniyor…</div></div>'+
+    '<div class="card"><div class="lbl">Açık pozisyon</div><div class="val mut">—</div></div>'+
+    '<div class="card"><div class="lbl">Stop riski</div><div class="val mut">—</div></div>'+
+    '<div class="card"><div class="lbl">Gerçek kayıp / maruziyet</div><div class="val mut" style="font-size:20px">Yükleniyor…</div></div>'; }
+  if(r===false)
+    return '<div class="card"><div class="lbl">Gerçek giriş durumu</div><div class="val mut" style="font-size:20px">VERİ YOK</div><div class="ctx">Risk API\'sine ulaşılamadı</div></div>'+
+      '<div class="card"><div class="lbl">Açık pozisyon</div><div class="val mut">—</div><div class="ctx">Veri yok</div></div>'+
+      '<div class="card"><div class="lbl">Stop riski</div><div class="val mut">—</div><div class="ctx">Veri yok</div></div>'+
+      '<div class="card"><div class="lbl">Gerçek kayıp / maruziyet</div><div class="val mut" style="font-size:20px">VERİ YOK</div><div class="ctx">Veri yok</div></div>';
+  const blocked=(r.entry_block_reasons&&r.entry_block_reasons.length) || (r.kill_switch&&r.kill_switch.active) || (r.locks&&(r.locks.drawdown_lock||r.locks.daily_lock_day));
+  const entryTxt = blocked ? 'KAPALI' : 'AÇIK';
+  const entryCtx = r.kill_switch&&r.kill_switch.active ? 'Kill-switch etkin'
+    : (r.locks&&r.locks.drawdown_lock) ? 'Düşüş kilidi etkin'
+    : (r.locks&&r.locks.daily_lock_day) ? 'Günlük kayıp kilidi etkin'
+    : (r.entry_block_reasons&&r.entry_block_reasons.length) ? r.entry_block_reasons.slice(0,2).join(', ')
+    : 'Yeni otomatik girişe izin veriliyor';
+  const unprot=(r.unprotected||[]).length;
+  return '<div class="card"><div class="lbl">Gerçek giriş durumu <span class="livetag">CANLI</span></div><div class="val '+(blocked?'bad':'good')+'" style="font-size:20px">'+entryTxt+'</div><div class="ctx">'+entryCtx+'</div></div>'+
+    '<div class="card"><div class="lbl">Açık pozisyon <span class="livetag">CANLI</span></div><div class="val">'+(r.open_positions??'—')+'</div><div class="ctx">'+(r.execution_mode||'—')+' · LIVE kilitli</div></div>'+
+    '<div class="card"><div class="lbl">Stop riski <span class="livetag">CANLI</span></div><div class="val '+(unprot>0?'bad':'good')+'">'+(unprot>0?unprot+' korumasız':'Tümü korunuyor')+'</div><div class="ctx">'+(r.open_positions?('/'+r.open_positions+' açık pozisyon'):'açık pozisyon yok')+'</div></div>'+
+    '<div class="card"><div class="lbl">Gerçek kayıp / maruziyet <span class="livetag">CANLI</span></div><div class="val '+((r.drawdown_pct||0)>0?'bad':'')+'" style="font-size:20px">'+(r.drawdown_pct!=null?r.drawdown_pct.toFixed(2)+'%':'—')+'</div><div class="ctx">günlük kayıp %'+(r.daily_loss_pct!=null?r.daily_loss_pct.toFixed(2):'—')+' · özsermaye $'+(r.equity!=null?r.equity.toLocaleString('tr-TR'):'—')+'</div></div>';
+}
 function renderRisk(){
   const el=document.getElementById('riskBody');
   const totalRows=RISK_SECTIONS.reduce((s,x)=>s+x.rows.length,0);
   el.innerHTML=
     '<div style="margin-bottom:6px"><span class="chip2" style="cursor:default">Piyasa: Binance USD-M Futures</span> <span class="pill off" style="margin-left:6px">Nötr · örnek rejim</span></div>'+
     '<div style="margin-bottom:14px"><p class="hello" style="font-size:20px">Risk &amp; Giriş Kısıtlamaları</p><p class="sub">Portföy risk limitleri · yeni giriş kuralları · zorunlu güven kapıları</p></div>'+
-    '<div class="grid4">'+
-      '<div class="card"><div class="lbl">Gerçek giriş durumu</div><div class="val mut" style="font-size:20px">UNKNOWN</div><div class="ctx">Yeni otomatik giriş izni doğrulanmadı</div></div>'+
-      '<div class="card"><div class="lbl">Açık pozisyon</div><div class="val">0</div><div class="ctx">LIVE kilitli · canlı pozisyon yok</div></div>'+
-      '<div class="card"><div class="lbl">Stop riski</div><div class="val mut">—</div><div class="ctx">Hesaplanamadı · açık pozisyon yok</div></div>'+
-      '<div class="card"><div class="lbl">Gerçek kayıp / maruziyet</div><div class="val mut" style="font-size:20px">UNKNOWN</div><div class="ctx">Özsermaye ve fiyat akışı bağlı değil</div></div>'+
-    '</div>'+
+    '<div class="grid4">'+riskTopCards()+'</div>'+
     '<div class="callout" style="margin-bottom:14px">Genel risk politikası ve giriş kısıtlamaları birlikte değerlendirilir; daha kısıtlayıcı limit üstün gelir. Risk motoru ve veri doğrulaması olmadan hiçbir işlem açılmaz. Ayarlar taslak kaydedilir; Quant zorunlu kapıları değiştirmez.</div>'+
     '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">'+
       '<h3 style="margin:0;font-size:13px;letter-spacing:.04em">DEĞİŞTİRİLEBİLİR RİSK POLİTİKASI</h3><span class="mut" style="font-size:11px">'+totalRows+' tanımlı alan</span>'+
