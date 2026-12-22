@@ -5863,6 +5863,7 @@ async function kontrolToggleKillSwitch(turnOn){
   if(!confirm((turnOn?'Kill-switch AÇILACAK: yeni girişler engellenir, açık pozisyonlar etkilenmez.':'Kill-switch KAPATILACAK: yeni girişlere izin verilir.')+' Onaylıyor musunuz?')) return;
   const res=await postJSON('/api/control/kill-switch',{on:turnOn,by,note});
   if(!res.ok){ kontrolActionMsg('<div class="callout" style="color:var(--bad)">İşlem başarısız: '+((res.data&&res.data.error)||('HTTP '+res.status))+'</div>'); return; }
+  RISK_PANEL_PROMISE=null;
   await renderKontrolReal(true);
   kontrolActionMsg('<div class="callout" style="color:var(--good)">Kill-switch '+(turnOn?'açıldı':'kapatıldı')+'.</div>');
 }
@@ -5870,6 +5871,7 @@ async function kontrolClosePosition(positionId,symbol){
   if(!confirm(symbol+' ('+positionId+') pozisyonu GERÇEKTEN kapatılsın mı? (Binance Demo, reduce-only piyasa emri)')) return;
   const res=await postJSON('/api/positions/close',{position_id:positionId,confirm:true});
   if(!res.ok){ kontrolActionMsg('<div class="callout" style="color:var(--bad)">Kapatılamadı: '+((res.data&&res.data.error)||('HTTP '+res.status))+'</div>'); return; }
+  RISK_PANEL_PROMISE=null;
   await renderKontrolReal(true);
   kontrolActionMsg('<div class="callout" style="color:var(--good)">'+symbol+' pozisyonu kapatma isteği gönderildi.</div>');
 }
@@ -5878,6 +5880,7 @@ async function kontrolResetRiskLock(){
   if(!confirm('Düşüş kilidi GERÇEKTEN elle açılsın mı? (yalnızca BINANCE DEMO)')) return;
   const res=await postJSON('/api/risk/reset-lock',{confirm:true,note});
   if(!res.ok){ kontrolActionMsg('<div class="callout" style="color:var(--bad)">Açılamadı: '+((res.data&&res.data.error)||('HTTP '+res.status))+'</div>'); return; }
+  RISK_PANEL_PROMISE=null;
   await renderKontrolReal(true);
   kontrolActionMsg('<div class="callout" style="color:var(--good)">Düşüş kilidi açıldı.</div>');
 }
@@ -6563,6 +6566,104 @@ function ayarApplyRefresh(){
   }
 }
 
+/* ===================== Ayarlar — GERÇEK veri/yazma (UIV2-8) ===================== */
+let RISK_LIMITS_DATA=null, RISK_LIMITS_ENV='BINANCE_DEMO';
+async function loadRiskLimitsReal(env){
+  RISK_LIMITS_ENV=env||RISK_LIMITS_ENV;
+  RISK_LIMITS_DATA=await fetchJSON('/api/risk/limits?env='+encodeURIComponent(RISK_LIMITS_ENV));
+  return RISK_LIMITS_DATA;
+}
+function ayarProtMsg(html){ const el=document.getElementById('ayarProtMsg'); if(el) el.innerHTML=html; }
+function ayarFieldInputId(k){ return 'ayarLim_'+k; }
+function ayarProtectionFieldsHtml(d){
+  const effective=d.effective||{}, fields=d.fields||{}, groups=d.groups||[];
+  return groups.map(g=>{
+    const rows=(g.fields||[]).map(k=>{
+      const f=fields[k]||{}; const cur=effective[k];
+      const step=(f.type==='int')?'1':'0.01';
+      return '<div class="bild-field" style="align-items:flex-start"><div style="max-width:60%"><div class="ttl">'+(f.label||k)+'</div>'+
+        (f.measures?'<div class="mut" style="font-size:11px">'+f.measures+'</div>':'')+
+        (f.unit?'<div class="mut" style="font-size:10.5px;margin-top:2px">Birim: '+f.unit+'</div>':'')+
+        '</div><input type="number" step="'+step+'" min="'+(f.min??'')+'" max="'+(f.max??'')+'" id="'+ayarFieldInputId(k)+'" value="'+(cur??'')+'" style="width:130px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--panel2);color:var(--ink);font:inherit;text-align:right"></div>';
+    }).join('');
+    return '<div class="panel" style="margin-bottom:14px"><h3 style="margin-bottom:6px">'+g.title+'</h3>'+rows+'</div>';
+  }).join('');
+}
+async function ayarProtectionReal(){
+  if(!RISK_LIMITS_DATA) await loadRiskLimitsReal(RISK_LIMITS_ENV);
+  const d=RISK_LIMITS_DATA;
+  const el=document.getElementById('ayarBody'); if(!el) return;
+  const body=document.getElementById('ayarProtBody'); if(!body) return;
+  if(!d){ body.innerHTML='<div class="callout" style="color:var(--bad)">/api/risk/limits ulaşılamadı — VERİ YOK</div>'; return; }
+  const env=d.env, isLive=env==='LIVE';
+  const info=d.info||{}, hist=d.history||[];
+  const envSel='<select id="ayarEnvSel" onchange="ayarProtEnvChange(this.value)" style="border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--panel2);color:var(--ink);font:inherit">'+
+    (d.environments||[]).map(e=>'<option value="'+e.env+'"'+(e.env===env?' selected':'')+'>'+(ENV_TR_LBL(e.env))+'</option>').join('')+'</select>';
+  body.innerHTML=
+    '<div class="panel" style="margin-bottom:14px"><h3 style="margin-bottom:8px">Risk Limitleri <span class="livetag">CANLI</span></h3>'+
+    '<div class="bild-field"><div><div class="ttl">Ortam</div><div class="mut">Hangi ortamın limitleri düzenleniyor (aktif yürütme ortamı: '+(d.active_env||'—')+')</div></div>'+envSel+'</div>'+
+    (isLive?'<div class="callout" style="color:var(--bad)">LIVE kilitli: risk ayarları bu ortamda düzenlenemez.</div>':'')+
+    '<div class="mut" style="font-size:11px;margin-top:6px">Son güncelleme: '+(info.updated_at_ms?istDate(info.updated_at_ms).date+' '+istDate(info.updated_at_ms).hm:'—')+' · '+(info.by||'—')+' · v'+(info.version??0)+'</div>'+
+    '<div id="ayarProtMsg" style="margin-top:10px"></div>'+
+    '</div>'+
+    ayarProtectionFieldsHtml(d)+
+    (isLive?'':'<div class="panel" style="margin-bottom:14px"><div style="display:flex;gap:10px;flex-wrap:wrap">'+
+      '<button class="btn ghost" onclick="ayarRiskPreview()">Önizle</button>'+
+      '<button class="btn" onclick="ayarRiskSave()">Kaydet</button>'+
+    '</div><div id="ayarPreviewOut" style="margin-top:10px"></div></div>')+
+    '<div class="panel"><h3 style="margin-bottom:8px">Değişiklik geçmişi (son '+hist.length+')</h3>'+
+    (hist.length?'<div style="overflow-x:auto"><table style="width:100%;min-width:480px"><thead><tr><th>Zaman</th><th>Kim</th><th>Alan</th><th>Eski→Yeni</th></tr></thead><tbody>'+
+      hist.slice().reverse().map(h=>(h.changes||[]).map(c=>'<tr><td class="num">'+istDate(h.at_ms).date+' '+istDate(h.at_ms).hm+'</td><td>'+(h.by||'—')+'</td><td>'+(c.label||c.field)+'</td><td class="num">'+c.old+' → '+c.new+'</td></tr>').join('')).join('')+
+    '</tbody></table></div>':'<p class="mut" style="font-size:12.5px">Henüz değişiklik yok.</p>')+
+    '</div>';
+}
+function ENV_TR_LBL(e){ return {BINANCE_DEMO:'BINANCE DEMO (testnet)', BACKTEST:'BACKTEST', LIVE:'LIVE (kilitli)'}[e]||e; }
+async function ayarProtEnvChange(env){ RISK_LIMITS_ENV=env; await loadRiskLimitsReal(env); ayarProtectionReal(); }
+function ayarCollectLimitBody(){
+  const d=RISK_LIMITS_DATA; if(!d) return null;
+  const fields=d.fields||{}; const out={env:d.env};
+  Object.keys(fields).forEach(k=>{
+    const inp=document.getElementById(ayarFieldInputId(k)); if(!inp) return;
+    const v=inp.value===''?null:Number(inp.value);
+    if(v!=null && !Number.isNaN(v)) out[k]=(fields[k].type==='int')?Math.round(v):v;
+  });
+  return out;
+}
+function ayarPreviewHtml(pv){
+  if(!pv.changes||!pv.changes.length) return '<div class="callout">Değişiklik yok.</div>';
+  const rows=pv.changes.map(c=>'<div class="togglerow"><span>'+c.label+'</span><span class="num">'+c.old+' → <b style="color:'+(c.direction==='INCREASE'?'var(--bad)':'var(--good)')+'">'+c.new+'</b></span></div>').join('');
+  const notes=((pv.effect&&pv.effect.notes)||[]).map(n=>'<li>'+n+'</li>').join('');
+  return rows+(notes?'<div class="callout" style="margin-top:8px"><ul style="margin:0;padding-left:18px">'+notes+'</ul></div>':'')+
+    (pv.increase?'<div class="callout" style="color:var(--bad);margin-top:8px">Artış var: kaydetmek onay (confirm) gerektirir.</div>':'');
+}
+async function ayarRiskPreview(){
+  const body=ayarCollectLimitBody(); if(!body) return;
+  const out=document.getElementById('ayarPreviewOut'); if(out) out.innerHTML='Yükleniyor…';
+  const res=await postJSON('/api/risk/limits/preview',body);
+  if(!res.ok){ if(out) out.innerHTML='<div class="callout" style="color:var(--bad)">'+((res.data&&res.data.error)||('HTTP '+res.status))+'</div>'; return; }
+  if(out) out.innerHTML=ayarPreviewHtml(res.data);
+}
+async function ayarRiskSave(){
+  let body=ayarCollectLimitBody(); if(!body) return;
+  const pvRes=await postJSON('/api/risk/limits/preview',body);
+  if(!pvRes.ok){ ayarProtMsg('<div class="callout" style="color:var(--bad)">Önizleme başarısız: '+((pvRes.data&&pvRes.data.error)||('HTTP '+pvRes.status))+'</div>'); return; }
+  const pv=pvRes.data;
+  if(!pv.changes||!pv.changes.length){ ayarProtMsg('<div class="callout">Değişiklik yok, kaydedilecek bir şey bulunamadı.</div>'); return; }
+  if(pv.increase){
+    const note=prompt('Artış var. Kaydetme nedeni (zorunlu, denetim kaydına yazılır):'); if(!note) return;
+    if(!confirm('Limit ARTIRIMI GERÇEKTEN kaydedilsin mi? Bu, botun yeni girişlerde kullandığı gerçek sınırı değiştirir.')) return;
+    body={...body, confirm:true, note};
+  } else {
+    if(!confirm('Risk limitleri GERÇEKTEN kaydedilsin mi? Bu, botun yeni girişlerde kullandığı gerçek sınırı değiştirir.')) return;
+    body={...body, note:'arayüzden limit güncellemesi'};
+  }
+  const res=await postJSON('/api/risk/limits',body);
+  if(!res.ok){ ayarProtMsg('<div class="callout" style="color:var(--bad)">Kaydedilemedi: '+((res.data&&res.data.error)||('HTTP '+res.status))+'</div>'); return; }
+  await loadRiskLimitsReal(RISK_LIMITS_ENV);
+  await ayarProtectionReal();
+  ayarProtMsg('<div class="callout" style="color:var(--good)">Risk limitleri kaydedildi.</div>');
+}
+
 function ayarProtection(){
   return '<div class="panel" style="margin-bottom:14px"><h3 style="margin-bottom:10px">Protection · Yerel erişim</h3>'+
     '<div class="callout" style="margin-bottom:14px">Gerçek uygulamada tek kullanıcı parolası, sunucu tarafı kimlik doğrulama ve şifreli oturum gerekir. Bu Space tasarımı güvenlik sınırı değildir. Gerçek parola, token veya anahtar girmeyin.</div>'+
@@ -6579,6 +6680,82 @@ function ayarProtection(){
      ['Başarısız girişler','Rate limit ve güvenli oturum iptali; gerçek doğrulama bekleniyor.']
     ].map(it=>'<div class="bild-field"><div><div class="ttl">'+it[0]+'</div><div class="mut">'+it[1]+'</div></div><span class="pill off">Planlanan</span></div>').join('')+
   '</div>';
+}
+function connPill(ok,lbl){ return '<span class="pill '+(ok?'ok':'off')+'">'+(lbl||(ok?'BAĞLI':'BAĞLI DEĞİL'))+'</span>'; }
+function connCard(title,sub,bodyHtml){
+  return '<div class="panel" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h3 style="margin-bottom:2px">'+title+'</h3>'+(sub?'<div class="mut" style="font-size:11.5px">'+sub+'</div>':'')+'</div></div><div style="margin-top:8px">'+bodyHtml+'</div></div>';
+}
+async function ayarConnectionsReal(){
+  const body=document.getElementById('ayarConnBody'); if(!body) return;
+  const [bin,cloud,notify,news] = await Promise.all([
+    fetchJSON('/api/binance/status'), fetchJSON('/api/cloud/status'),
+    fetchJSON('/api/notify'), fetchJSON('/api/news/sources')
+  ]);
+  let html='<div class="callout" style="margin-bottom:14px">Burada yalnızca maskeli bağlantı durumu gösterilir — ham API anahtarı/token hiçbir zaman görüntülenmez. Anahtar ekleme/değiştirme yalnızca bu bilgisayardan (127.0.0.1) yapılabilir.</div>';
+  if(!bin){
+    html+=connCard('Binance Demo','Emir ve hesap bağlantısı','<div class="mut">VERİ YOK — /api/binance/status ulaşılamadı</div>');
+  } else {
+    const env=bin.envs&&bin.envs.TESTNET, cred=env&&env.credentials;
+    html+=connCard('Binance Demo','Emir ve hesap bağlantısı ('+(bin.mode_label||'—')+')',
+      '<div class="togglerow"><span>API anahtarı</span><span>'+connPill(cred&&cred.stored,cred&&cred.stored?('KAYITLI · '+(cred.masked||'—')):'KAYITLI DEĞİL')+'</span></div>'+
+      '<div class="togglerow"><span>LIVE</span><span>'+connPill(!bin.live_locked===false?false:false,'KİLİTLİ')+'</span></div>'+
+      '<div class="mut" style="font-size:11px;margin-top:4px">Son başarılı kontrol: '+(env&&env.last_success_ms?istDate(env.last_success_ms).date+' '+istDate(env.last_success_ms).hm:'—')+(env&&env.last_error?' · Son hata: '+env.last_error:'')+'</div>');
+  }
+  if(!cloud){
+    html+=connCard('Bulut Senkronizasyonu (GitHub)','Plan/rapor yedekleme','<div class="mut">VERİ YOK — /api/cloud/status ulaşılamadı</div>');
+  } else {
+    html+=connCard('Bulut Senkronizasyonu (GitHub)','Repo: '+(cloud.repo||'—'),
+      '<div class="togglerow"><span>Token</span><span>'+connPill(cloud.token_stored,cloud.token_stored?('KAYITLI · '+(cloud.token_masked||'—')):'KAYITLI DEĞİL')+'</span></div>'+
+      '<div class="togglerow"><span>Senkronizasyon</span><span>'+connPill(cloud.enabled)+'</span></div>'+
+      '<div class="mut" style="font-size:11px;margin-top:4px">Son kontrol: '+(cloud.last_check_ms?istDate(cloud.last_check_ms).date+' '+istDate(cloud.last_check_ms).hm:'—')+(cloud.last_error?' · Son hata: '+cloud.last_error:'')+'</div>');
+  }
+  if(!notify){
+    html+=connCard('Telegram Bildirimi','Tek yönlü gönderim (komut işlemez)','<div class="mut">VERİ YOK — /api/notify ulaşılamadı</div>');
+  } else {
+    const tok=notify.token||{};
+    html+=connCard('Telegram Bildirimi','Tek yönlü gönderim (komut işlemez)',
+      '<div class="togglerow"><span>Bot token</span><span>'+connPill(tok.stored,tok.stored?('KAYITLI · '+(tok.masked||'—')):'KAYITLI DEĞİL')+'</span></div>'+
+      '<div class="mut" style="font-size:11px;margin-top:4px">Kuyruk: '+((notify.queue&&notify.queue.length)??0)+' bekleyen'+(notify.load_error?' · Hata: '+notify.load_error:'')+'</div>');
+  }
+  if(!news){
+    html+=connCard('Haber Kaynakları','Piyasa/coin haberi sağlayıcı anahtarları','<div class="mut">VERİ YOK — /api/news/sources ulaşılamadı</div>');
+  } else {
+    const list=news.sources||[];
+    const keyed=list.filter(s=>s.key);
+    html+=connCard('Haber Kaynakları','Anahtar gerektiren '+keyed.length+'/'+list.length+' sağlayıcı',
+      keyed.length?keyed.map(s=>'<div class="togglerow"><span>'+(s.name||s.id||'—')+'</span><span>'+connPill(s.key.stored,s.key.stored?('KAYITLI · '+(s.key.masked||'—')):'KAYITLI DEĞİL')+'</span></div>').join(''):'<p class="mut" style="font-size:12px">Anahtar gerektiren sağlayıcı yok (diğerleri anahtarsız çalışır).</p>');
+  }
+  html+=connCard('Rapor E-postası (SMTP)','Günlük/haftalık rapor gönderimi','<div class="togglerow" style="cursor:pointer" onclick="goNav(\'rapor\')"><span>Ayarları Rapor Merkezi\'nde gör</span><span class="mut">›</span></div>');
+  body.innerHTML=html;
+}
+async function ayarKillSwitchReal(){
+  const body=document.getElementById('ayarKillBody'); if(!body) return;
+  const r=await getRiskPanelReal();
+  if(!r){ body.innerHTML='<div class="callout" style="color:var(--bad)">VERİ YOK — /api/risk/panel ulaşılamadı</div>'; return; }
+  const ks=r.kill_switch;
+  body.innerHTML=
+    '<div class="panel" style="border-color:var(--bad)"><h3 style="margin-bottom:6px;color:var(--bad)">Kill Switch · Acil durdurma <span class="livetag">CANLI</span></h3>'+
+    '<p class="mut" style="font-size:12.5px;margin:0 0 14px">Yeni otomatik girişleri durdurur; açık pozisyonların stop/hedef/kapanış yönetimi sürer, otomatik kapatmaz. Kendiliğinden sıfırlanmaz.</p>'+
+    '<div class="grid4" style="grid-template-columns:repeat(2,1fr)">'+
+      '<div class="card"><div class="lbl">Gerçek durum</div><div class="val" style="font-size:18px;color:'+(ks?'var(--bad)':'var(--good)')+'">'+(ks?'AKTİF':'KAPALI')+'</div></div>'+
+      '<div class="card"><div class="lbl">Yürütme modu</div><div class="val" style="font-size:18px">'+(r.execution_mode||'—')+'</div></div>'+
+    '</div>'+
+    (ks?'<div class="callout" style="margin:14px 0">Açan: '+(ks.by||'—')+' · Not: '+(ks.note||'—')+' · '+(ks.at_ms?istDate(ks.at_ms).date+' '+istDate(ks.at_ms).hm:'—')+'</div>':'')+
+    '<div id="ayarKillMsg"></div>'+
+    '<button class="btn" style="background:var(--bad);width:100%;margin-top:10px" onclick="ayarKillToggleReal('+(ks?'false':'true')+')">'+(ks?'■ Kill switch\'i kapat (gerçek)':'■ KILL SWITCH · ACİL DURDUR (gerçek)')+'</button>'+
+  '</div>';
+}
+async function ayarKillToggleReal(turnOn){        // Kontrol ekranındaki ile aynı gerçek uç/onay akışı, mesaj hedefi farklı
+  const by=prompt('Operatör adınız (kayıt için):'); if(!by) return;
+  const note=prompt((turnOn?'Kill-switch\'i AÇMA':'Kill-switch\'i KAPATMA')+' nedeni (kayıt için zorunlu):'); if(!note) return;
+  if(!confirm((turnOn?'Kill-switch AÇILACAK: yeni girişler engellenir, açık pozisyonlar etkilenmez.':'Kill-switch KAPATILACAK: yeni girişlere izin verilir.')+' Onaylıyor musunuz?')) return;
+  const res=await postJSON('/api/control/kill-switch',{on:turnOn,by,note});
+  const msgEl=document.getElementById('ayarKillMsg');
+  if(!res.ok){ if(msgEl) msgEl.innerHTML='<div class="callout" style="color:var(--bad)">İşlem başarısız: '+((res.data&&res.data.error)||('HTTP '+res.status))+'</div>'; return; }
+  RISK_PANEL_PROMISE=null;                         // paylaşılan risk paneli önbelleğini zorla tazele
+  await ayarKillSwitchReal();
+  const msgEl2=document.getElementById('ayarKillMsg');
+  if(msgEl2) msgEl2.innerHTML='<div class="callout" style="color:var(--good)">Kill-switch '+(turnOn?'açıldı':'kapatıldı')+'.</div>';
 }
 function ayarConnections(){
   const drafts=window.AYAR.drafts;
@@ -6700,18 +6877,22 @@ function renderAyarlar(){
   nav+='<hr style="border:0;border-top:1px solid var(--line);margin:14px 0 10px">';
   nav+='<button class="btn ghost" style="width:100%;border-color:var(--bad);color:var(--bad);text-align:left'+(B.section==='killswitch'?';background:var(--bad-soft)':'')+'" onclick="ayarSection(\'killswitch\')">■ Kill Switch</button>';
 
-  const bodies={protection:ayarProtection,connections:ayarConnections,backup:ayarBackup,appearance:ayarAppearance,sistem:ayarSistem,killswitch:ayarKillSwitch};
+  const ASYNC_SECTIONS={protection:['ayarProtBody',ayarProtectionReal],connections:['ayarConnBody',ayarConnectionsReal],killswitch:['ayarKillBody',ayarKillSwitchReal]};
+  const bodies={protection:null,connections:null,backup:ayarBackup,appearance:ayarAppearance,sistem:ayarSistem,killswitch:null};
   const crumb={protection:'Protection',connections:'Connections',backup:'Backup',appearance:'Appearance',sistem:'Sistem tercihleri',killswitch:'Kill Switch'}[B.section];
+  const isAsync=!!ASYNC_SECTIONS[B.section];
+  const bodyHtml=isAsync?'<div id="'+ASYNC_SECTIONS[B.section][0]+'"><p class="mut" style="font-size:12.5px">Yükleniyor…</p></div>':bodies[B.section]();
 
   document.getElementById('ayarBody').innerHTML=
     '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:4px">'+
       '<div><h2 style="font-size:22px;margin:0">Ayarlar</h2><div class="mut" style="font-size:11.5px;margin-top:4px">Memobot · Protection / Connections / Backup / Appearance</div></div>'+
-      '<span class="mut" style="font-size:11px">DEMO · gerçek sunucu bağlı değil</span>'+
+      '<span class="mut" style="font-size:11px">'+(isAsync?'<span class="livetag">CANLI</span>':'DEMO · gerçek sunucu bağlı değil')+'</span>'+
     '</div>'+
     '<div class="agrid2" style="margin-top:14px">'+
       '<div class="panel" style="position:sticky;top:14px">'+nav+'</div>'+
-      '<div>'+bodies[B.section]()+'</div>'+
+      '<div>'+bodyHtml+'</div>'+
     '</div>';
+  if(isAsync) ASYNC_SECTIONS[B.section][1]();
   if(B.section==='sistem') ayarApplyRefresh();
   else if(window.AYAR_TIMER||window.AYAR_RAF){ if(window.AYAR_TIMER)clearInterval(window.AYAR_TIMER); if(window.AYAR_RAF)cancelAnimationFrame(window.AYAR_RAF); window.AYAR_TIMER=null; window.AYAR_RAF=null; }
 }

@@ -112,6 +112,12 @@ Son güncelleme: 22.12.2026 · Dal: **`ui-v2`** (kaynak: `mqtp-data011`) · `mai
     *(Bu geçişte ayrıca fark edilen ve düzeltilen önceki hata: Risk ekranındaki kill-switch/kilit okuması
     `kill_switch.active` ve `locks` dizisi varsayıyordu; gerçek backend şekli `kill_switch: null|{value,by,note,
     at_ms}` ve `locks: {drawdown_lock, daily_lock_day}` nesnesi — düzeltildi.)*
+15. **Ayarlar — Protection / Connections / Kill Switch (UIV2-8, 22.12.2026) — ✅ TAMAMLANDI** (kullanıcı onayıyla,
+    aynı 4 soru turu — Q3/Q4): bkz. yukarıdaki "H." bölümü — Protection tam gerçek okuma+yazma risk limitleri
+    (`/api/risk/limits` + `/preview`, backend `fields`/`groups` metadata'sından otomatik form, artışta zorunlu
+    onay+not, LIVE kilitli); Connections yalnız maskeli durum (Binance/Cloud/Telegram/Haber Kaynakları + Rapor
+    e-postasına link); Kill Switch Kontrol ekranıyla aynı gerçek uca bağlı. Backup/Appearance/Sistem tercihleri
+    henüz onaylanmadığı için dokunulmadı.
 
 **Kasıtlı ÖRNEK bırakılanlar (karar + gerekçe yazılı kaldı):**
 - Haberler'deki "Haber & Ekonomik Takvim" tablosu (Gerçekleşen/Beklenti/Önceki) — Memobot'un gerçek
@@ -139,7 +145,7 @@ onaysız olanlar `ui-v2`'de serbestçe ilerletilebilir (yine de **main'e sadece 
 | 2 | ✅ **UIV2-2** Performans alt sayfaları — 7 (C) — **BİTTİ (22.12.2026)** | **Yok** — aynı gerçek `/api/trades`+`/api/risk/panel` | Hayır | Tamamlandı, `ui-v2`'ye pushlandı |
 | 3 | **UIV2-4** Backtest & Raporlar — 4 sayfa (F) | Yok | Evet — backtest başlatma/e-posta gönderimi soruldu, onaylandı | ✅ **BİTTİ (22.12.2026)** — Backtest Dashboard+Manuel tam okuma+yazma; Rapor Merkezi okuma+gerçek gönderim; Otomatik sekmesi gerçek altyapısı olmadığı için dokunulmadı |
 | 4 | **UIV2-6** Kontrol / System Control Room (B) | **Yok** — `/api/health`+`/api/metrics` zaten gerçek; sadece hangi düğümün bunlarla eşleneceği bir kapsam kararı | **Evet — soruldu, onaylandı** | ✅ **BİTTİ (22.12.2026)** — 22 düğüm (eski 30'dan 8'i gerçek karşılığı olmadığı için tamamen kaldırıldı) gerçek API'lere bağlandı; Kill Switch/Acil Durdurma/Pozisyon Kapatma/Risk Kilidi Sıfırlama onay adımlarıyla gerçek bağlandı |
-| 5 | **UIV2-8** Ayarlar (H) | **Yok** — mevcut risk ayarları (`risk_per_trade_pct` vb.) zaten gerçek ve `main`'de yaşıyor | **Evet** — hangi alan salt-okunur/yazılabilir | Şimdi yapılabilir, MQTP'yi beklemiyor; hassas olduğu için en son yapılması öneriliyor ama bağımlılıktan değil, risk yüzünden |
+| 5 | **UIV2-8** Ayarlar (H) | **Yok** — mevcut risk ayarları (`risk_per_trade_pct` vb.) zaten gerçek ve `main`'de yaşıyor | **Evet — soruldu, onaylandı** | ✅ **Protection+Connections+Kill Switch BİTTİ (22.12.2026)** — Backup/Appearance/Sistem tercihleri henüz onaylanmadı, dokunulmadı |
 | 6 | **UIV2-3a** Stratejiler (E, yarısı) | Yok | Hayır (yazma hariç) | ✅ **BİTTİ (22.12.2026)** — okuma tam gerçek; aktif/pasif + ayar kaydetme canlı stratejiyi değiştirdiği için bağlanmadı, ayrı onay gerekir |
 | — | *(bekleme noktası)* | **RES fazı** (şu an tamamen "Planlandı": RES-001 model envanteri/arayüzü, RES-002 kayıtlar, RES-008 araştırma paneli) bitmeden `statlib`'teki 35 modelin (SM01–35) gösterilecek bir "durum paneli" API'si yok | — | — |
 | 7 | **UIV2-3b** İstatistik Kütüphanesi (E, diğer yarısı) | **RES fazı** (özellikle RES-001/002/008) tamamlanınca | Hayır | RES bitmeden yapılırsa ya gösterilecek gerçek veri olmaz ya da ham/kararsız iç verilere doğrudan erişmek gerekir — istenmez |
@@ -207,13 +213,27 @@ gerektirir. Eski "İstatistik Kütüphanesi" (`/api/stats/models`) hâlâ tamame
 
 ### G. Bildirimler — hiç incelenmedi
 
-### H. Ayarlar — **dikkat: yazma işlemleri içeriyor, acele edilmemeli**
-Protection/Connections/Backup/Appearance/Sistem tercihleri/Kill Switch tamamı şu an "DEMO · gerçek sunucu bağlı
-değil" diye dürüstçe etiketli, local-state. Gerçeğe bağlamak sadece okuma değil **canlı risk ayarını değiştirme**
-(`POST /api/risk/limits/preview|save`, kill-switch reset `POST /api/risk/reset-lock`) demek — bunlar hem
-`_local_request` (yalnız 127.0.0.1) kısıtlı hem de onay/audit gerektiren hassas uçlar. Bu ekrana dokunmadan önce
-ayrıca konuşulmalı: hangi alanlar salt-okunur gösterilecek (düşük risk), hangileri gerçekten değiştirilebilir
-olacak (yüksek risk, ekstra onay akışı gerekir).
+### H. Ayarlar — Protection + Connections + Kill Switch ✅ TAMAMLANDI (22.12.2026), Backup/Appearance/Sistem tercihleri dokunulmadı
+Kullanıcının 4 soruya cevabıyla (Q3: Protection tam okuma+yazma; Q4: Connections yalnız maskeli durum + unutulmaması
+istenen ek bağlantılar) gerçeğe bağlandı:
+- **Protection**: `/api/risk/limits?env=` gerçek okuma + `groups`/`fields` metadata'sından otomatik üretilen form
+  (alan adı sabit kodlanmadı — backend hangi alanı/grubu dönerse o gösterilir); ortam seçici (BINANCE_DEMO/BACKTEST/
+  LIVE — LIVE'da düzenleme kilitli, backend zaten 409 LIVE_LOCKED döndürüyor); **Önizle** → `/api/risk/limits/preview`
+  (değişen alanlar + etki notları + artış uyarısı); **Kaydet** → `/api/risk/limits` — artış varsa zorunlu inceleme
+  notu + `confirm()` + `confirm:true`; değişiklik geçmişi (`history`) gerçek tablo. `_local_request` kısıtlı olduğu
+  için uzaktan erişimde kaydetme gerçek 403 dönebilir — UI olduğu gibi gösterir.
+- **Connections**: kullanıcının onayladığı A şıkkı (yalnız maskeli durum, ham anahtar asla) + "unutma" dediği ek
+  bağlantılar — Binance Demo (`/api/binance/status`), Bulut/GitHub (`/api/cloud/status`), Telegram Bildirimi
+  (`/api/notify`), Haber Kaynakları (`/api/news/sources`, anahtar gerektiren sağlayıcılar tek tek maskeli), ve Rapor
+  E-postası için Rapor Merkezi'ne link (ayarları orada zaten gerçek).
+- **Kill Switch** (ayrı nav öğesi): Kontrol'daki ile **aynı gerçek uç** (`/api/control/kill-switch`) ve aynı onay
+  akışı (operatör adı+not+confirm), kendi mesaj alanıyla; iki ekran arasında paylaşılan `RISK_PANEL_PROMISE`
+  önbelleği her iki tarafta da aksiyon sonrası temizleniyor (bu arada Kontrol'daki 3 aksiyonun da bu önbelleği
+  temizlemediği fark edildi ve düzeltildi — önceden ikinci bir ekran yenilemesine kadar bayat kill-switch/kilit
+  durumu gösterebilirdi).
+- **Backup, Appearance, Sistem tercihleri**: hâlâ dokunulmadı — kullanıcı bunlar için henüz kapsam onayı vermedi;
+  Appearance muhtemelen tamamen kozmetik/yerel (backend gerekmez), Backup ve Sistem tercihleri için gerçek bir
+  yazma ucu olup olmadığı araştırılmadı.
 
 ### I. Dağıtım/senkron
 - claude.ai artifact kopyası (`2c6046d6-a5de-4b16-a066-350ea8602562`) bu oturumun gerçek-veri değişikliklerini
