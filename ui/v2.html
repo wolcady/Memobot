@@ -883,15 +883,15 @@ body.cs-line .lyr-closeline{display:block}
 
   <!-- TAKVİM -->
   <section class="scr" id="scr-takvim">
-    <div class="sechead" style="margin-top:0">Takvim</div>
+    <div class="sechead" style="margin-top:0">Takvim <span class="livetag" id="calLiveTag">CANLI</span></div>
     <div class="panel" id="calPanel">
       <div class="calstats" id="calStats"></div>
       <div class="calhead2">
         <div style="display:flex;align-items:center;gap:8px">
-          <button class="chtools" style="border:1px solid var(--line);border-radius:6px;padding:4px 9px;background:var(--panel2)" onclick="shiftMonth(-1)">‹</button>
+          <button class="chtools" style="border:1px solid var(--line);border-radius:6px;padding:4px 9px;background:var(--panel2)" onclick="shiftMonthReal(-1)">‹</button>
           <b id="calMonthLbl" style="font-size:15px"></b>
-          <button style="border:1px solid var(--line);border-radius:6px;padding:4px 9px;background:var(--panel2)" onclick="shiftMonth(1)">›</button>
-          <button class="btn ghost" style="padding:5px 11px;font-size:12px" onclick="gotoToday()">Bugün</button>
+          <button style="border:1px solid var(--line);border-radius:6px;padding:4px 9px;background:var(--panel2)" onclick="shiftMonthReal(1)">›</button>
+          <button class="btn ghost" style="padding:5px 11px;font-size:12px" onclick="gotoTodayReal()">Bugün</button>
         </div>
         <div class="seg" style="margin:0"><button class="on">Ay</button><button disabled title="Bu prototipte yok">Yıl</button></div>
       </div>
@@ -1616,11 +1616,21 @@ async function fetchAllClosedTrades(){
   }
   return {ok,trades:out,summary};
 }
+let CLOSED_TRADES_PROMISE=null;
+function getClosedTradesReal(){                // tüm ekranlar aynı /api/trades CLOSED çağrısını paylaşır
+  if(!CLOSED_TRADES_PROMISE) CLOSED_TRADES_PROMISE=fetchAllClosedTrades();
+  return CLOSED_TRADES_PROMISE;
+}
+let RISK_PANEL_PROMISE=null;
+function getRiskPanelReal(){
+  if(!RISK_PANEL_PROMISE) RISK_PANEL_PROMISE=fetchJSON('/api/risk/panel');
+  return RISK_PANEL_PROMISE;
+}
 async function loadPanoReal(){
   const [closed,openD,risk,metrics,health,app]=await Promise.all([
-    fetchAllClosedTrades(),
+    getClosedTradesReal(),
     fetchJSON('/api/trades?mode=BINANCE_DEMO&status=OPEN&page_size=50'),
-    fetchJSON('/api/risk/panel'), fetchJSON('/api/metrics'), fetchJSON('/api/health'), fetchJSON('/api/app')
+    getRiskPanelReal(), fetchJSON('/api/metrics'), fetchJSON('/api/health'), fetchJSON('/api/app')
   ]);
   PANO_REAL={closed,open:openD,risk,metrics,health,app};
   renderPanoReal();
@@ -1905,6 +1915,106 @@ function renderCalendar(){
 }
 function shiftMonth(d){CUR_MONTH.m+=d; if(CUR_MONTH.m<1){CUR_MONTH.m=12;CUR_MONTH.y--;} if(CUR_MONTH.m>12){CUR_MONTH.m=1;CUR_MONTH.y++;} renderCalendar();}
 function gotoToday(){const[y,m]=todayStr().split('-').map(Number); CUR_MONTH={y,m}; renderCalendar();}
+
+/* ==================== TAKVİM · GERÇEK VERİ (Step 3) ==================== */
+let CAL_REAL_LOADED=false, CAL_REAL_LIST=null;     // {date,usd,r,sym,side}[] — exit tarihine göre
+async function loadCalendarReal(){
+  const [closed,risk]=await Promise.all([getClosedTradesReal(), getRiskPanelReal()]);
+  const liveTag=document.getElementById('calLiveTag');
+  if(!closed.ok){ if(liveTag){liveTag.textContent='VERİ YOK'; liveTag.style.cssText='color:var(--bad);border-color:var(--bad)';} CAL_REAL_LIST=[]; renderCalendarReal(); return; }
+  const riskUsdt=riskUsdtPerTrade(risk);
+  CAL_REAL_LIST=closed.trades.filter(t=>t.realized_usdt!=null).map(t=>{
+    const ex=istDate(t.exit_ms||t.entry_ms), en=istDate(t.entry_ms);
+    return {date:ex.date, tin:en.hm, tout:ex.hm, sym:t.symbol, side:t.direction==='LONG'?'Long':'Short',
+            usd:t.realized_usdt, r: riskUsdt?t.realized_usdt/riskUsdt:null};
+  });
+  renderCalendarReal();
+}
+function dayAggReal(ds){
+  const list=(CAL_REAL_LIST||[]).filter(t=>t.date===ds);
+  const usd=list.reduce((s,t)=>s+t.usd,0), r=list.reduce((s,t)=>s+(t.r||0),0);
+  return {list,usd,r};
+}
+function renderCalendarReal(){
+  if(!CAL_REAL_LIST){ loadCalendarReal(); return; }
+  const {y,m}=CUR_MONTH;
+  const first=new Date(y,m-1,1), startDow=(first.getDay()+6)%7;
+  const days=new Date(y,m,0).getDate();
+  const dowNames=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+  const ym=y+'-'+String(m).padStart(2,'0');
+  const monthTrades=CAL_REAL_LIST.filter(t=>t.date.slice(0,7)===ym);
+  const byDate={};
+  monthTrades.forEach(t=>{(byDate[t.date]=byDate[t.date]||[]).push(t);});
+  const dates=Object.keys(byDate);
+  const haveR=monthTrades.some(t=>t.r!=null);
+  const netUsd=monthTrades.reduce((s,t)=>s+t.usd,0), netR=monthTrades.reduce((s,t)=>s+(t.r||0),0);
+  const wins=monthTrades.filter(t=>t.usd>0).length;
+  const winRate=monthTrades.length?100*wins/monthTrades.length:0;
+  const expct=monthTrades.length?netUsd/monthTrades.length:0;
+  let bestDay=null,worstDay=null;
+  dates.forEach(ds=>{const u=byDate[ds].reduce((s,t)=>s+t.usd,0); if(!bestDay||u>bestDay.u) bestDay={ds,u}; if(!worstDay||u<worstDay.u) worstDay={ds,u};});
+  const withinCount=dates.filter(ds=>byDate[ds].reduce((s,t)=>s+(t.r||0),0) > -1.5).length;
+  const mvr=(usd,r)=> r==null?'<span class="num">'+fmtUsd(usd)+'</span>':mv(usd,r);
+  document.getElementById('calStats').innerHTML=
+    '<div><div class="l">Net Sonuç</div><div class="v">'+(monthTrades.length?mvr(netUsd,haveR?netR:null):'—')+'</div></div>'+
+    '<div><div class="l">İşlem</div><div class="v">'+monthTrades.length+'</div><div class="x">'+dates.length+' işlem günü</div></div>'+
+    '<div><div class="l">Kazanma Oranı</div><div class="v">'+(monthTrades.length?'%'+winRate.toFixed(1):'—')+'</div></div>'+
+    '<div><div class="l">Beklenti / İşlem</div><div class="v">'+(monthTrades.length?mvr(expct,haveR?netR/monthTrades.length:null):'—')+'</div></div>'+
+    '<div><div class="l">En İyi &amp; En Kötü Gün</div><div class="v" style="font-size:12.5px;line-height:1.5"><span class="good num">'+(bestDay?fmtUsd(bestDay.u):'—')+'</span> <span class="mut" style="font-size:10px">'+(bestDay?bestDay.ds.slice(5).split('-').reverse().join('.'):'')+'</span><br><span class="bad num">'+(worstDay?fmtUsd(worstDay.u):'—')+'</span> <span class="mut" style="font-size:10px">'+(worstDay?worstDay.ds.slice(5).split('-').reverse().join('.'):'')+'</span></div></div>'+
+    '<div><div class="l">Limit İçinde Kalan</div><div class="v">'+(haveR?withinCount+'/'+dates.length:'—')+'</div><div class="x">Günlük kayıp limiti -1.5R'+(haveR?'':' (R okunamadı)')+'</div></div>';
+
+  let html=dowNames.map(n=>'<div class="dow">'+n+'</div>').join('')+'<div class="dow wk">HAFTA</div>';
+  const monthMaxR=Math.max(1,...dates.map(ds=>Math.abs(byDate[ds].reduce((s,t)=>s+(t.r||0),0))));
+  let wUsd=0,wR=0,wCount=0,wDays=0;
+  const flushWeek=()=>{
+    html+='<div class="weeksum"><div class="wl">Hafta</div>'+(wCount?'<div class="wv num '+(wUsd>=0?'good':'bad')+'">'+fmtUsd(wUsd)+'</div><div style="font-size:10px;color:var(--mut)">'+wCount+' işlem · '+wDays+' gün</div>':'<div class="wv mut">—</div><div style="font-size:10px;color:var(--mut)">İşlem yok</div>')+'</div>';
+    wUsd=0;wR=0;wCount=0;wDays=0;
+  };
+  for(let i=0;i<startDow;i++) html+='<div class="calcell2 empty-day"></div>';
+  let col=startDow;
+  for(let d=1;d<=days;d++){
+    const ds=ym+'-'+String(d).padStart(2,'0');
+    const ag=dayAggReal(ds);
+    let bg='var(--panel2)';
+    if(ag.list.length){
+      const inten=Math.min(1,Math.abs(ag.r||ag.usd)/monthMaxR);
+      bg='color-mix(in srgb, '+(ag.usd>=0?'var(--good)':'var(--bad)')+' '+Math.round(16+inten*58)+'%, var(--panel2))';
+      wUsd+=ag.usd; wR+=ag.r; wCount+=ag.list.length; wDays++;
+    }
+    const col2=ag.list.length && ag.usd>=0 ? 'var(--good)' : (ag.list.length?'var(--bad)':'inherit');
+    html+='<div class="calcell2'+(ds===todayStr()?' today':'')+'" title="Gün detayı (grafik/karar gerekçesi) İşlemler ekranında gelecek" style="background:'+bg+';color:'+col2+';cursor:default" ><div class="d" style="color:var(--ink)">'+d+'</div>'+(ag.list.length?'<div class="amt num" style="'+(ag.usd>=0?'color:var(--good)':'color:var(--bad)')+'">'+fmtUsd(ag.usd)+'</div><div class="sub">'+ag.list.length+' işlem</div>':'')+'</div>';
+    col++;
+    if(col===7){flushWeek();col=0;}
+  }
+  if(col!==0){ for(;col<7;col++) html+='<div class="calcell2 empty-day"></div>'; flushWeek(); }
+  document.getElementById('calGrid').innerHTML=html;
+  const monthNames=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  document.getElementById('calMonthLbl').textContent=monthNames[m-1]+' '+y;
+
+  const greenDays=dates.filter(ds=>byDate[ds].reduce((s,t)=>s+t.usd,0)>0);
+  const redDays=dates.filter(ds=>byDate[ds].reduce((s,t)=>s+t.usd,0)<=0);
+  const avgPerDay=dates.length?netUsd/dates.length:0;
+  const avgGreen=greenDays.length?greenDays.reduce((s,ds)=>s+byDate[ds].reduce((a,t)=>a+t.usd,0),0)/greenDays.length:0;
+  const avgRed=redDays.length?redDays.reduce((s,ds)=>s+byDate[ds].reduce((a,t)=>a+t.usd,0),0)/redDays.length:0;
+  document.getElementById('monthStatGrid').innerHTML=
+    '<div class="card"><div class="lbl">İşlem Günü Başına Ort.</div><div class="val '+(dates.length?(avgPerDay>=0?'good':'bad'):'')+'">'+(dates.length?fmtUsd(avgPerDay):'—')+'</div><div class="ctx">'+dates.length+' gün</div></div>'+
+    '<div class="card"><div class="lbl">Pozitif Gün</div><div class="val">'+(dates.length?'%'+(100*greenDays.length/dates.length).toFixed(0):'—')+'</div><div class="ctx">'+greenDays.length+'/'+dates.length+'</div></div>'+
+    '<div class="card"><div class="lbl">Ort. Pozitif Gün</div><div class="val good">'+(greenDays.length?fmtUsd(avgGreen):'—')+'</div><div class="ctx">'+greenDays.length+' gün</div></div>'+
+    '<div class="card"><div class="lbl">Ort. Negatif Gün</div><div class="val bad">'+(redDays.length?fmtUsd(avgRed):'—')+'</div><div class="ctx">'+redDays.length+' gün</div></div>';
+
+  const wdAgg=[0,0,0,0,0,0,0];
+  monthTrades.forEach(t=>{const dow=(new Date(t.date+'T00:00:00').getDay()+6)%7; wdAgg[dow]+=t.usd;});
+  const maxAbs=Math.max(1,...wdAgg.map(v=>Math.abs(v)));
+  let best=0; wdAgg.forEach((v,i)=>{if(v>wdAgg[best])best=i;});
+  const dowFull=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+  document.getElementById('bestWd').textContent=monthTrades.length?'· En kârlı: '+dowFull[best]:'';
+  document.getElementById('weekdayBars').innerHTML=dowNames.map((n,i)=>{
+    const v=wdAgg[i], w=Math.round(Math.abs(v)/maxAbs*100);
+    return '<div class="wdrow"><div class="wd">'+n+'</div><div class="wdbar"><i style="width:'+w+'%;background:'+(v>=0?'var(--good)':'var(--bad)')+'"></i></div><div class="wdval num">'+(v?fmtUsd(v):'—')+'</div></div>';
+  }).join('');
+}
+function shiftMonthReal(d){CUR_MONTH.m+=d; if(CUR_MONTH.m<1){CUR_MONTH.m=12;CUR_MONTH.y--;} if(CUR_MONTH.m>12){CUR_MONTH.m=1;CUR_MONTH.y++;} renderCalendarReal();}
+function gotoTodayReal(){const[y,m]=todayStr().split('-').map(Number); CUR_MONTH={y,m}; renderCalendarReal();}
 function shiftDay(d){
   if(!CUR_DATE) return;
   const nd=new Date(CUR_DATE+'T00:00:00'); nd.setDate(nd.getDate()+d);
@@ -5254,7 +5364,8 @@ document.querySelectorAll('#side nav a').forEach(a=>a.addEventListener('click',e
 }));
 
 function renderTakvim(){
-  renderCalendar();
+  if(!CAL_REAL_LOADED){CAL_REAL_LOADED=true; loadCalendarReal();}
+  else renderCalendarReal();
 }
 
 wireJournalFilters();
