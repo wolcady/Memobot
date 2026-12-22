@@ -64,10 +64,12 @@ Son güncelleme: 22.12.2026 · Dal: **`ui-v2`** (kaynak: `mqtp-data011`) · `mai
     gerçek istatistiklerden, haftalık/dönemsel özetler (günlük zarar limiti aşımı artık gerçek kontrol).
     Timing sayfasındaki "Haber Penceresi İçi/Dışı" kasıtlı ÖRNEK bırakıldı (gerçek haber/olay etiketleme yok).
     **UIV2-2 (7/7 sayfa) tamamlandı.**
-12. **Backtest Dashboard + Manuel Backtest + Rapor Merkezi (UIV2-4, 22.12.2026)**: bkz. yukarıdaki "F." bölümü —
-    gerçek backtest motoruna tam okuma+yazma bağlandı (başlatma, canlı ilerleme, gerçek sonuç detayı); Rapor
-    Merkezi (e-posta raporları) okuma-salt gerçek; e-posta gönderimi kullanıcı onayı bekliyor; Otomatik Backtest
-    gerçek altyapısı olmadığı için dokunulmadı.
+12. **Backtest Dashboard + Manuel Backtest + Rapor Merkezi (UIV2-4, 22.12.2026) — ✅ TAMAMLANDI**: bkz. yukarıdaki
+    "F." bölümü — gerçek backtest motoruna tam okuma+yazma bağlandı (başlatma, canlı ilerleme, gerçek sonuç
+    detayı); Rapor Merkezi (e-posta raporları) hem okuma hem gerçek gönderim bağlandı — "Gönder" (zaten-gönderilmiş/
+    belirsiz-durum için onaylı yeniden gönderim akışıyla) ve "Test e-postası gönder" gerçek SMTP/Gmail'e gidiyor
+    (kullanıcı onayıyla: "bağla her şey çalışsın"); Otomatik Backtest gerçek altyapısı olmadığı için dokunulmadı.
+    **UIV2-4 tamamlandı.**
 
 **Kasıtlı ÖRNEK bırakılanlar (karar + gerekçe yazılı kaldı):**
 - Haberler'deki "Haber & Ekonomik Takvim" tablosu (Gerçekleşen/Beklenti/Önceki) — Memobot'un gerçek
@@ -93,7 +95,7 @@ onaysız olanlar `ui-v2`'de serbestçe ilerletilebilir (yine de **main'e sadece 
 |---|---|---|---|---|
 | 1 | ✅ **UIV2-1** Gün Detayı ekranı (A) — **BİTTİ** (22.12.2026) | **Yok** — zaten gerçek olan `/api/trades`, `/api/trades/decision`, `/api/trades/candles` kullanıyor | Hayır | Tamamlandı, `ui-v2`'ye pushlandı |
 | 2 | ✅ **UIV2-2** Performans alt sayfaları — 7 (C) — **BİTTİ (22.12.2026)** | **Yok** — aynı gerçek `/api/trades`+`/api/risk/panel` | Hayır | Tamamlandı, `ui-v2`'ye pushlandı |
-| 3 | **UIV2-4** Backtest & Raporlar — 4 sayfa (F) | Yok | Evet — backtest başlatma/e-posta gönderimi için soruldu | ✅ Backtest Dashboard+Manuel BİTTİ (22.12.2026, tam okuma+yazma); Rapor okuma-salt bitti (e-posta gönderimi onay bekliyor); Otomatik sekmesi gerçek altyapısı olmadığı için dokunulmadı |
+| 3 | **UIV2-4** Backtest & Raporlar — 4 sayfa (F) | Yok | Evet — backtest başlatma/e-posta gönderimi soruldu, onaylandı | ✅ **BİTTİ (22.12.2026)** — Backtest Dashboard+Manuel tam okuma+yazma; Rapor Merkezi okuma+gerçek gönderim; Otomatik sekmesi gerçek altyapısı olmadığı için dokunulmadı |
 | 4 | **UIV2-6** Kontrol / System Control Room (B) | **Yok** — `/api/health`+`/api/metrics` zaten gerçek; sadece hangi düğümün bunlarla eşleneceği bir kapsam kararı | **Evet** — hangi düğümler gerçeğe taşınsın | Şimdi yapılabilir, MQTP'yi beklemiyor |
 | 5 | **UIV2-8** Ayarlar (H) | **Yok** — mevcut risk ayarları (`risk_per_trade_pct` vb.) zaten gerçek ve `main`'de yaşıyor | **Evet** — hangi alan salt-okunur/yazılabilir | Şimdi yapılabilir, MQTP'yi beklemiyor; hassas olduğu için en son yapılması öneriliyor ama bağımlılıktan değil, risk yüzünden |
 | 6 | **UIV2-3a** Stratejiler (E, yarısı) | **Yok** — `/api/strategies` (S01–S21 roster) zaten gerçek, canlıda çalışıyor | Hayır | Şimdi yapılabilir |
@@ -148,8 +150,10 @@ incelenmedi — ilk adım bu).
   (portföy + strateji bazlı metrikler, bütünlük uyarıları, varsayımlar). Eski Monte Carlo/robustluk-kapısı/
   worker gibi alanlar motorun gerçek girdi şemasında yok, eklenmedi.
 - **Rapor Merkezi**: aslında backtest sonucu değil, haftalık/aylık/günlük **e-posta raporları** (`/api/reports/*`,
-  ayrı bir sistem — `reports/service.py`). Okuma tarafı (rapor listesi, gönderim geçmişi, e-posta ayarları)
-  gerçek veriye bağlandı; "gönder"/"e-posta testi" gerçek e-posta attığı için kullanıcı onayı bekliyor.
+  ayrı bir sistem — `reports/service.py`). Hem okuma (rapor listesi, gönderim geçmişi, e-posta ayarları) hem
+  gerçek gönderim ("Gönder" → `/api/reports/send`, zaten-gönderilmiş/belirsiz-durum için onaylı yeniden gönderim
+  akışıyla; "Test e-postası gönder" → `/api/reports/email/test`) bağlandı — kullanıcı onayıyla ("bağla her şey
+  çalışsın"), gerçek SMTP/Gmail üzerinden gerçek e-posta gönderiyor.
 - **Otomatik Backtest**: incelemede bunun arkasında **hiç gerçek altyapı olmadığı** görüldü (quant görev
   kuyruğu, yerel/cloud worker'lar, zamanlama — tamamen kurgusal, zaten her yerde dürüstçe "DEMO" etiketli).
   Dokunulmadı.
