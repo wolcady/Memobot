@@ -1083,11 +1083,11 @@ body.cs-line .lyr-closeline{display:block}
           <table><tr><th>Saat</th><th>Sembol</th><th>Yön</th><th>Sonuç</th></tr><tbody id="dLogBody"></tbody></table>
         </div>
         <div class="panel">
-          <h3>Haber Ajanı <span class="tag">ÖRNEK</span></h3>
-          <p class="mut" style="font-size:12.5px;margin:0 0 6px">EVENT_GATED_V1 aktifti · takvim WAIT, fiyat-onaylı yön sınırlı, HALTED yok.</p>
+          <h3>Haber Ajanı <span class="tag" id="dNewsTag">ÖRNEK</span></h3>
+          <p class="mut" style="font-size:12.5px;margin:0 0 6px" id="dNewsDesc">EVENT_GATED_V1 aktifti · takvim WAIT, fiyat-onaylı yön sınırlı, HALTED yok.</p>
           <div class="evbox" id="dEventBox"></div>
         </div>
-        <h3 style="font-size:13.5px;margin:16px 0 8px">Grafik <span class="tag">ÖRNEK</span> <span class="mut" style="font-weight:400;font-size:11.5px">— bir kutuya bas, o çiftin grafiği gelsin</span></h3>
+        <h3 style="font-size:13.5px;margin:16px 0 8px">Grafik <span class="tag" id="dChartTag">ÖRNEK</span> <span class="mut" style="font-weight:400;font-size:11.5px">— bir kutuya bas, o çiftin grafiği gelsin</span></h3>
         <div class="symgrid" id="dSymTabs"></div>
         <div class="tfpills" id="tfPills"><button class="on">1dk</button><button>5dk</button><button>15dk</button><button>1sa</button><button>4sa</button><button>1g</button><span class="mut" style="font-size:10.5px;align-self:center;margin-left:4px">(görsel, işlevsiz — gerçek sistemde zaman dilimi değiştirir)</span></div>
         <div id="dCharts"></div>
@@ -1097,7 +1097,7 @@ body.cs-line .lyr-closeline{display:block}
           <h3>Günlük Risk Bütçesi</h3>
           <svg class="gauge" viewBox="0 0 180 90"><path d="M 15 82 A 75 75 0 0 1 165 82" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round"/><path id="dGaugeArc" d="M 15 82 A 75 75 0 0 1 165 82" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round"/></svg>
           <div style="text-align:center" class="mut" id="dGaugeLbl"></div>
-          <div class="mut" style="font-size:11.5px;text-align:center;margin-top:4px">İşlem başına risk ~%0.25 · bugün için otomatik durdurma yok</div>
+          <div class="mut" style="font-size:11.5px;text-align:center;margin-top:4px" id="dRiskNote">İşlem başına risk ~%0.25 · bugün için otomatik durdurma yok</div>
         </div>
         <div class="panel">
           <h3>Bu Gün Hakkında Not</h3>
@@ -1996,7 +1996,7 @@ function renderCalendarReal(){
       wUsd+=ag.usd; wR+=ag.r; wCount+=ag.list.length; wDays++;
     }
     const col2=ag.list.length && ag.usd>=0 ? 'var(--good)' : (ag.list.length?'var(--bad)':'inherit');
-    html+='<div class="calcell2'+(ds===todayStr()?' today':'')+'" title="Gün detayı (grafik/karar gerekçesi) İşlemler ekranında gelecek" style="background:'+bg+';color:'+col2+';cursor:default" ><div class="d" style="color:var(--ink)">'+d+'</div>'+(ag.list.length?'<div class="amt num" style="'+(ag.usd>=0?'color:var(--good)':'color:var(--bad)')+'">'+fmtUsd(ag.usd)+'</div><div class="sub">'+ag.list.length+' işlem</div>':'')+'</div>';
+    html+='<div class="calcell2'+(ds===todayStr()?' today':'')+'" onclick="openDayReal(\''+ds+'\')" title="Gün detayı" style="background:'+bg+';color:'+col2+';cursor:pointer" ><div class="d" style="color:var(--ink)">'+d+'</div>'+(ag.list.length?'<div class="amt num" style="'+(ag.usd>=0?'color:var(--good)':'color:var(--bad)')+'">'+fmtUsd(ag.usd)+'</div><div class="sub">'+ag.list.length+' işlem</div>':'')+'</div>';
     col++;
     if(col===7){flushWeek();col=0;}
   }
@@ -2029,16 +2029,21 @@ function renderCalendarReal(){
 }
 function shiftMonthReal(d){CUR_MONTH.m+=d; if(CUR_MONTH.m<1){CUR_MONTH.m=12;CUR_MONTH.y--;} if(CUR_MONTH.m>12){CUR_MONTH.m=1;CUR_MONTH.y++;} renderCalendarReal();}
 function gotoTodayReal(){const[y,m]=todayStr().split('-').map(Number); CUR_MONTH={y,m}; renderCalendarReal();}
+let DAY_MODE='sample';
 function shiftDay(d){
   if(!CUR_DATE) return;
   const nd=new Date(CUR_DATE+'T00:00:00'); nd.setDate(nd.getDate()+d);
   const ds=nd.toISOString().slice(0,10);
   if(ds.slice(0,7)!==CUR_DATE.slice(0,7)){CUR_MONTH={y:nd.getFullYear(),m:nd.getMonth()+1};}
-  openDay(ds);
+  if(DAY_MODE==='real') openDayReal(ds); else openDay(ds);
 }
 
 function openDay(ds){
-  CUR_DATE=ds;
+  DAY_MODE='sample'; CUR_DATE=ds;
+  const t1=document.getElementById('dNewsTag'), t2=document.getElementById('dChartTag'), t3=document.getElementById('dNewsDesc'), t4=document.getElementById('dRiskNote');
+  if(t1)t1.textContent='ÖRNEK'; if(t2)t2.textContent='ÖRNEK';
+  if(t3)t3.textContent='EVENT_GATED_V1 aktifti · takvim WAIT, fiyat-onaylı yön sınırlı, HALTED yok.';
+  if(t4)t4.textContent='İşlem başına risk ~%0.25 · bugün için otomatik durdurma yok';
   const {list,usd,r}=dayAgg(ds);
   const d=new Date(ds+'T00:00:00');
   const monthNames=['OCAK','ŞUBAT','MART','NİSAN','MAYIS','HAZİRAN','TEMMUZ','AĞUSTOS','EYLÜL','EKİM','KASIM','ARALIK'];
@@ -2106,6 +2111,108 @@ function backToPano(){
   document.querySelectorAll('section.scr').forEach(s=>s.classList.toggle('on', s.id==='scr-pano'));
   document.getElementById('scrTitle').textContent='Ana Sayfa';
   document.querySelectorAll('#side nav a').forEach(x=>x.classList.toggle('on', x.dataset.go==='pano'));
+}
+
+/* ==================== GÜN DETAYI · GERÇEK VERİ (Step 3) ==================== */
+function dayAggRealFull(ds){
+  const list=(JOURNAL_REAL_RAW||[]).filter(t=>istDate(t.exit_ms||t.entry_ms).date===ds)
+    .sort((a,b)=>(a.entry_ms||0)-(b.entry_ms||0));
+  const haveR=JOURNAL_REAL_RISKUSDT!=null;
+  const usd=list.reduce((s,t)=>s+(t.realized_usdt||0),0);
+  const r=haveR?list.reduce((s,t)=>s+(t.realized_usdt/JOURNAL_REAL_RISKUSDT),0):null;
+  return {list,usd,r,haveR};
+}
+async function openDayReal(ds){
+  if(JOURNAL_REAL_RAW===null) await loadJournalReal();
+  DAY_MODE='real'; CUR_DATE=ds;
+  const t1=document.getElementById('dNewsTag'), t2=document.getElementById('dChartTag'), t3=document.getElementById('dNewsDesc');
+  if(t1)t1.textContent=''; if(t2)t2.textContent='CANLI';
+  if(t3)t3.textContent='Bu ekranda haber-işlem eşleştirmesi yok (bkz. yukarıdaki not).';
+  const {list,usd,r,haveR}=dayAggRealFull(ds);
+  const d=new Date(ds+'T00:00:00');
+  const monthNames=['OCAK','ŞUBAT','MART','NİSAN','MAYIS','HAZİRAN','TEMMUZ','AĞUSTOS','EYLÜL','EKİM','KASIM','ARALIK'];
+  const wd=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'][d.getDay()];
+  document.getElementById('dMo').textContent=monthNames[d.getMonth()];
+  document.getElementById('dDd').textContent=d.getDate();
+  document.getElementById('dWd').textContent=wd+' · '+d.getFullYear();
+  document.getElementById('dBig').dataset.usd=fmtUsd(usd); document.getElementById('dBig').dataset.r=haveR?fmtR(r):'';
+  document.getElementById('dBig').className='big mv num '+(usd>=0?'good':'bad');
+  const wins=list.filter(t=>t.realized_usdt>0).length;
+  document.getElementById('dSub').textContent=(haveR?r.toFixed(2)+'R · ':'')+list.length+' işlem · '+wins+'K / '+(list.length-wins)+'L';
+  const wr=list.length?Math.round(100*wins/list.length):0;
+  document.getElementById('dWin').textContent=list.length?'%'+wr:'—';
+  const feesList=list.filter(t=>t.fees_usdt!=null);
+  document.getElementById('dFee').textContent=feesList.length?'$'+feesList.reduce((s,t)=>s+t.fees_usdt,0).toFixed(2):'—';
+  const rs=haveR?list.map(t=>t.realized_usdt/JOURNAL_REAL_RISKUSDT):[];
+  document.getElementById('dBest').textContent=rs.length?fmtR(Math.max(...rs)):'—';
+  document.getElementById('dWorst').textContent=rs.length?fmtR(Math.min(...rs)):'—';
+  const buckets={Asya:0,Avrupa:0,'New York':0};
+  list.forEach(t=>{const h=+istDate(t.entry_ms).hm.split(':')[0];buckets[h<8?'Asya':h<16?'Avrupa':'New York']++;});
+  document.getElementById('dLogHead').innerHTML='İşlem Günlüğü · '+list.length+' <span class="mut" style="font-weight:400;font-size:12px">· Asya '+buckets.Asya+' · Avrupa '+buckets.Avrupa+' · New York '+buckets['New York']+'</span>';
+  document.getElementById('dEventBox').innerHTML='<span class="mut">Bu gün için haber eşleştirmesi yok — ekonomik takvim (Haberler ekranı) örnek veridir, güne bağlanmadı.</span>';
+  document.getElementById('dLogBody').innerHTML=list.map(t=>{
+    const en=istDate(t.entry_ms);
+    const cell=haveR?mv(t.realized_usdt,t.realized_usdt/JOURNAL_REAL_RISKUSDT):'<span class="num '+(t.realized_usdt>=0?'good':'bad')+'">'+fmtUsd(t.realized_usdt)+'</span>';
+    return '<tr class="clk" onclick="openTradeReal(\''+t.trade_id+'\')"><td class="num">'+en.hm+'</td><td class="num">'+t.symbol+'</td><td>'+(t.direction==='LONG'?'Long':'Short')+'</td><td>'+cell+'</td></tr>';
+  }).join('')||'<tr><td colspan="4" class="mut">Bu gün işlem yok</td></tr>';
+  const syms=[...new Set(list.map(t=>t.symbol))];
+  DAY_SYM = syms.includes(DAY_SYM) ? DAY_SYM : syms[0];
+  document.getElementById('dSymTabs').innerHTML=syms.map(s=>{
+    const trs=list.filter(t=>t.symbol===s), su=trs.reduce((a,t)=>a+t.realized_usdt,0);
+    const sr=haveR?trs.reduce((a,t)=>a+t.realized_usdt/JOURNAL_REAL_RISKUSDT,0):null;
+    return '<button class="symbox '+(s===DAY_SYM?'on':'')+'" onclick="selectDaySymReal(\''+s+'\')"><b>'+s+'</b><span class="mv num '+(su>=0?'good':'bad')+'" data-usd="'+fmtUsd(su)+'" data-r="'+(sr!=null?fmtR(sr):'')+'">'+(sr==null?fmtUsd(su):(MODE==='usd'?fmtUsd(su):fmtR(sr)))+'</span><div class="mut" style="font-size:10.5px;margin-top:2px">'+trs.length+' işlem</div></button>';
+  }).join('')||'<span class="mut" style="font-size:12.5px">Bu gün işlem yok</span>';
+  renderDayChartsReal(list);
+  const risk=await getRiskPanelReal();
+  const limSrc = risk && risk.limit_settings && (risk.limit_settings.effective||risk.limit_settings.config);
+  const limPct = limSrc && limSrc.daily_loss_limit_pct;
+  const riskPct = limSrc && limSrc.risk_per_trade_pct;
+  const arc=document.getElementById('dGaugeArc'); const len=235.6;
+  if(limPct!=null && risk.equity!=null){
+    const budgetUsd=-(limPct/100)*risk.equity;
+    const used=Math.min(0,usd);
+    const pct=Math.min(1,Math.abs(used)/Math.abs(budgetUsd||1));
+    arc.setAttribute('stroke-dasharray',(len*pct)+' '+len);
+    arc.setAttribute('stroke', used<=budgetUsd?'var(--bad)':'var(--acc)');
+    document.getElementById('dGaugeLbl').textContent=fmtUsd(usd)+' / günlük limit $'+Math.abs(budgetUsd).toFixed(0)+' (%'+limPct.toFixed(2)+')';
+  } else {
+    arc.setAttribute('stroke-dasharray','0 '+len);
+    document.getElementById('dGaugeLbl').textContent='Günlük zarar limiti bilinmiyor';
+  }
+  const noteEl=document.getElementById('dRiskNote');
+  if(noteEl) noteEl.textContent = riskPct!=null
+    ? 'İşlem başına risk ~%'+riskPct+' (gerçek ayar) · otomatik durdurma durumu Risk ekranında'
+    : 'İşlem başına risk oranı bilinmiyor';
+  document.querySelectorAll('section.scr').forEach(s=>s.classList.toggle('on', s.id==='scr-day'));
+  document.getElementById('scrTitle').textContent='Gün Detayı';
+  document.querySelectorAll('#side nav a').forEach(x=>x.classList.remove('on'));
+  applyMode();
+}
+async function renderDayChartsReal(dayList){
+  const trs=dayList.filter(t=>t.symbol===DAY_SYM);
+  if(!trs.length){ document.getElementById('dCharts').innerHTML='<div class="empty">Bu çift için bugün işlem yok</div>'; return; }
+  document.getElementById('dCharts').innerHTML=trs.map(t=>
+    '<div class="panel chartcard" id="ch-'+t.trade_id+'"><div class="chd"><div><b>'+t.symbol+'</b> <span class="mut">· '+(t.direction==='LONG'?'Long':'Short')+' · '+istDate(t.entry_ms).hm+'→'+istDate(t.exit_ms||t.entry_ms).hm+' · '+(t.strategy_id||'—')+'</span></div>'+
+    '<div class="chtools"><button onclick="openModal(\'chset\')">⚙</button><button onclick="toggleExpand(this)" title="Büyüt">⤢</button><button onclick="openTradeReal(\''+t.trade_id+'\')">↗</button></div></div>'+
+    '<div id="dch-'+t.trade_id+'">Yükleniyor…</div></div>'
+  ).join('');
+  applyMode();
+  const myDate=CUR_DATE, mySym=DAY_SYM;
+  await Promise.all(trs.map(async t=>{
+    const cndl=await fetchJSON('/api/trades/candles?symbol='+encodeURIComponent(t.symbol)+'&interval=15m&from_ms='+((t.entry_ms||0)-3600000*6)+'&to_ms='+((t.exit_ms||t.entry_ms||0)+3600000*6));
+    if(myDate!==CUR_DATE || mySym!==DAY_SYM) return;
+    const el=document.getElementById('dch-'+t.trade_id); if(!el) return;
+    const c=cndl&&cndl.candles;
+    el.innerHTML = c&&c.length
+      ? renderChartSVG({entry_ms:t.entry_ms,exit_ms:t.exit_ms,entry:t.entry_price,exit:t.exit_price,stop:t.stop,target:t.target,side:t.direction==='LONG'?'Long':'Short'}, false, c)
+      : '<div class="empty" style="padding:14px 0">Mum verisi yok'+(cndl&&cndl.error?' — '+cndl.error:'')+'</div>';
+  }));
+}
+function selectDaySymReal(sym){
+  DAY_SYM=sym;
+  document.querySelectorAll('#dSymTabs .symbox').forEach(b=>b.classList.toggle('on', b.querySelector('b').textContent===sym));
+  const {list}=dayAggRealFull(CUR_DATE);
+  renderDayChartsReal(list);
 }
 
 const TRIGGER_TXT={
