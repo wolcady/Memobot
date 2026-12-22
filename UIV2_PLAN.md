@@ -34,6 +34,27 @@ Son güncelleme: 22.12.2026 · Dal: **`ui-v2`** (kaynak: `mqtp-data011`) · `mai
 - `/api/trades/decision?trade_id=` — gerçek karar kaydı (`available`, `summary`, `probability`); özellik
   eklenmeden önceki işlemlerde `available:false` + açıklama metni döner, uydurulmaz.
 - `/api/app` — mod/semboller/servis durumu.
+- `/api/data/pipeline` → `subscriptions(){connections,total_streams,unique_streams,duplicate_streams[],
+  unique_symbol_interval,symbol_interval_pairs,control_messages}` + `environment(){data_source_environment,
+  order_environment,cross_environment,label,order_env_coverage}`.
+- `/api/scan` → `{now_ms,enabled,max_symbols,core[],scanned[{symbol,rank,quality,...}],count,by_quality,
+  excluded[{symbol,reason}],connections,last_apply_ms,last_error,backfill_queue,waiting_for_core,universe}`.
+- `/api/news/summary` → `{sources_enabled,sources_checked,sources_healthy,sources_failing[],
+  last_successful_check_ms,per_symbol{...}}`.
+- `/api/stats/models` → statlib `view()`: `{library_version,global_enabled,categories,models[],summary{total,
+  implemented,enabled,running,...},policy}` — tüm modeller OBSERVE/SHADOW, karara etki etmiyor.
+- `/api/coordinator` → `{now_ms,mode,config_problems,policy,scores[{strategy_id,symbol,status,score,...}],pending}`.
+- `/api/cloud/status` → `{repo,enabled,last_check_ms,last_error,token_masked,key_stored,busy,every_minutes}` —
+  `token_masked` sunucuda zaten maskeli, ham anahtar hiç dönmüyor.
+- `/api/tuning/status` → `{gates,gate_limits,pending[{strategy_id,version,...}],versions,decisions}` —
+  "bilimsel doğrulama / 7 güven kapısı" bekleyen aday parametre değişiklikleri.
+- `/api/logs?limit=N` → `{items[{agent,kind,symbol,at_ms,text}],counts,total}` — gerçek zamanlı olay akışı.
+- **Yazma uçları (Kontrol — onay adımlı):** `/api/control/kill-switch` POST `{on,by,note}` → `_local_request`
+  gerekmiyor, herkese açık (operatör adı+not zorunlu). `/api/positions/close` POST `{position_id,confirm:true}`
+  → localhost veya izinli Tailscale girişinden, değilse 403. `/api/risk/reset-lock` POST `{confirm:true,note}`
+  → `_local_request` (127.0.0.1) ile kilitli, sadece `BINANCE_DEMO`'da ve aktif `dd_lock` varken çalışır.
+  `/api/control/shutdown` POST `{token}` → token `data/.durdur_token` dosyasından HMAC karşılaştırmalı,
+  hiçbir GET ucundan okunamaz — operatör kendisi girer, UI asla otomatik doldurmaz/tahmin etmez.
 
 ## Bitti (test edildi, `ui-v2`'ye pushlandı)
 1. `/v2` rotası (`data_agent/server.py`) — ayrı, varsayılan değil.
@@ -73,6 +94,24 @@ Son güncelleme: 22.12.2026 · Dal: **`ui-v2`** (kaynak: `mqtp-data011`) · `mai
 13. **Stratejiler — Temel/Teknik (UIV2-3a, 22.12.2026) — ✅ okuma BİTTİ**: bkz. yukarıdaki "E." bölümü — gerçek
     `/api/strategies` roster + `/api/strategies/<sid>` detay (ayarlar, güven skoru, T26 aşama hunisi, T27 ayar
     geçmişi) bağlandı; aktif/pasif ve ayar kaydetme canlı stratejiyi değiştirdiği için kasıtlı bağlanmadı.
+14. **Kontrol / System Control Room (UIV2-6, 22.12.2026) — ✅ TAMAMLANDI** (kullanıcı onayıyla, 4 soruya cevap):
+    eski 30 düğümlük sahte harita kaldırılıp yerine **22 gerçek düğüm** kondu — kalan 8'i (feature-store,
+    haber-kaynak/haber-politika, strateji-ver, kontrollu-akt, manuel-teyit) gerçek API karşılığı bulunamadığı
+    için ÖRNEK bırakılmadı, **tamamen çıkarıldı** ("gerçek sinyallere bağlananları bağla ... olmayanları çıkart").
+    Her düğüm `/api/health`, `/api/data/pipeline`, `/api/scan`, `/api/news/summary`, `/api/stats/models`,
+    `/api/strategies`, `/api/coordinator`, `/api/risk/panel`, `/api/trades` (open+closed), `/api/cloud/status`,
+    `/api/tuning/status`, `/api/logs` gerçek uçlarından besleniyor; veri alınamazsa düğüm dürüstçe UNKNOWN
+    gösteriyor (uydurma OK/değer yok). Gerçek zamanlı olay akışı ve "çalışan görevler" paneli artık `/api/logs`
+    ve gerçek motor durumlarından. **ACİL KONTROLLER paneli — hepsi onay adımlı, gerçek bağlı**:
+    Kill Switch (aç/kapat, operatör adı+not ister) → `/api/control/kill-switch`; açık pozisyon "Kapat" →
+    `/api/positions/close`; Risk Kilidi Sıfırlama (düşüş kilidi varsa görünür, inceleme notu ister) →
+    `/api/risk/reset-lock`; "■ Botu Durdur" → `/api/control/shutdown` (operatör `data/.durdur_token`
+    dosyasındaki anahtarı kendisi girer — UI hiçbir zaman otomatik doldurmaz/tahmin etmez). Bazı yazma uçları
+    (`risk/limits`, `risk/reset-lock`, Binance/Cloud admin) backend'de `_local_request` ile 127.0.0.1'e
+    kilitli; uzaktan erişimde gerçek 403 dönebilir — UI bunu olduğu gibi (dürüstçe) gösterir, gizlemez.
+    *(Bu geçişte ayrıca fark edilen ve düzeltilen önceki hata: Risk ekranındaki kill-switch/kilit okuması
+    `kill_switch.active` ve `locks` dizisi varsayıyordu; gerçek backend şekli `kill_switch: null|{value,by,note,
+    at_ms}` ve `locks: {drawdown_lock, daily_lock_day}` nesnesi — düzeltildi.)*
 
 **Kasıtlı ÖRNEK bırakılanlar (karar + gerekçe yazılı kaldı):**
 - Haberler'deki "Haber & Ekonomik Takvim" tablosu (Gerçekleşen/Beklenti/Önceki) — Memobot'un gerçek
@@ -99,7 +138,7 @@ onaysız olanlar `ui-v2`'de serbestçe ilerletilebilir (yine de **main'e sadece 
 | 1 | ✅ **UIV2-1** Gün Detayı ekranı (A) — **BİTTİ** (22.12.2026) | **Yok** — zaten gerçek olan `/api/trades`, `/api/trades/decision`, `/api/trades/candles` kullanıyor | Hayır | Tamamlandı, `ui-v2`'ye pushlandı |
 | 2 | ✅ **UIV2-2** Performans alt sayfaları — 7 (C) — **BİTTİ (22.12.2026)** | **Yok** — aynı gerçek `/api/trades`+`/api/risk/panel` | Hayır | Tamamlandı, `ui-v2`'ye pushlandı |
 | 3 | **UIV2-4** Backtest & Raporlar — 4 sayfa (F) | Yok | Evet — backtest başlatma/e-posta gönderimi soruldu, onaylandı | ✅ **BİTTİ (22.12.2026)** — Backtest Dashboard+Manuel tam okuma+yazma; Rapor Merkezi okuma+gerçek gönderim; Otomatik sekmesi gerçek altyapısı olmadığı için dokunulmadı |
-| 4 | **UIV2-6** Kontrol / System Control Room (B) | **Yok** — `/api/health`+`/api/metrics` zaten gerçek; sadece hangi düğümün bunlarla eşleneceği bir kapsam kararı | **Evet** — hangi düğümler gerçeğe taşınsın | Şimdi yapılabilir, MQTP'yi beklemiyor |
+| 4 | **UIV2-6** Kontrol / System Control Room (B) | **Yok** — `/api/health`+`/api/metrics` zaten gerçek; sadece hangi düğümün bunlarla eşleneceği bir kapsam kararı | **Evet — soruldu, onaylandı** | ✅ **BİTTİ (22.12.2026)** — 22 düğüm (eski 30'dan 8'i gerçek karşılığı olmadığı için tamamen kaldırıldı) gerçek API'lere bağlandı; Kill Switch/Acil Durdurma/Pozisyon Kapatma/Risk Kilidi Sıfırlama onay adımlarıyla gerçek bağlandı |
 | 5 | **UIV2-8** Ayarlar (H) | **Yok** — mevcut risk ayarları (`risk_per_trade_pct` vb.) zaten gerçek ve `main`'de yaşıyor | **Evet** — hangi alan salt-okunur/yazılabilir | Şimdi yapılabilir, MQTP'yi beklemiyor; hassas olduğu için en son yapılması öneriliyor ama bağımlılıktan değil, risk yüzünden |
 | 6 | **UIV2-3a** Stratejiler (E, yarısı) | Yok | Hayır (yazma hariç) | ✅ **BİTTİ (22.12.2026)** — okuma tam gerçek; aktif/pasif + ayar kaydetme canlı stratejiyi değiştirdiği için bağlanmadı, ayrı onay gerekir |
 | — | *(bekleme noktası)* | **RES fazı** (şu an tamamen "Planlandı": RES-001 model envanteri/arayüzü, RES-002 kayıtlar, RES-008 araştırma paneli) bitmeden `statlib`'teki 35 modelin (SM01–35) gösterilecek bir "durum paneli" API'si yok | — | — |
@@ -119,13 +158,15 @@ gösterilmiş olur ya da hiç veri gösterilemez.
 `openDayReal(ds)` yazıldı; Takvim **ve** Ana Sayfa'nın gün hücreleri artık tıklanabilir ve gerçek veriye gidiyor
 (bkz. "Bitti" listesi madde 8-9). Aşağıdaki orijinal not tarihsel referans için bırakıldı, artık güncel değil.
 
-### B. Kontrol (System Control Room) — kısmen mümkün, dikkatli yapılmalı
-30 düğümlük akış şeması + sahte kuyruk/log akışı tamamen simülasyon (`window.KONTROL_SCENARIO`). Gerçek veriyle
-**kısmen** desteklenebilir: `/api/health`'in checks listesi bazı düğümlere (veri tazeliği, WS, gecikme) 1:1
-eşlenebilir; `/api/metrics` WS bağlantı durumu `bin-feed` düğümüne. Ama 30 düğümün çoğu (strateji motoru,
-sinyal puanlama, haber politikası vb.) için tek-tek gerçek sinyal yok — bunları gerçekmiş gibi göstermek
-yanıltıcı olur. **Öneri:** yalnız gerçek karşılığı olan düğümleri (health checks ile eşleşenler) gerçek yap, geri
-kalanını "örnek senaryo" etiketiyle bırak; hangi düğümlerin gerçeğe taşınacağı kullanıcı onayı gerektirir.
+### B. Kontrol (System Control Room) — ✅ TAMAMLANDI (22.12.2026)
+Eski 30 düğümlük akış şeması + sahte kuyruk/log akışı (`window.KONTROL_SCENARIO`, `renderKontrol()` ve
+yardımcıları) tamamen değiştirilmedi (kod hâlâ dosyada duruyor, kullanılmıyor) ama nav artık `renderKontrolReal()`'a
+gidiyor. 22 düğüm (bkz. "Bitti" madde 14 ve yukarıdaki API kataloğu) gerçek; gerçek karşılığı bulunamayan 8 düğüm
+kullanıcı talimatıyla ("olmayanları çıkart") tamamen kaldırıldı. ACİL KONTROLLER paneli (Kill Switch, Pozisyon
+Kapatma, Risk Kilidi Sıfırlama, Botu Durdur) kullanıcının 2. sorusuna verdiği "Evet, hepsini gerçek bağla (onay
+adımlarıyla)" cevabıyla tam gerçek ve her biri kendi onay adımıyla (operatör adı/not/`confirm()` diyaloğu)
+bağlandı. Mock sunucu + Playwright ile hem başarı hem dürüst hata yolları (yanlış shutdown token → 403, kilit
+yokken sıfırlama → 409, offline → tüm düğümler UNKNOWN) test edildi; `/tmp/test_full_sweep.py` ile regresyon yok.
 
 ### C. Performans alt sayfaları (7 adet) — ✅ TAMAMLANDI (22.12.2026)
 Tüm 7 sayfa (`perf-overview`, `perf-core`, `perf-risk`, `perf-dynamics`, `perf-timing`, `perf-ai`, `perf-summaries`)

@@ -5570,9 +5570,9 @@ function riskTopCards(){
       '<div class="card"><div class="lbl">Açık pozisyon</div><div class="val mut">—</div><div class="ctx">Veri yok</div></div>'+
       '<div class="card"><div class="lbl">Stop riski</div><div class="val mut">—</div><div class="ctx">Veri yok</div></div>'+
       '<div class="card"><div class="lbl">Gerçek kayıp / maruziyet</div><div class="val mut" style="font-size:20px">VERİ YOK</div><div class="ctx">Veri yok</div></div>';
-  const blocked=(r.entry_block_reasons&&r.entry_block_reasons.length) || (r.kill_switch&&r.kill_switch.active) || (r.locks&&(r.locks.drawdown_lock||r.locks.daily_lock_day));
+  const blocked=(r.entry_block_reasons&&r.entry_block_reasons.length) || !!r.kill_switch || (r.locks&&(r.locks.drawdown_lock||r.locks.daily_lock_day));
   const entryTxt = blocked ? 'KAPALI' : 'AÇIK';
-  const entryCtx = r.kill_switch&&r.kill_switch.active ? 'Kill-switch etkin'
+  const entryCtx = r.kill_switch ? 'Kill-switch etkin'
     : (r.locks&&r.locks.drawdown_lock) ? 'Düşüş kilidi etkin'
     : (r.locks&&r.locks.daily_lock_day) ? 'Günlük kayıp kilidi etkin'
     : (r.entry_block_reasons&&r.entry_block_reasons.length) ? r.entry_block_reasons.slice(0,2).join(', ')
@@ -5609,6 +5609,303 @@ function renderRisk(){
 }
 
 /* ==================== KONTROL · SYSTEM CONTROL ROOM ==================== */
+/* ==================== KONTROL · GERÇEK VERİ (UIV2-6) ====================
+   Eski 30 düğümlük boru hattı şeması tamamen kurgusaldı. Gerçek karşılığı olan düğümler gerçek sinyallere
+   bağlandı; gerçek karşılığı olmayanlar (feature-store, haber-politika ayrı düğüm, strateji-ver, manuel-teyit)
+   çıkarıldı (kullanıcı talimatı). Tehlikeli yazma uçları (kill-switch, shutdown, pozisyon kapama, risk kilidi
+   sıfırlama) kullanıcı onayıyla gerçek bağlandı — her biri ayrı onay/not alanı ister. */
+const KONTROL_REAL_NODES=[
+ {id:'bin-feed',col:1,lbl:'Binance Veri Akışı',sub:'WS bağlantısı · saat senkronu'},
+ {id:'coin-scan',col:1,lbl:'Top-100 Coin Tarayıcı',sub:'USD-M hacim taraması'},
+ {id:'haber-ajan',col:1,lbl:'Haber Ajanı',sub:'kaynak sağlığı + olay özeti'},
+ {id:'mail-tg',col:1,lbl:'Mail / Telegram',sub:'bildirim kanalı'},
+ {id:'backtest-lab',col:1,lbl:'Backtest / Quant Lab',sub:'motor durumu'},
+ {id:'veri-dogrula',col:2,lbl:'Veri Doğrulama',sub:'sembol hazırlığı'},
+ {id:'ortak-havuz',col:2,lbl:'Ortak Veri Havuzu',sub:'akış abonelikleri'},
+ {id:'istatistik-kut',col:2,lbl:'İstatistik Kütüphanesi',sub:'SM01-35 model durumu'},
+ {id:'piyasa-rejimi',col:2,lbl:'Piyasa Rejimi Tespiti',sub:'uyarlanabilir rejim (H01)'},
+ {id:'strateji-motor',col:3,lbl:'Strateji Motoru',sub:'S01-S21 roster'},
+ {id:'sinyal-puan',col:3,lbl:'Sinyal Puanlama / Bekleyen',sub:'orkestratör kuyruğu'},
+ {id:'watchlist',col:3,lbl:'Watchlist / Aday Coinler',sub:'tarama dışı bırakılanlar'},
+ {id:'karar-motor',col:3,lbl:'Karar Motoru (Orkestratör)',sub:'skor + politika'},
+ {id:'risk-motor',col:4,lbl:'Risk Motoru',sub:'limit / kilit durumu'},
+ {id:'zorunlu-kapi',col:4,lbl:'Zorunlu Risk Kapıları',sub:'giriş koruma seti'},
+ {id:'yurutme-ajan',col:4,lbl:'Yürütme Ajanı',sub:'BINANCE DEMO · kill-switch'},
+ {id:'acik-pozisyon',col:4,lbl:'Açık Pozisyon Takibi',sub:'gerçek açık pozisyonlar'},
+ {id:'cikis-mutabakat',col:4,lbl:'Çıkış & Mutabakat',sub:'borsa karşılaştırması'},
+ {id:'islem-defteri',col:4,lbl:'İşlem Defteri (Ortak)',sub:'kapanan işlemler'},
+ {id:'local-cloud',col:5,lbl:'Local / Cloud Router',sub:'GitHub senkron durumu'},
+ {id:'bilimsel-dogrula',col:5,lbl:'Bilimsel Doğrulama / Aktivasyon',sub:'otomatik ayar kapıları'},
+ {id:'raporlama',col:5,lbl:'Raporlama Ajanı',sub:'günlük e-posta raporları'},
+];
+let KONTROL_REAL_DATA=null, KONTROL_REAL_PROMISE=null;
+function loadKontrolReal(force){
+  if(force) KONTROL_REAL_PROMISE=null;
+  if(!KONTROL_REAL_PROMISE){
+    KONTROL_REAL_PROMISE=Promise.all([
+      fetchJSON('/api/health'), fetchJSON('/api/data/pipeline'), fetchJSON('/api/scan'),
+      fetchJSON('/api/news/summary'), fetchJSON('/api/stats/models'), getStratRoster(),
+      fetchJSON('/api/coordinator'), getRiskPanelReal(),
+      fetchJSON('/api/trades?mode=BINANCE_DEMO&status=OPEN&page_size=50'), getClosedTradesReal(),
+      fetchJSON('/api/cloud/status'), fetchJSON('/api/tuning/status'), fetchJSON('/api/backtest/status'),
+      fetchJSON('/api/reports'), fetchJSON('/api/logs?limit=20')
+    ]).then(([health,pipeline,scan,news,stats,strat,coord,risk,open,closed,cloud,tuning,bt,reports,logs])=>{
+      KONTROL_REAL_DATA={health,pipeline,scan,news,stats,strat,coord,risk,open,closed,cloud,tuning,bt,reports,logs};
+      return KONTROL_REAL_DATA;
+    });
+  }
+  return KONTROL_REAL_PROMISE;
+}
+function healthCheck(health,name){ return health&&health.checks? health.checks.find(c=>c.name===name):null; }
+function hcCls(state){ return {OK:'ok',WARN:'warn',FAIL:'bad',UNKNOWN:'off'}[state]||'off'; }
+function hcLbl(state){ return {OK:'ONLINE',WARN:'GECİKME',FAIL:'HATA',UNKNOWN:'UNKNOWN'}[state]||'UNKNOWN'; }
+function kontrolRealEval(id,d){
+  const row=(k,v)=>[k,v];
+  switch(id){
+    case 'bin-feed':{
+      const saat=healthCheck(d.health,'saat (Binance)'), ws=healthCheck(d.health,'WebSocket bağlantıları');
+      const states=[saat,ws].filter(Boolean).map(c=>c.state);
+      const st=states.includes('FAIL')?'FAIL':states.includes('WARN')?'WARN':states.length?'OK':'UNKNOWN';
+      return {state:st,rows:[row('Saat senkronu',saat?saat.detail:'—'),row('WebSocket',ws?ws.detail:'—'),
+        row('Veri ortamı',d.pipeline&&d.pipeline.environment?d.pipeline.environment.label:'—')]};
+    }
+    case 'coin-scan':{
+      const s=d.scan; if(!s) return {state:'UNKNOWN',rows:[row('Durum','/api/scan ulaşılamadı')]};
+      return {state:s.last_error?'FAIL':'OK',rows:[row('Taranan',s.count+' sembol'),row('Kalite dağılımı',JSON.stringify(s.by_quality||{})),
+        row('Evren',s.universe?s.universe.state+' · '+s.universe.count+' sembol':'—'),row('Son hata',s.last_error||'yok')]};
+    }
+    case 'haber-ajan':{
+      const n=d.news; if(!n) return {state:'UNKNOWN',rows:[row('Durum','/api/news/summary ulaşılamadı')]};
+      return {state:(n.sources_failing||[]).length?'WARN':'OK',rows:[row('Etkin kaynak',n.sources_enabled+' / kontrol '+n.sources_checked),
+        row('Sağlıklı kaynak',n.sources_healthy),row('Başarısız kaynaklar',(n.sources_failing||[]).join(', ')||'yok'),
+        row('Son başarılı kontrol',n.last_successful_check_ms?istDate(n.last_successful_check_ms).date+' '+istDate(n.last_successful_check_ms).hm:'—')]};
+    }
+    case 'mail-tg':{
+      const r=d.reports; if(!r) return {state:'UNKNOWN',rows:[row('Durum','/api/reports ulaşılamadı')]};
+      const errSend=(r.sends||[]).some(x=>x.status==='ERROR'||x.status==='FAILED');
+      return {state:r.last_error?'FAIL':errSend?'WARN':'OK',rows:[row('Son gönderim denemeleri',(r.sends||[]).length),
+        row('Üretim hatası',r.last_error||'yok'),row('Bekleyen gün',(r.due||[]).length)]};
+    }
+    case 'backtest-lab':{
+      const bt=d.bt; if(!bt) return {state:'UNKNOWN',rows:[row('Durum','/api/backtest/status ulaşılamadı')]};
+      return {state:bt.state==='ERROR'?'FAIL':'OK',rows:[row('Durum',bt.state),row('İlerleme',bt.progress!=null?Math.round(bt.progress*100)+'%':'—'),
+        row('Mesaj',bt.message||'—')]};
+    }
+    case 'veri-dogrula':{
+      const c=healthCheck(d.health,'sembol verisi'); if(!c) return {state:'UNKNOWN',rows:[row('Durum','ölçüm yok')]};
+      return {state:c.state,rows:[row('Detay',c.detail),row('Hazır olmayan',((c.value||{}).not_ready||[]).join(', ')||'yok'),
+        row('Geride kalan',((c.value||{}).behind||[]).join(', ')||'yok')]};
+    }
+    case 'ortak-havuz':{
+      const p=d.pipeline; if(!p) return {state:'UNKNOWN',rows:[row('Durum','/api/data/pipeline ulaşılamadı')]};
+      const subs=p.subscriptions||{};
+      return {state:(subs.total_streams||0)>0?'OK':'WARN',rows:[row('Toplam akış',subs.total_streams),row('Benzersiz akış',subs.unique_streams),
+        row('Yinelenen',(subs.duplicate_streams||[]).length),row('Bağlantılar',Object.keys(subs.connections||{}).join(', ')||'—')]};
+    }
+    case 'istatistik-kut':{
+      const s=d.stats; if(!s||s.error) return {state:'UNKNOWN',rows:[row('Durum',(s&&s.error)||'/api/stats/models ulaşılamadı')]};
+      const sm=s.summary||{};
+      return {state:s.load_error?'FAIL':'OK',rows:[row('Toplam model (SM01-35)',sm.total),row('Uygulanan',sm.implemented),
+        row('Etkin (OBSERVE/SHADOW)',sm.enabled),row('Çalışan',sm.running),row('Ekonomik doğrulanmış',sm.validated),
+        row('Politika',s.policy||'—')]};
+    }
+    case 'piyasa-rejimi':{
+      const a=d.strat&&d.strat.adaptive_regime; if(!a) return {state:'UNKNOWN',rows:[row('Durum','veri yok')]};
+      return {state:a.status==='OK'?'OK':'UNKNOWN',rows:[row('H01_MODE',a.H01_MODE||'—'),row('Skora dahil mi',a.used_in_score?'evet':'hayır'),
+        row('Sembol sayısı',Object.keys(a.symbols||{}).length),row('Nedenler',(a.reasons||[]).join(', ')||'—')]};
+    }
+    case 'strateji-motor':{
+      const s=d.strat; if(!s) return {state:'UNKNOWN',rows:[row('Durum','/api/strategies ulaşılamadı')]};
+      const items=s.items||[];
+      return {state:s.settings_load_error?'FAIL':'OK',rows:[row('Toplam strateji',items.length),row('Aktif',items.filter(i=>i.active).length),
+        row('Ayar sürümü',s.settings_version),row('Ayar yükleme hatası',s.settings_load_error||'yok')]};
+    }
+    case 'sinyal-puan':{
+      const w=d.risk&&d.risk.waiting_signals; if(w==null) return {state:'UNKNOWN',rows:[row('Durum','veri yok')]};
+      return {state:w.length?'WARN':'OK',rows:[row('Bekleyen sinyal',w.length),
+        row('Örnek',w.slice(0,5).map(x=>(x.symbol||'')+' · '+(x.owner_strategy||x.strategy_id||'')).join(', ')||'yok')]};
+    }
+    case 'watchlist':{
+      const s=d.scan; if(!s) return {state:'UNKNOWN',rows:[row('Durum','/api/scan ulaşılamadı')]};
+      return {state:'OK',rows:[row('Taranan (aktif)',s.count),row('Tarama dışı',(s.excluded||[]).length),
+        row('Çekirdek semboller',(s.core||[]).join(', ')||'—')]};
+    }
+    case 'karar-motor':{
+      const c=d.coord; if(!c) return {state:'UNKNOWN',rows:[row('Durum','/api/coordinator ulaşılamadı')]};
+      return {state:(c.config_problems||[]).length?'FAIL':'OK',rows:[row('Mod',c.mode||'—'),row('Skorlanan çift',(c.scores||[]).length),
+        row('Politika',(c.policy&&c.policy.position_policy)||JSON.stringify(c.policy||{})),row('Ayar sorunu',(c.config_problems||[]).join(', ')||'yok')]};
+    }
+    case 'risk-motor':{
+      const r=d.risk; if(!r) return {state:'UNKNOWN',rows:[row('Durum','/api/risk/panel ulaşılamadı')]};
+      const lk=r.locks||{}, hasLock=!!(lk.drawdown_lock||lk.daily_lock_day);
+      return {state:hasLock?'WARN':(r.config_ok===false?'FAIL':'OK'),
+        rows:[row('Durum',r.state),row('Risk modu',r.risk_mode),row('Özsermaye',r.equity!=null?'$'+Number(r.equity).toFixed(2):'—'),
+        row('Günlük kayıp %',r.daily_loss_pct),row('Düşüş %',r.drawdown_pct),
+        row('Düşüş kilidi',lk.drawdown_lock?'etkin':'yok'),row('Günlük kayıp kilidi',lk.daily_lock_day?lk.daily_lock_day:'yok')]};
+    }
+    case 'zorunlu-kapi':{
+      const g=d.risk&&d.risk.entry_guards; if(!g) return {state:'UNKNOWN',rows:[row('Durum','veri yok')]};
+      const rows=Object.keys(g).slice(0,8).map(k=>row(k,typeof g[k]==='object'?JSON.stringify(g[k]):String(g[k])));
+      return {state:'OK',rows:rows.length?rows:[row('Durum','kapı listesi boş')]};
+    }
+    case 'yurutme-ajan':{
+      const r=d.risk; if(!r) return {state:'UNKNOWN',rows:[row('Durum','veri yok')]};
+      const ks=r.kill_switch;
+      return {state:ks?'MANUAL':'OK',rows:[row('Yürütme modu',r.execution_mode||'—'),
+        row('Kill-switch',ks?('AÇIK · '+(ks.by||'—')+' · '+(ks.note||'—')):'kapalı'),row('Açık pozisyon',r.open_positions),
+        row('Korumasız pozisyon',(r.unprotected||[]).join(', ')||'yok')]};
+    }
+    case 'acik-pozisyon':{
+      if(!d.open) return {state:'UNKNOWN',rows:[row('Durum','/api/trades (OPEN) ulaşılamadı')]};
+      const list=d.open.trades||[];
+      return {state:'OK',rows:[row('Açık pozisyon',list.length),row('Semboller',list.map(t=>t.symbol).join(', ')||'yok')]};
+    }
+    case 'cikis-mutabakat':{
+      const c=healthCheck(d.health,'işlem mutabakatı'); if(!c) return {state:'UNKNOWN',rows:[row('Durum','ölçüm yok')]};
+      return {state:c.state,rows:[row('Detay',c.detail)]};
+    }
+    case 'islem-defteri':{
+      if(!d.closed||!d.closed.ok) return {state:'UNKNOWN',rows:[row('Durum','/api/trades (CLOSED) ulaşılamadı')]};
+      const list=d.closed.trades||[]; const last=list.length?list.reduce((a,b)=>(a.exit_ms||0)>(b.exit_ms||0)?a:b):null;
+      return {state:'OK',rows:[row('Kapanan işlem',list.length),row('Son işlem',last?istDate(last.exit_ms||last.entry_ms).date+' '+istDate(last.exit_ms||last.entry_ms).hm:'—')]};
+    }
+    case 'local-cloud':{
+      const c=d.cloud; if(!c) return {state:'UNKNOWN',rows:[row('Durum','/api/cloud/status ulaşılamadı')]};
+      return {state:c.last_error?'WARN':(c.enabled?'OK':'UNKNOWN'),rows:[row('Etkin',c.enabled?'evet':'hayır'),
+        row('Depo',c.repo||'—'),row('Token',c.token_stored?(c.token_masked||'kayıtlı'):'kayıtlı değil'),
+        row('Son hata',c.last_error||'yok'),row('Meşgul',c.busy?'evet':'hayır')]};
+    }
+    case 'bilimsel-dogrula':{
+      const tu=d.tuning; if(!tu) return {state:'UNKNOWN',rows:[row('Durum','/api/tuning/status ulaşılamadı (tuner yok)')]};
+      const pend=tu.pending||[];
+      return {state:pend.length?'MANUAL':'OK',rows:[row('Bekleyen onay',pend.length),
+        row('Kapı limitleri',Object.keys(tu.gate_limits||{}).length+' kural'),row('Son kararlar',(tu.decisions||[]).length)]};
+    }
+    case 'raporlama':{
+      const r=d.reports; if(!r) return {state:'UNKNOWN',rows:[row('Durum','/api/reports ulaşılamadı')]};
+      return {state:r.running?'OK':(r.last_error?'FAIL':'OK'),rows:[row('Çalışıyor',r.running?'evet':'hayır'),
+        row('Günlük rapor',(r.daily||[]).length),row('Bekleyen gün',(r.due||[]).length),row('Son hata',r.last_error||'yok')]};
+    }
+    default: return {state:'UNKNOWN',rows:[]};
+  }
+}
+function kontrolRealNodeCard(n,d){
+  const ev=kontrolRealEval(n.id,d), cls=hcCls(ev.state), lbl=hcLbl(ev.state);
+  return '<button class="knode '+cls+'" onclick="kontrolOpenNodeReal(\''+n.id+'\')">'+
+    '<div class="ktop"><span class="kdot"></span>'+lbl+'</div><div class="ktitle">'+n.lbl+'</div><div class="ksub">'+n.sub+'</div></button>';
+}
+function kontrolOpenNodeReal(id){
+  const n=KONTROL_REAL_NODES.find(x=>x.id===id); if(!n||!KONTROL_REAL_DATA) return;
+  const ev=kontrolRealEval(id,KONTROL_REAL_DATA), cls=hcCls(ev.state), lbl=hcLbl(ev.state);
+  document.getElementById('knodeModalTitle').textContent=n.lbl+' · CANLI';
+  document.getElementById('knodeModalBody').innerHTML=
+    '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span class="pill '+(cls==='bad'?'bad':cls==='warn'?'warn':cls==='off'?'off':'ok')+'">'+lbl+'</span><span class="livetag">CANLI</span></div>'+
+    '<table class="ksettable">'+ev.rows.map(r=>'<tr><td>'+r[0]+'</td><td class="num">'+(r[1]==null?'—':r[1])+'</td></tr>').join('')+'</table>';
+  openModal('knode');
+}
+function kontrolRealEventsPanel(d){
+  const logs=d.logs; if(!logs||!logs.items||!logs.items.length) return '<p class="mut" style="font-size:12.5px">Son olay kaydı yok.</p>';
+  return logs.items.slice(0,20).map(it=>'<div style="display:flex;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px">'+
+    '<span class="mut num" style="width:110px;flex:none">'+(it.at_ms?istDate(it.at_ms).date+' '+istDate(it.at_ms).hm:'—')+'</span>'+
+    '<span style="width:84px;flex:none;font-weight:700;color:var(--acc)">'+(it.agent||'').toUpperCase()+'</span>'+
+    '<span>'+(it.symbol?it.symbol+' · ':'')+(it.text||it.kind||'')+'</span></div>').join('');
+}
+function kontrolRealTasksPanel(d){
+  const rows=[
+    ['Backtest motoru', d.bt? (d.bt.state||'—') : 'veri yok'],
+    ['Otomatik ayar döngüsü (tuning)', d.tuning? ((d.tuning.pending||[]).length+' bekleyen onay') : 'servis yok'],
+    ['Rapor üretimi', d.reports? (d.reports.running?'çalışıyor':'boşta') : 'veri yok'],
+    ['Cloud senkron', d.cloud? (d.cloud.busy?'çalışıyor':'boşta') : 'veri yok'],
+  ];
+  return rows.map(r=>'<div class="togglerow"><span>'+r[0]+'</span><span class="mut">'+r[1]+'</span></div>').join('');
+}
+function kontrolCountsReal(d){
+  let ok=0,warn=0,bad=0,man=0,off=0;
+  KONTROL_REAL_NODES.forEach(n=>{ const s=kontrolRealEval(n.id,d).state;
+    if(s==='OK')ok++; else if(s==='WARN')warn++; else if(s==='FAIL')bad++; else if(s==='MANUAL')man++; else off++; });
+  return {ok,warn,bad,man,off};
+}
+async function renderKontrolReal(force){
+  const el=document.getElementById('kontrolBody');
+  if(!KONTROL_REAL_DATA) el.innerHTML='<p class="mut">Yükleniyor…</p>';
+  const d=await loadKontrolReal(force);
+  const cnt=kontrolCountsReal(d);
+  const heads={1:'VERİ',2:'DOĞRULAMA & ORTAK HAVUZ',3:'STRATEJİ & KARAR',4:'RİSK & YÜRÜTME',5:'DESTEK'};
+  let map='<div class="kmap-wrap"><div class="kmap" style="grid-template-columns:repeat(5,208px);gap:16px 14px;min-width:1100px">';
+  [1,2,3,4,5].forEach(c=>{
+    map+='<div><div class="kcol-head">'+heads[c]+'</div><div class="kcol-body">';
+    KONTROL_REAL_NODES.filter(n=>n.col===c).forEach(n=>map+=kontrolRealNodeCard(n,d));
+    map+='</div></div>';
+  });
+  map+='</div></div>';
+  el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:10px">'+
+      '<div><h2 style="font-size:22px;margin:0">Kontrol <span class="livetag">CANLI</span></h2><div class="mut" style="font-size:11.5px;margin-top:4px">Gerçek sistem sağlığı ve operasyon durumu — her düğüm gerçek bir API\'ye bağlı</div></div>'+
+      '<button class="chip2" onclick="renderKontrolReal(true)">Yenile</button>'+
+    '</div>'+
+    '<div class="grid4" style="margin-bottom:14px">'+
+      '<div class="card"><div class="lbl">DÜĞÜM</div><div class="val">'+KONTROL_REAL_NODES.length+'</div></div>'+
+      '<div class="card"><div class="lbl">ONLINE</div><div class="val good">'+cnt.ok+'</div></div>'+
+      '<div class="card"><div class="lbl">UYARI / MANUEL</div><div class="val warn">'+(cnt.warn+cnt.man)+'</div></div>'+
+      '<div class="card"><div class="lbl">HATA</div><div class="val '+(cnt.bad?'bad':'')+'">'+cnt.bad+'</div></div>'+
+    '</div>'+
+    kontrolEmergencyPanel(d)+
+    map+
+    kontrolLegend()+
+    '<div class="perfgrid2" style="align-items:start;margin-top:14px">'+
+      '<div class="panel"><h3>GERÇEK ZAMANLI OLAYLAR<span class="mut" style="font-size:10px;font-weight:400">/api/logs</span></h3>'+kontrolRealEventsPanel(d)+'</div>'+
+      '<div class="panel"><h3>ÇALIŞAN GÖREVLER</h3>'+kontrolRealTasksPanel(d)+'<div id="kontrolActionMsg" style="margin-top:10px"></div></div>'+
+    '</div>';
+}
+function kontrolActionMsg(html){ const el=document.getElementById('kontrolActionMsg'); if(el) el.innerHTML=html; }
+async function kontrolToggleKillSwitch(turnOn){
+  const by=prompt('Operatör adınız (kayıt için):'); if(!by) return;
+  const note=prompt((turnOn?'Kill-switch\'i AÇMA':'Kill-switch\'i KAPATMA')+' nedeni (kayıt için zorunlu):'); if(!note) return;
+  if(!confirm((turnOn?'Kill-switch AÇILACAK: yeni girişler engellenir, açık pozisyonlar etkilenmez.':'Kill-switch KAPATILACAK: yeni girişlere izin verilir.')+' Onaylıyor musunuz?')) return;
+  const res=await postJSON('/api/control/kill-switch',{on:turnOn,by,note});
+  if(!res.ok){ kontrolActionMsg('<div class="callout" style="color:var(--bad)">İşlem başarısız: '+((res.data&&res.data.error)||('HTTP '+res.status))+'</div>'); return; }
+  await renderKontrolReal(true);
+  kontrolActionMsg('<div class="callout" style="color:var(--good)">Kill-switch '+(turnOn?'açıldı':'kapatıldı')+'.</div>');
+}
+async function kontrolClosePosition(positionId,symbol){
+  if(!confirm(symbol+' ('+positionId+') pozisyonu GERÇEKTEN kapatılsın mı? (Binance Demo, reduce-only piyasa emri)')) return;
+  const res=await postJSON('/api/positions/close',{position_id:positionId,confirm:true});
+  if(!res.ok){ kontrolActionMsg('<div class="callout" style="color:var(--bad)">Kapatılamadı: '+((res.data&&res.data.error)||('HTTP '+res.status))+'</div>'); return; }
+  await renderKontrolReal(true);
+  kontrolActionMsg('<div class="callout" style="color:var(--good)">'+symbol+' pozisyonu kapatma isteği gönderildi.</div>');
+}
+async function kontrolResetRiskLock(){
+  const note=prompt('Düşüş kilidini açma nedeni (inceleme notu, zorunlu):'); if(!note) return;
+  if(!confirm('Düşüş kilidi GERÇEKTEN elle açılsın mı? (yalnızca BINANCE DEMO)')) return;
+  const res=await postJSON('/api/risk/reset-lock',{confirm:true,note});
+  if(!res.ok){ kontrolActionMsg('<div class="callout" style="color:var(--bad)">Açılamadı: '+((res.data&&res.data.error)||('HTTP '+res.status))+'</div>'); return; }
+  await renderKontrolReal(true);
+  kontrolActionMsg('<div class="callout" style="color:var(--good)">Düşüş kilidi açıldı.</div>');
+}
+async function kontrolShutdown(){
+  const tok=document.getElementById('kontrolShutdownTok').value;
+  if(!tok){ kontrolActionMsg('<div class="callout" style="color:var(--bad)">Durdurma anahtarı gerekli (data/.durdur_token dosyasından).</div>'); return; }
+  if(!confirm('Memobot GERÇEKTEN durdurulsun mu? Açık pozisyonlar ve borsadaki stop/hedef emirleri olduğu gibi kalır.')) return;
+  const res=await postJSON('/api/control/shutdown',{token:tok});
+  if(!res.ok){ kontrolActionMsg('<div class="callout" style="color:var(--bad)">Durdurulamadı: '+((res.data&&res.data.error)||('HTTP '+res.status))+'</div>'); return; }
+  kontrolActionMsg('<div class="callout" style="color:var(--good)">Memobot kapanıyor.</div>');
+}
+function kontrolEmergencyPanel(d){
+  const r=d.risk||{}, ks=r.kill_switch, open=(d.open&&d.open.trades)||[], lk=r.locks||{}, hasLock=!!lk.drawdown_lock;
+  return '<div class="panel" style="margin-bottom:14px;border-color:var(--bad)">'+
+    '<h3 style="color:var(--bad)">ACİL KONTROLLER <span class="mut" style="font-size:10px;font-weight:400">gerçek, Binance Demo</span></h3>'+
+    '<div class="togglerow"><span>Kill-switch'+(ks?'<div class="mut" style="font-size:10.5px;margin-top:2px">'+(ks.by||'—')+' · '+(ks.note||'—')+'</div>':'')+'</span><span>'+(ks?'<span class="pill bad">AÇIK</span>':'<span class="pill ok">kapalı</span>')+' '+
+      '<button class="chip2" style="margin-left:8px" onclick="kontrolToggleKillSwitch('+(ks?'false':'true')+')">'+(ks?'Kapat':'Aç')+'</button></span></div>'+
+    (hasLock?'<div class="togglerow"><span>Düşüş kilidi (aktif)</span><button class="chip2" onclick="kontrolResetRiskLock()">Kilidi aç</button></div>':'')+
+    (lk.daily_lock_day?'<div class="togglerow"><span>Günlük kayıp kilidi ('+lk.daily_lock_day+')</span><span class="mut" style="font-size:11px">gün değişince kalkar, elle açılamaz</span></div>':'')+
+    '<div class="mut" style="font-size:9.5px;letter-spacing:.04em;margin:12px 0 4px">AÇIK POZİSYONLAR ('+open.length+')</div>'+
+    (open.length?open.map(t=>'<div class="togglerow"><span>'+t.symbol+' · '+(t.direction||'')+'</span><button class="chip2" onclick="kontrolClosePosition(\''+t.trade_id+'\',\''+t.symbol+'\')">Kapat</button></div>').join(''):'<p class="mut" style="font-size:12px">Açık pozisyon yok.</p>')+
+    '<div class="mut" style="font-size:9.5px;letter-spacing:.04em;margin:12px 0 4px">BOTU DURDUR</div>'+
+    '<p class="mut" style="font-size:11px">data/.durdur_token dosyasındaki anahtarı buraya girin (bu bilgisayarda saklanır, hiçbir yere gönderilmez).</p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="kontrolShutdownTok" type="password" placeholder="durdurma anahtarı" style="flex:1;min-width:180px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel2);color:var(--ink);font:inherit">'+
+    '<button class="btn ghost" style="border-color:var(--bad);color:var(--bad)" onclick="kontrolShutdown()">■ Botu Durdur</button></div>'+
+  '</div>';
+}
+
 const KONTROL_NODES=[
  // VERİ
  {id:'bin-feed',col:1,lbl:'Binance Veri Akışı',sub:'WS bar/trade akışı',feeds:[],out:['coin-scan','veri-dogrula']},
@@ -6534,7 +6831,7 @@ document.querySelectorAll('#side nav a').forEach(a=>a.addEventListener('click',e
   else if(go==='backtest-auto') renderBtAuto();
   else if(go==='rapor') renderRaporReal();
   else if(go==='risk') renderRisk();
-  else if(go==='kontrol') renderKontrol();
+  else if(go==='kontrol') renderKontrolReal();
   else if(go==='bildirimler') renderBildirimler();
   else if(go==='ayarlar') renderAyarlar();
 }));
