@@ -138,8 +138,10 @@ class UiServer:
             if method != "GET":
                 return await self._json(writer, 405, {"error": "method not allowed"})
             sym = q.get("symbol", self.cfg.symbols[0]).upper()
-            if path in ("/", "/index.html", "/klasik", "/klasik.html"):
-                name = "klasik.html" if path.startswith("/klasik") else "index.html"
+            if path in ("/", "/index.html", "/klasik", "/klasik.html", "/v2", "/v2.html"):
+                # UI-V2: eski arayüz (/, /klasik) varsayılan kalır; /v2 ayrı, isteyerek açılan bir önizlemedir
+                # (henüz varsayılan değildir, onay olmadan değiştirilmez).
+                name = "klasik.html" if path.startswith("/klasik") else ("v2.html" if path.startswith("/v2") else "index.html")
                 with open(os.path.join(self.ui_dir, name), "rb") as fh:
                     return await self._send(writer, 200, fh.read(), "text/html; charset=utf-8")
             if path.startswith("/api/") and path != "/api/events" and sym not in self.engine.syms \
