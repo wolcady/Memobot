@@ -655,7 +655,7 @@ body.cs-line .lyr-closeline{display:block}
     <div class="sechead">System Health <span class="livetag">CANLI</span></div>
     <div class="grid4" id="sysGrid"></div>
 
-    <div class="sechead">Calendar <span class="tag">ÖRNEK</span> · Long / Short <span class="livetag">CANLI</span></div>
+    <div class="sechead">Calendar <span class="livetag" id="hcLiveTag">CANLI</span> · Long / Short <span class="livetag">CANLI</span></div>
     <div class="lsgrid">
       <div class="panel" id="homeCalPanel">
         <div class="homecalhead">
@@ -668,9 +668,9 @@ body.cs-line .lyr-closeline{display:block}
             <div class="v" id="hcCount"></div>
           </div>
           <div class="homecalnav">
-            <button class="iconbtn" onclick="shiftHomeMonth(-1)">‹</button>
+            <button class="iconbtn" onclick="shiftHomeMonthReal(-1)">‹</button>
             <span id="hcMonthLbl"></span>
-            <button class="iconbtn" onclick="shiftHomeMonth(1)">›</button>
+            <button class="iconbtn" onclick="shiftHomeMonthReal(1)">›</button>
           </div>
         </div>
         <div class="hcalgrid" id="hcDow"></div>
@@ -911,7 +911,7 @@ body.cs-line .lyr-closeline{display:block}
   <!-- PERFORMANS: GENEL BAKIŞ -->
   <section class="scr" id="scr-perf-overview">
     <div class="perf-eyebrow">PERFORMANS</div>
-    <h2 style="font-size:24px;margin:4px 0 2px">Edge'iniz, tek sayfada <span class="tag">ÖRNEK</span></h2>
+    <h2 style="font-size:24px;margin:4px 0 2px">Edge'iniz, tek sayfada <span class="livetag" id="pOvLiveTag">CANLI</span></h2>
     <div class="mut" style="font-size:12.5px;margin-bottom:16px" id="pOvRange"></div>
     <div class="herobox">
       <div class="panel">
@@ -953,7 +953,7 @@ body.cs-line .lyr-closeline{display:block}
       <div class="teaser" onclick="goNav('perf-timing')"><div class="n">04 · TIMING</div><div class="d">Takvim ve saat: edge ne zaman ortaya çıkıyor.</div><div class="val" id="teaserTiming"></div></div>
     </div>
 
-    <div class="sechead">Performans Haritası: Gün × Saat <span class="tag">ÖRNEK</span></div>
+    <div class="sechead">Performans Haritası: Gün × Saat <span class="livetag">CANLI</span></div>
     <div class="panel"><div class="heatmap" id="heatGrid"></div></div>
   </section>
 
@@ -1602,7 +1602,7 @@ function sysCard(label,val,color){
 }
 function renderPano(){
   renderAgents();
-  renderHomeCalendar();          // takvim ısı haritası: henüz örnek veri (İşlemler ekranı sırasında bağlanacak)
+  renderHomeCalendarReal();
   applyMode();
   if(!PANO_REAL_LOADED){PANO_REAL_LOADED=true; loadPanoReal();}
   else renderPanoReal();          // zaten yüklendiyse (ör. mod değişince) yeniden çiz, tekrar fetch etme
@@ -1794,6 +1794,49 @@ function renderHomeCalendar(){
     html+='<div class="hcell'+(ds===todayStr()?' today':'')+'" style="background:'+bg+'" onclick="openDay(\''+ds+'\')"><div class="d">'+d+'</div>'+(ag.list.length?'<div class="hv num '+(ag.usd>=0?'good':'bad')+'">'+fmtUsd(ag.usd)+'</div><div class="hn">'+ag.list.length+' işlem</div>':'')+'</div>';
   }
   document.getElementById('hcGrid').innerHTML=html;
+}
+/* ==================== ANA SAYFA · MINI TAKVİM · GERÇEK VERİ (düzeltme — bu da CANLI) ==================== */
+async function shiftHomeMonthReal(d){HM_MONTH.m+=d; if(HM_MONTH.m<1){HM_MONTH.m=12;HM_MONTH.y--;} if(HM_MONTH.m>12){HM_MONTH.m=1;HM_MONTH.y++;} await renderHomeCalendarReal();}
+async function renderHomeCalendarReal(){
+  if(CAL_REAL_LIST===null) await loadCalendarReal();
+  const tag=document.getElementById('hcLiveTag');
+  const list=CAL_REAL_LIST||[];
+  if(tag) tag.textContent = list.length===0 ? 'VERİ YOK' : 'CANLI';
+  const {y,m}=HM_MONTH;
+  const first=new Date(y,m-1,1), startDow=(first.getDay()+6)%7;
+  const days=new Date(y,m,0).getDate();
+  const dowNames=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+  const ym=y+'-'+String(m).padStart(2,'0');
+  const monthTrades=list.filter(t=>t.date.slice(0,7)===ym);
+  const netUsd=monthTrades.reduce((s,t)=>s+t.usd,0);
+  const haveR=monthTrades.some(t=>t.r!=null);
+  const netR=haveR?monthTrades.reduce((s,t)=>s+(t.r||0),0):null;
+  const hc=document.getElementById('hcTotal');
+  if(!list.length){
+    hc.dataset.usd='—'; hc.dataset.r=''; hc.className='v mv num';
+  } else {
+    hc.dataset.usd=fmtUsd(netUsd); hc.dataset.r=haveR?fmtR(netR):''; hc.className='v mv num '+(netUsd>=0?'good':'bad');
+  }
+  document.getElementById('hcCount').textContent=monthTrades.length;
+  const monthNames=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  document.getElementById('hcMonthLbl').textContent=monthNames[m-1]+' '+y;
+  document.getElementById('hcDow').innerHTML=dowNames.map(n=>'<div class="hdow">'+n+'</div>').join('');
+  const dateKeys=[...new Set(monthTrades.map(t=>t.date))];
+  const monthMaxR=Math.max(1,...dateKeys.map(ds=>{const ag=dayAggReal(ds); return Math.abs(ag.r||ag.usd);}),1);
+  let html='';
+  for(let i=0;i<startDow;i++) html+='<div class="hcell empty-day"></div>';
+  for(let d=1;d<=days;d++){
+    const ds=ym+'-'+String(d).padStart(2,'0');
+    const ag=dayAggReal(ds);
+    let bg='var(--panel2)';
+    if(ag.list.length){
+      const inten=Math.min(1,Math.abs(ag.r||ag.usd)/monthMaxR);
+      bg='color-mix(in srgb, '+(ag.usd>=0?'var(--good)':'var(--bad)')+' '+Math.round(14+inten*42)+'%, var(--panel2))';
+    }
+    html+='<div class="hcell'+(ds===todayStr()?' today':'')+'" style="background:'+bg+';cursor:pointer" onclick="openDayReal(\''+ds+'\')"><div class="d">'+d+'</div>'+(ag.list.length?'<div class="hv num '+(ag.usd>=0?'good':'bad')+'">'+fmtUsd(ag.usd)+'</div><div class="hn">'+ag.list.length+' işlem</div>':'')+'</div>';
+  }
+  document.getElementById('hcGrid').innerHTML=html;
+  applyMode();
 }
 function hhmm(mins){const h=Math.floor(mins/60),m=Math.round(mins%60);return h+'s '+m+'d';}
 function sideAnalysis(side,color){
@@ -2620,6 +2663,90 @@ function renderPerfOverview(){
 }
 function renderHeatmap(){
   const grid={}; TRADES.forEach(t=>{const d=new Date(t.date+'T00:00:00'); const dow=d.getDay(); const h=+t.tin.split(':')[0]; const k=dow+'-'+h; grid[k]=(grid[k]||0)+t.usd;});
+  const max=Math.max(1,...Object.values(grid).map(Math.abs));
+  const days=['Pz','Pt','Sa','Ça','Pe','Cu','Ct'];
+  let html='<div class="hd"></div>'; for(let h=0;h<24;h++) html+='<div class="hh">'+(h%3===0?h:'')+'</div>';
+  for(let dow=0;dow<7;dow++){
+    html+='<div class="hd">'+days[dow]+'</div>';
+    for(let h=0;h<24;h++){
+      const v=grid[dow+'-'+h];
+      const bg=v===undefined?'var(--panel2)':'color-mix(in srgb, '+(v>=0?'var(--good)':'var(--bad)')+' '+Math.round(20+Math.abs(v)/max*60)+'%, var(--panel2))';
+      html+='<div class="heatcell" style="background:'+bg+'" title="'+days[dow]+' '+h+':00'+(v?' · '+fmtUsd(v):'')+'"></div>';
+    }
+  }
+  document.getElementById('heatGrid').innerHTML=html;
+}
+
+/* ==================== PERFORMANS · GENEL BAKIŞ · GERÇEK VERİ (Step 3, UIV2-2) ==================== */
+let PERFOV_REAL_LOADED=false;
+async function renderPerfOverviewReal(){
+  if(!PERFOV_REAL_LOADED){
+    if(JOURNAL_REAL_RAW===null) await loadJournalReal(); else await getClosedTradesReal();
+    PERFOV_REAL_LOADED=true;
+  }
+  const tag=document.getElementById('pOvLiveTag');
+  const all=JOURNAL_REAL_RAW||[];
+  if(!all.length){
+    if(tag){ tag.textContent = JOURNAL_REAL_RAW&&JOURNAL_REAL_RAW.length===0 ? 'VERİ YOK':'CANLI'; }
+    document.getElementById('pOvRange').textContent='Gerçek işlem yok veya veri yok';
+    ['heroExp','fourNet','fourPF','fourWR','fourPayoff'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent='—';});
+    ['heroLo','heroHi','fourTrades','fourAvgWL','moneyHead','moneyFormula'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent='';});
+    ['heroHist','equitySpark','moneyWinBar','moneyLossBar'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML='';});
+    document.getElementById('heroNote').innerHTML='Gerçek işlem birikimi yok.';
+    document.getElementById('heroRangeI').style.left='50%';
+    document.getElementById('fourWRbar').style.width='0%';
+    ['teaserCore','teaserRisk','teaserDynamics','teaserTiming'].forEach(id=>{document.getElementById(id).innerHTML='—';});
+    document.getElementById('heatGrid').innerHTML='<div class="empty">Veri yok</div>';
+    return;
+  }
+  const haveR=JOURNAL_REAL_RISKUSDT!=null;
+  const sorted=[...all].sort((a,b)=>(a.entry_ms||0)-(b.entry_ms||0));
+  const first=istDate(sorted[0].entry_ms), last=istDate(sorted[sorted.length-1].exit_ms||sorted[sorted.length-1].entry_ms);
+  document.getElementById('pOvRange').textContent=all.length+' işlem · '+first.date.split('-').reverse().join('.')+' – '+last.date.split('-').reverse().join('.')+' · dolar bazında';
+  const netUsd=all.reduce((s,t)=>s+t.realized_usdt,0);
+  const exp=netUsd/all.length;
+  const wins=all.filter(t=>t.realized_usdt>0), losses=all.filter(t=>t.realized_usdt<=0);
+  const wr=100*wins.length/all.length;
+  const avgWin=wins.length?wins.reduce((s,t)=>s+t.realized_usdt,0)/wins.length:0;
+  const avgLoss=losses.length?Math.abs(losses.reduce((s,t)=>s+t.realized_usdt,0)/losses.length):0;
+  const payoff=avgLoss?avgWin/avgLoss:0;
+  const grossWin=wins.reduce((s,t)=>s+t.realized_usdt,0), grossLoss=Math.abs(losses.reduce((s,t)=>s+t.realized_usdt,0));
+  const pf=grossLoss?grossWin/grossLoss:(grossWin>0?99:0);
+  document.getElementById('heroExp').textContent=fmtUsd(exp); document.getElementById('heroExp').className='hero-num num '+(exp>=0?'good':'bad');
+  const vals=all.map(t=>t.realized_usdt); const lo=Math.min(...vals), hi=Math.max(...vals);
+  document.getElementById('heroLo').textContent=fmtUsd(lo); document.getElementById('heroHi').textContent=fmtUsd(hi);
+  document.getElementById('heroRangeI').style.left=(Math.min(96,Math.max(2,((exp-lo)/((hi-lo)||1))*100)))+'%';
+  document.getElementById('heroNote').innerHTML=all.length<30
+    ? '<b>Az örnek.</b> '+all.length+' gerçek işlemle istatistiksel anlamlılık yorumu yapılmaz; bu sadece o işlemlerin gerçek ortalamasıdır.'
+    : 'Gerçek '+all.length+' işlemin ortalama beklentisi gösteriliyor.';
+  document.getElementById('heroHist').innerHTML=barsSVG(vals,260,70,'var(--good)');
+  document.getElementById('fourNet').textContent=fmtUsd(netUsd); document.getElementById('fourNet').className='val mv num '+(netUsd>=0?'good':'bad');
+  document.getElementById('fourTrades').textContent=all.length+' işlem';
+  document.getElementById('fourPF').textContent=pf.toFixed(2)+'×';
+  document.getElementById('fourWR').textContent='%'+wr.toFixed(1);
+  document.getElementById('fourWRbar').style.width=wr+'%';
+  document.getElementById('fourPayoff').textContent=avgLoss?payoff.toFixed(2)+'×':'—';
+  document.getElementById('fourAvgWL').textContent='ort. kazanç '+fmtUsd(avgWin)+' · ort. kayıp -$'+avgLoss.toFixed(2);
+  let cum=0; const eq=sorted.map(t=>{cum+=t.realized_usdt; return cum;});
+  document.getElementById('equitySpark').innerHTML=lineSVG(eq,560,70,'var(--acc)');
+  document.getElementById('moneyHead').textContent='Kazananlar işlem başına '+fmtUsd(avgWin)+' getiriyor, kaybedenler -$'+avgLoss.toFixed(2)+' götürüyor';
+  const mmax=Math.max(avgWin,avgLoss)||1;
+  document.getElementById('moneyWinBar').innerHTML='<i style="width:'+(avgWin/mmax*100)+'%;background:var(--good)">'+fmtUsd(avgWin)+'</i>';
+  document.getElementById('moneyLossBar').innerHTML='<i style="width:'+(avgLoss/mmax*100)+'%;background:var(--bad)">-$'+avgLoss.toFixed(2)+'</i>';
+  document.getElementById('moneyFormula').textContent=fmtUsd(avgWin)+' × %'+wr.toFixed(0)+'  −  $'+avgLoss.toFixed(2)+' × %'+(100-wr).toFixed(0)+'  =  '+fmtUsd(exp)+' / işlem';
+  document.getElementById('teaserCore').innerHTML=pf.toFixed(2)+'× <span class="mut" style="font-size:11px;font-weight:400">profit factor</span>';
+  let peak=0,bal=0,maxDD=0; sorted.forEach(t=>{bal+=t.realized_usdt;peak=Math.max(peak,bal);maxDD=Math.min(maxDD,bal-peak);});
+  document.getElementById('teaserRisk').innerHTML=fmtUsd(maxDD)+' <span class="mut" style="font-size:11px;font-weight:400">maks düşüş</span>';
+  const wk={}; sorted.forEach(t=>{const dt=new Date(istDate(t.entry_ms).date+'T00:00:00'); const onejan=new Date(dt.getFullYear(),0,1); const wn=Math.ceil((((dt-onejan)/86400000)+onejan.getDay()+1)/7); wk[dt.getFullYear()+'-'+wn]=true;});
+  document.getElementById('teaserDynamics').innerHTML=Object.keys(wk).length+' <span class="mut" style="font-size:11px;font-weight:400">aktif hafta</span>';
+  const hourCounts={}; all.forEach(t=>{const h=+istDate(t.entry_ms).hm.split(':')[0]; hourCounts[h]=(hourCounts[h]||0)+t.realized_usdt;});
+  const bestHour=Object.keys(hourCounts).sort((a,b)=>hourCounts[b]-hourCounts[a])[0];
+  document.getElementById('teaserTiming').innerHTML=(bestHour!=null?bestHour+':00':'—')+' <span class="mut" style="font-size:11px;font-weight:400">en iyi saat</span>';
+  renderHeatmapReal(all);
+  applyMode();
+}
+function renderHeatmapReal(all){
+  const grid={}; all.forEach(t=>{const ds=istDate(t.entry_ms); const d=new Date(ds.date+'T00:00:00'); const dow=d.getDay(); const h=+ds.hm.split(':')[0]; const k=dow+'-'+h; grid[k]=(grid[k]||0)+t.realized_usdt;});
   const max=Math.max(1,...Object.values(grid).map(Math.abs));
   const days=['Pz','Pt','Sa','Ça','Pe','Cu','Ct'];
   let html='<div class="hd"></div>'; for(let h=0;h<24;h++) html+='<div class="hh">'+(h%3===0?h:'')+'</div>';
@@ -5672,7 +5799,7 @@ document.querySelectorAll('#side nav a').forEach(a=>a.addEventListener('click',e
   const go=a.dataset.go;
   if(go==='islemler'){ if(JOURNAL_REAL_RAW===null) loadJournalReal(); else renderJournalReal(); }
   else if(go==='takvim') renderTakvim();
-  else if(go==='perf-overview') renderPerfOverview();
+  else if(go==='perf-overview') renderPerfOverviewReal();
   else if(go==='perf-core') renderCore();
   else if(go==='perf-risk') renderPerfRisk();
   else if(go==='perf-dynamics') renderPerfDynamics();
