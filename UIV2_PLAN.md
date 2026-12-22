@@ -70,6 +70,9 @@ Son güncelleme: 22.12.2026 · Dal: **`ui-v2`** (kaynak: `mqtp-data011`) · `mai
     belirsiz-durum için onaylı yeniden gönderim akışıyla) ve "Test e-postası gönder" gerçek SMTP/Gmail'e gidiyor
     (kullanıcı onayıyla: "bağla her şey çalışsın"); Otomatik Backtest gerçek altyapısı olmadığı için dokunulmadı.
     **UIV2-4 tamamlandı.**
+13. **Stratejiler — Temel/Teknik (UIV2-3a, 22.12.2026) — ✅ okuma BİTTİ**: bkz. yukarıdaki "E." bölümü — gerçek
+    `/api/strategies` roster + `/api/strategies/<sid>` detay (ayarlar, güven skoru, T26 aşama hunisi, T27 ayar
+    geçmişi) bağlandı; aktif/pasif ve ayar kaydetme canlı stratejiyi değiştirdiği için kasıtlı bağlanmadı.
 
 **Kasıtlı ÖRNEK bırakılanlar (karar + gerekçe yazılı kaldı):**
 - Haberler'deki "Haber & Ekonomik Takvim" tablosu (Gerçekleşen/Beklenti/Önceki) — Memobot'un gerçek
@@ -98,7 +101,7 @@ onaysız olanlar `ui-v2`'de serbestçe ilerletilebilir (yine de **main'e sadece 
 | 3 | **UIV2-4** Backtest & Raporlar — 4 sayfa (F) | Yok | Evet — backtest başlatma/e-posta gönderimi soruldu, onaylandı | ✅ **BİTTİ (22.12.2026)** — Backtest Dashboard+Manuel tam okuma+yazma; Rapor Merkezi okuma+gerçek gönderim; Otomatik sekmesi gerçek altyapısı olmadığı için dokunulmadı |
 | 4 | **UIV2-6** Kontrol / System Control Room (B) | **Yok** — `/api/health`+`/api/metrics` zaten gerçek; sadece hangi düğümün bunlarla eşleneceği bir kapsam kararı | **Evet** — hangi düğümler gerçeğe taşınsın | Şimdi yapılabilir, MQTP'yi beklemiyor |
 | 5 | **UIV2-8** Ayarlar (H) | **Yok** — mevcut risk ayarları (`risk_per_trade_pct` vb.) zaten gerçek ve `main`'de yaşıyor | **Evet** — hangi alan salt-okunur/yazılabilir | Şimdi yapılabilir, MQTP'yi beklemiyor; hassas olduğu için en son yapılması öneriliyor ama bağımlılıktan değil, risk yüzünden |
-| 6 | **UIV2-3a** Stratejiler (E, yarısı) | **Yok** — `/api/strategies` (S01–S21 roster) zaten gerçek, canlıda çalışıyor | Hayır | Şimdi yapılabilir |
+| 6 | **UIV2-3a** Stratejiler (E, yarısı) | Yok | Hayır (yazma hariç) | ✅ **BİTTİ (22.12.2026)** — okuma tam gerçek; aktif/pasif + ayar kaydetme canlı stratejiyi değiştirdiği için bağlanmadı, ayrı onay gerekir |
 | — | *(bekleme noktası)* | **RES fazı** (şu an tamamen "Planlandı": RES-001 model envanteri/arayüzü, RES-002 kayıtlar, RES-008 araştırma paneli) bitmeden `statlib`'teki 35 modelin (SM01–35) gösterilecek bir "durum paneli" API'si yok | — | — |
 | 7 | **UIV2-3b** İstatistik Kütüphanesi (E, diğer yarısı) | **RES fazı** (özellikle RES-001/002/008) tamamlanınca | Hayır | RES bitmeden yapılırsa ya gösterilecek gerçek veri olmaz ya da ham/kararsız iç verilere doğrudan erişmek gerekir — istenmez |
 | — | *(bekleme noktası)* | **REP fazı** (REP-001 model registry paneli, REP-002 champion-challenger) RES'in üstüne kurulu | — | — |
@@ -136,9 +139,12 @@ Kendi ekranında zaten "canlı API'ye bağlı değil, MQTP belgelerinden" diye a
 veri eklensin mi (ör. gerçek model/registry durumu `/api/stats/models`, `/api/coordinator`) yoksa statik belge
 kaynaklı kalsın mı — **karar kullanıcıya ait**, sorulmadan değiştirilmeyecek.
 
-### E. Stratejiler, İstatistik Kütüphanesi — hiç incelenmedi
-Muhtemel gerçek API'ler: `/api/strategies`, `/api/stats/models` (bu oturumda sadece isim olarak görüldü, şekli
-incelenmedi — ilk adım bu).
+### E. Stratejiler (Temel/Teknik) — ✅ okuma BİTTİ (22.12.2026); İstatistik Kütüphanesi (ayrı yarı) — hâlâ incelenmedi
+**Stratejiler**: `/api/strategies` (roster: aktif/pasif, gerçek canlı ayarlar, güven skoru, uyarlanabilir rejim) ve
+`/api/strategies/<sid>` (detay: açıklama/kurallar, güven skoru + net P&L/ort.R, açık pozisyonlar, T26 aşama hunisi,
+son değerlendirme/sinyal/işlem, T27 ayar geçmişi) tam okuma olarak bağlandı. Yazma tarafı (aktif/pasif, toplu aç/kapa,
+ayar kaydetme/versiyon) **kasıtlı bağlanmadı** — gerçek canlı stratejiyi değiştiriyor, Kontrol/Ayarlar gibi ayrı onay
+gerektirir. Eski "İstatistik Kütüphanesi" (`/api/stats/models`) hâlâ tamamen örnek/kurgusal, henüz incelenmedi.
 
 ### F. Backtest & Raporlar (4 alt sayfa) — ✅ BİTTİ (22.12.2026), beklenenden büyük çıktı
 İlk tahminin aksine burada 3 ayrı şey vardı:
