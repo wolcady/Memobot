@@ -57,14 +57,21 @@ Son güncelleme: 22.12.2026 · Dal: **`ui-v2`** (kaynak: `mqtp-data011`) · `mai
 10. **Performans > Genel Bakış (UIV2-2'nin ilk sayfası)**: Net Sonuç/Profit Factor/Kazanma Oranı/Payoff,
     equity eğrisi, "Para Nereden Geliyor" kazanan/kaybeden ortalamaları, Gün×Saat performans haritası ve
     alt bölüm önizleme sayıları gerçek kapanmış işlemlerden. Az örnekte "edge pozitif" gibi iddialı dil
-    kaldırıldı, yerine dürüst "az örnekle anlamlılık yorumu yapılmaz" notu kondu. Alt bölümler (Core/Risk/
-    Dynamics/Timing/AI Insights/Summaries) henüz ÖRNEK — sırada.
+    kaldırıldı, yerine dürüst "az örnekle anlamlılık yorumu yapılmaz" notu kondu.
+11. **Performans > Core/Risk/Dynamics/Timing/AI Insights/Summaries (UIV2-2 tamamlandı, 22.12.2026)**: kalan 6
+    alt sayfa da gerçek veriye bağlandı — varlık lider tablosu, PF gelişimi, aylık dağılım, bootstrap (az
+    örnekte uyarılı), toparlanma faktörü, seri analizleri, saatlik/oturum performansı, AI Insights şablonları
+    gerçek istatistiklerden, haftalık/dönemsel özetler (günlük zarar limiti aşımı artık gerçek kontrol).
+    Timing sayfasındaki "Haber Penceresi İçi/Dışı" kasıtlı ÖRNEK bırakıldı (gerçek haber/olay etiketleme yok).
+    **UIV2-2 (7/7 sayfa) tamamlandı.**
 
 **Kasıtlı ÖRNEK bırakılanlar (karar + gerekçe yazılı kaldı):**
 - Haberler'deki "Haber & Ekonomik Takvim" tablosu (Gerçekleşen/Beklenti/Önceki) — Memobot'un gerçek
   `/api/news/*` uçları kaynak/duyarlılık bazlı, makro takvim formatı değil; yapısal uyuşmazlık.
 - Risk ekranındaki "Değiştirilebilir Risk Politikası" formu, "Zorunlu Risk Kapıları", "Politika Kayıt Geçmişi" —
   bunlar zaten baştan beri dürüst UNKNOWN/örnek placeholder, uydurma değildi; dokunulmadı.
+- Performans > Timing'deki "Haber Penceresi İçi/Dışı" — gerçek haber/olay etiketleme yok (bkz. yukarıdaki madde),
+  yapısal uyuşmazlık Haberler'deki tabloyla aynı.
 
 ## Fazlar (kalan işlerin sırası) — MQTP faz bağımlılıklarıyla
 
@@ -81,7 +88,7 @@ onaysız olanlar `ui-v2`'de serbestçe ilerletilebilir (yine de **main'e sadece 
 | Sıra | İş | MQTP bağımlılığı | Onay | Neden |
 |---|---|---|---|---|
 | 1 | ✅ **UIV2-1** Gün Detayı ekranı (A) — **BİTTİ** (22.12.2026) | **Yok** — zaten gerçek olan `/api/trades`, `/api/trades/decision`, `/api/trades/candles` kullanıyor | Hayır | Tamamlandı, `ui-v2`'ye pushlandı |
-| 2 | **UIV2-2** Performans alt sayfaları — 7 (C) | **Yok** — aynı gerçek `/api/trades`+`/api/risk/panel` | Hayır | ✅ Genel Bakış bitti (22.12.2026); Core/Risk/Dynamics/Timing/AI Insights/Summaries (6 sayfa) kaldı |
+| 2 | ✅ **UIV2-2** Performans alt sayfaları — 7 (C) — **BİTTİ (22.12.2026)** | **Yok** — aynı gerçek `/api/trades`+`/api/risk/panel` | Hayır | Tamamlandı, `ui-v2`'ye pushlandı |
 | 3 | **UIV2-4** Backtest & Raporlar — 4 sayfa (F) | **Yok** — `main`'de zaten gerçek: bulut optimizasyonu, `optimizer/gates.py`, `memobot/tuner.py`, sürüm geçmişi paneli (`MQTP_DEVAM.md`'deki "main'de, canlı" listesi) | Hayır | Şimdi yapılabilir, gösterilecek gerçek veri zaten üretiliyor |
 | 4 | **UIV2-6** Kontrol / System Control Room (B) | **Yok** — `/api/health`+`/api/metrics` zaten gerçek; sadece hangi düğümün bunlarla eşleneceği bir kapsam kararı | **Evet** — hangi düğümler gerçeğe taşınsın | Şimdi yapılabilir, MQTP'yi beklemiyor |
 | 5 | **UIV2-8** Ayarlar (H) | **Yok** — mevcut risk ayarları (`risk_per_trade_pct` vb.) zaten gerçek ve `main`'de yaşıyor | **Evet** — hangi alan salt-okunur/yazılabilir | Şimdi yapılabilir, MQTP'yi beklemiyor; hassas olduğu için en son yapılması öneriliyor ama bağımlılıktan değil, risk yüzünden |
@@ -111,14 +118,12 @@ sinyal puanlama, haber politikası vb.) için tek-tek gerçek sinyal yok — bun
 yanıltıcı olur. **Öneri:** yalnız gerçek karşılığı olan düğümleri (health checks ile eşleşenler) gerçek yap, geri
 kalanını "örnek senaryo" etiketiyle bırak; hangi düğümlerin gerçeğe taşınacağı kullanıcı onayı gerektirir.
 
-### C. Performans alt sayfaları (7 adet)
-`perf-overview` ✅ **TAMAMLANDI** (22.12.2026) — `renderPerfOverviewReal()`, `JOURNAL_REAL_RAW`'dan Net Sonuç/PF/
-Kazanma/Payoff/Equity/Gün×Saat ısı haritası. Kalan 6: `perf-core`, `perf-risk`, `perf-dynamics`, `perf-timing`,
-`perf-ai`, `perf-summaries` — hiç incelenmedi. Muhtemelen çoğu zaten `getClosedTradesReal()`/`getRiskPanelReal()`
-önbelleğinden türetilebilir (aynı R-türetme formülüyle); her sayfanın kartları tek tek incelenip hangisinin gerçek
-API karşılığı olduğu (`/api/stats/models`, `/api/metrics` vb.) çıkarılmalı. `perf-core`'daki "Bootstrap" ve
-`perf-ai`'daki "AI Insights" gibi bazı kartlar yapısal olarak sahte-örneklem/üretken metin gerektirdiğinden muhtemelen
-kasıtlı ÖRNEK kalacak — her kart için ayrı karar gerekecek.
+### C. Performans alt sayfaları (7 adet) — ✅ TAMAMLANDI (22.12.2026)
+Tüm 7 sayfa (`perf-overview`, `perf-core`, `perf-risk`, `perf-dynamics`, `perf-timing`, `perf-ai`, `perf-summaries`)
+gerçek veriye bağlandı — bkz. "Bitti" listesi madde 10-11. Bootstrap ve AI Insights da dahil: uydurma örneklem
+yerine gerçek kapanmış işlemler üzerinde çalışıyorlar, sadece az örnekte dürüst temkin notu ekleniyor (bu, verinin
+sahte olması değil, istatistiksel yorumun temkinli olması gerektiği anlamına geliyor). Tek istisna: Timing'deki
+"Haber Penceresi İçi/Dışı" — gerçek haber/olay etiketleme olmadığı için kasıtlı ÖRNEK bırakıldı.
 
 ### D. Quant Lab — kullanıcı onayı gerekiyor
 Kendi ekranında zaten "canlı API'ye bağlı değil, MQTP belgelerinden" diye açıkça yazıyor (dürüst). Kısmen gerçek
