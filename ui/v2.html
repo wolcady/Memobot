@@ -960,7 +960,7 @@ body.cs-line .lyr-closeline{display:block}
   <!-- PERFORMANS: CORE -->
   <section class="scr" id="scr-perf-core">
     <div class="perf-eyebrow">PERFORMANS</div>
-    <h2 style="font-size:22px;margin:4px 0 2px">Core <span class="tag">ÖRNEK</span></h2>
+    <h2 style="font-size:22px;margin:4px 0 2px">Core <span class="livetag" id="coreLiveTag">CANLI</span></h2>
     <div class="mut" style="font-size:12.5px;margin-bottom:16px">Edge gerçek mi ve neyden oluşuyor · <span id="coreN"></span></div>
 
     <div class="panel">
@@ -972,7 +972,7 @@ body.cs-line .lyr-closeline{display:block}
       <div class="panel"><h3>Aya Göre Sonuç Dağılımı</h3><div class="mut" style="font-size:11.5px;margin-bottom:6px" id="outcomeMixHead"></div><div id="outcomeMix"></div></div>
     </div>
     <div class="panel">
-      <h3>Edge Gerçek mi? (Bootstrap) <span class="tag">ÖRNEK</span></h3>
+      <h3>Edge Gerçek mi? (Bootstrap) <span class="livetag">CANLI</span></h3>
       <div class="mut" style="font-size:12px;margin-bottom:8px" id="bootstrapHead"></div>
       <div id="bootstrapChart"></div>
       <p class="mut" style="font-size:11px;margin-top:6px">20 örnek işlemden basit yeniden-örnekleme — gerçek sistemde çok daha fazla işlemle istatistiksel olarak güçlenecek.</p>
@@ -986,7 +986,7 @@ body.cs-line .lyr-closeline{display:block}
   <!-- PERFORMANS: RISK -->
   <section class="scr" id="scr-perf-risk">
     <div class="perf-eyebrow">PERFORMANS</div>
-    <h2 style="font-size:22px;margin:4px 0 2px">Risk <span class="tag">ÖRNEK</span></h2>
+    <h2 style="font-size:22px;margin:4px 0 2px">Risk <span class="livetag" id="riskPgLiveTag">CANLI</span></h2>
     <div class="mut" style="font-size:12.5px;margin-bottom:16px">Düşüşler, kayıp büyüklüğü, pozisyon boyutu ve uç değerler · <span id="riskN"></span></div>
     <div class="grid4">
       <div class="card"><div class="lbl">Toparlanma Faktörü</div><div class="val" id="rfVal"></div><div class="ctx">Brüt kâr / maks düşüş ($)</div></div>
@@ -995,7 +995,7 @@ body.cs-line .lyr-closeline{display:block}
       <div class="card"><div class="lbl">Aktif Gün</div><div class="val" id="activeDaysVal"></div><div class="ctx">İşlem yapılan gün</div></div>
     </div>
     <div class="perfgrid2">
-      <div class="panel"><h3>En Kötü Seriler <span class="tag">ÖRNEK</span></h3><div class="mut" style="font-size:12px;margin-bottom:6px" id="worstStretchHead"></div><div id="worstStretch"></div></div>
+      <div class="panel"><h3>En Kötü Seriler <span class="livetag">CANLI</span></h3><div class="mut" style="font-size:12px;margin-bottom:6px" id="worstStretchHead"></div><div id="worstStretch"></div></div>
       <div class="panel"><h3>Plana Göre Kayıp Büyüklüğü</h3><div class="mut" style="font-size:12px;margin-bottom:6px" id="lossPlanHead"></div><div id="lossPlan"></div></div>
     </div>
     <div class="perfgrid2">
@@ -1007,7 +1007,7 @@ body.cs-line .lyr-closeline{display:block}
   <!-- PERFORMANS: DYNAMICS -->
   <section class="scr" id="scr-perf-dynamics">
     <div class="perf-eyebrow">PERFORMANS</div>
-    <h2 style="font-size:22px;margin:4px 0 2px">Dynamics <span class="tag">ÖRNEK</span></h2>
+    <h2 style="font-size:22px;margin:4px 0 2px">Dynamics <span class="livetag" id="dynLiveTag">CANLI</span></h2>
     <div class="mut" style="font-size:12.5px;margin-bottom:16px">İşlemden işleme, haftadan haftaya nasıl değişiyor · <span id="dynN"></span></div>
     <div class="panel">
       <h3>Tempo vs Edge</h3>
@@ -1028,7 +1028,7 @@ body.cs-line .lyr-closeline{display:block}
   <!-- PERFORMANS: TIMING -->
   <section class="scr" id="scr-perf-timing">
     <div class="perf-eyebrow">PERFORMANS</div>
-    <h2 style="font-size:22px;margin:4px 0 2px">Timing <span class="tag">ÖRNEK</span></h2>
+    <h2 style="font-size:22px;margin:4px 0 2px">Timing <span class="livetag" id="timingLiveTag">CANLI</span></h2>
     <div class="mut" style="font-size:12.5px;margin-bottom:16px">Takvim ve saat: edge ne zaman ortaya çıkıyor</div>
     <div class="panel">
       <h3>Saatlik Performans <span class="mut" style="font-weight:400;font-size:12px" id="bestHourLbl"></span></h3>
@@ -1036,14 +1036,14 @@ body.cs-line .lyr-closeline{display:block}
     </div>
     <div class="perfgrid2">
       <div class="panel"><h3>Oturuma Göre Sonuç</h3><div id="sessBars"></div></div>
-      <div class="panel"><h3>Haber Penceresi İçi / Dışı</h3><p class="mut" style="font-size:11.5px;margin:0 0 8px">Haber Ajanı'nın EVENT_GATED_V1 penceresine göre karşılaştırma</p><div id="newsWindow"></div></div>
+      <div class="panel"><h3>Haber Penceresi İçi / Dışı <span class="tag">ÖRNEK</span></h3><p class="mut" style="font-size:11.5px;margin:0 0 8px">Haber Ajanı'nın EVENT_GATED_V1 penceresine göre karşılaştırma — gerçek haber/olay etiketleme bağlanana kadar örnek</p><div id="newsWindow"></div></div>
     </div>
   </section>
 
   <!-- PERFORMANS: AI INSIGHTS -->
   <section class="scr" id="scr-perf-ai">
     <div class="perf-eyebrow">PERFORMANS</div>
-    <h2 style="font-size:22px;margin:4px 0 2px">AI Insights <span class="tag">ÖRNEK</span></h2>
+    <h2 style="font-size:22px;margin:4px 0 2px">AI Insights <span class="livetag" id="aiLiveTag">CANLI</span></h2>
     <div class="mut" style="font-size:12.5px;margin-bottom:16px">Orkestratör'ün 20 örnek işlemden çıkardığı gözlemler — gerçek sistemde ajan kayıtlarından üretilecek</div>
     <div id="aiInsights"></div>
   </section>
@@ -1051,7 +1051,7 @@ body.cs-line .lyr-closeline{display:block}
   <!-- PERFORMANS: SUMMARIES -->
   <section class="scr" id="scr-perf-summaries">
     <div class="perf-eyebrow">PERFORMANS</div>
-    <h2 style="font-size:22px;margin:4px 0 2px">Summaries <span class="tag">ÖRNEK</span></h2>
+    <h2 style="font-size:22px;margin:4px 0 2px">Summaries <span class="livetag" id="summLiveTag">CANLI</span></h2>
     <div class="mut" style="font-size:12.5px;margin-bottom:16px">Otomatik haftalık / aylık özetler</div>
     <div class="perfgrid2" id="summaryCards"></div>
   </section>
@@ -2971,6 +2971,286 @@ function renderPerfSummaries(){
   document.getElementById('summaryCards').innerHTML=
     '<div class="panel"><h3>Bu Hafta</h3><div class="val '+(lwUsd>=0?'good':'bad')+'" style="font-size:22px;margin-bottom:6px">'+fmtUsd(lwUsd)+'</div><p class="mut" style="font-size:12.5px">'+lw.length+' işlem yapıldı, '+lw.filter(t=>t.r>0).length+' kazanç ile sonuçlandı. En aktif sembol '+(lw.length?[...new Set(lw.map(t=>t.sym))][0]:'—')+'.</p></div>'+
     '<div class="panel"><h3>Bu Ay</h3><div class="val '+(monthUsd>=0?'good':'bad')+'" style="font-size:22px;margin-bottom:6px">'+fmtUsd(monthUsd)+'</div><p class="mut" style="font-size:12.5px">'+TRADES.length+' işlemde %'+wr.toFixed(0)+' kazanma oranı. Bot, günlük -1.5R kayıp limitini bu ay hiç aşmadı.</p></div>';
+}
+
+/* ==================== PERFORMANS · CORE/RISK/DYNAMICS/TIMING/AI/SUMMARIES · GERÇEK VERİ (UIV2-2 devamı) ==================== */
+function fmtRorDash(r){ return r==null?'—':fmtR(r); }
+async function ensurePerfRealData(){
+  if(JOURNAL_REAL_RAW===null) await loadJournalReal();
+  if(RISK_PANEL_PROMISE==null) await getRiskPanelReal();
+  return {all: JOURNAL_REAL_RAW||[], haveR: JOURNAL_REAL_RISKUSDT!=null};
+}
+function perfRTrade(t){ return JOURNAL_REAL_RISKUSDT!=null ? (t.realized_usdt/JOURNAL_REAL_RISKUSDT) : null; }
+function perfHoldHours(t){ return (t.exit_ms && t.entry_ms) ? (t.exit_ms-t.entry_ms)/3600000 : 0; }
+function perfEmptyNote(elId,msg){ const e=document.getElementById(elId); if(e) e.innerHTML='<div class="empty">'+(msg||'Yeterli gerçek işlem yok')+'</div>'; }
+
+/* ---- performans: core (gerçek) ---- */
+async function renderCoreReal(){
+  const {all,haveR}=await ensurePerfRealData();
+  document.getElementById('coreN').textContent=all.length+' gerçek işlem'+(all.length<20?' · az örnek':'');
+  if(!all.length){ document.getElementById('coreLiveTag').textContent='VERİ YOK';
+    ['lbBody'].forEach(id=>document.getElementById(id).innerHTML='');
+    perfEmptyNote('pfEvo');perfEmptyNote('outcomeMix');perfEmptyNote('bootstrapChart');perfEmptyNote('marginChart');perfEmptyNote('anatomyBox');
+    return; }
+  const bySym={}; all.forEach(t=>{(bySym[t.symbol]=bySym[t.symbol]||[]).push(t);});
+  const rows=Object.keys(bySym).map(sym=>{
+    const list=bySym[sym]; const pnl=list.reduce((s,t)=>s+t.realized_usdt,0); const wr=100*list.filter(t=>t.realized_usdt>0).length/list.length;
+    const rs=list.map(perfRTrade); const expR=haveR?rs.reduce((a,b)=>a+b,0)/rs.length:null;
+    return {sym,n:list.length,wr,pnl,expR,avgRisk:haveR?JOURNAL_REAL_RISKUSDT:null};
+  });
+  renderLbTableReal(rows);
+  document.querySelectorAll('#lbTabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#lbTabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');LB_SORT=b.dataset.v;renderLbTableReal(rows);});
+
+  const wins=all.filter(t=>t.realized_usdt>0), losses=all.filter(t=>t.realized_usdt<=0);
+  const sorted=[...all].sort((a,b)=>(a.entry_ms||0)-(b.entry_ms||0));
+  let gw=0,gl=0; const pfs=sorted.map(t=>{ if(t.realized_usdt>=0) gw+=t.realized_usdt; else gl+=Math.abs(t.realized_usdt); return gl?gw/gl:(gw>0?gw:1);});
+  document.getElementById('pfEvo').innerHTML=lineSVG(pfs,520,130,'var(--acc)');
+
+  const byMonth={}; all.forEach(t=>{const k=istDate(t.entry_ms).date.slice(0,7);(byMonth[k]=byMonth[k]||[]).push(t);});
+  const months=Object.keys(byMonth).sort();
+  const big=t=>{const r=perfRTrade(t); return r!=null?Math.abs(r)>=2:Math.abs(t.realized_usdt)>=2*Math.abs(JOURNAL_REAL_RISKUSDT||1);};
+  const scratch=t=>{const r=perfRTrade(t); return r!=null?Math.abs(r)<0.2:false;};
+  let mixHtml='<svg viewBox="0 0 520 130" width="100%" height="130" preserveAspectRatio="none">';
+  const mw=520/months.length;
+  months.forEach((m,i)=>{
+    const list=byMonth[m]; const n=list.length;
+    const segs=[
+      {c:'#c0392b',n:list.filter(t=>t.realized_usdt<0&&big(t)).length},
+      {c:'var(--bad)',n:list.filter(t=>t.realized_usdt<0&&!big(t)&&!scratch(t)).length},
+      {c:'var(--mut)',n:list.filter(t=>scratch(t)).length},
+      {c:'var(--good)',n:list.filter(t=>t.realized_usdt>0&&!big(t)&&!scratch(t)).length},
+      {c:'#0f8a5f',n:list.filter(t=>t.realized_usdt>0&&big(t)).length},
+    ];
+    let y=130;
+    segs.forEach(s=>{const h=n?(s.n/n)*130:0; y-=h; mixHtml+='<rect x="'+(i*mw+mw*0.2)+'" y="'+y+'" width="'+(mw*0.6)+'" height="'+h+'" fill="'+s.c+'"/>';});
+  });
+  mixHtml+='</svg>';
+  document.getElementById('outcomeMix').innerHTML=mixHtml;
+  document.getElementById('outcomeMixHead').textContent='%'+(100*all.filter(big).length/all.length).toFixed(0)+' işlem büyük sonuçla kapandı · büyük kayıp %'+(100*all.filter(t=>t.realized_usdt<0&&big(t)).length/all.length).toFixed(0);
+
+  if(all.length<5){
+    document.getElementById('bootstrapHead').textContent='Yeniden-örnekleme için yeterli gerçek işlem yok ('+all.length+' işlem)';
+    perfEmptyNote('bootstrapChart','Yeterli örnek yok');
+  } else {
+    const rnd=seedFromStr('bootstrap-real'); const means=[];
+    for(let i=0;i<300;i++){ let s=0; for(let j=0;j<all.length;j++){ s+=all[Math.floor(rnd()*all.length)].realized_usdt; } means.push(s/all.length); }
+    means.sort((a,b)=>a-b);
+    const pctAbove0=100*means.filter(m=>m>0).length/means.length;
+    const buckets=new Array(20).fill(0); const mn=means[0], mx=means[means.length-1], rng=(mx-mn)||1;
+    means.forEach(m=>{const idx=Math.min(19,Math.floor((m-mn)/rng*20)); buckets[idx]++;});
+    document.getElementById('bootstrapHead').textContent='%'+pctAbove0.toFixed(0)+' ihtimalle ortalama sonuç sıfırın üzerinde · %90 yeniden-örnekleme aralığı '+fmtUsd(means[Math.floor(means.length*0.05)])+' — '+fmtUsd(means[Math.floor(means.length*0.95)])+(all.length<30?' · az örnek, yorum temkinli':'');
+    document.getElementById('bootstrapChart').innerHTML=barsPosSVG(buckets,520,110,'var(--acc)');
+  }
+
+  const win=Math.min(10,sorted.length); const marginVals=[];
+  if(win>=3){
+    for(let i=win;i<=sorted.length;i++){
+      const slice=sorted.slice(i-win,i);
+      const wrw=100*slice.filter(t=>t.realized_usdt>0).length/slice.length;
+      const w=slice.filter(t=>t.realized_usdt>0), l=slice.filter(t=>t.realized_usdt<=0);
+      const aw=w.length?w.reduce((s,t)=>s+t.realized_usdt,0)/w.length:0, al=l.length?Math.abs(l.reduce((s,t)=>s+t.realized_usdt,0)/l.length):1;
+      const breakeven=100*al/(aw+al||1);
+      marginVals.push(wrw-breakeven);
+    }
+  }
+  document.getElementById('marginHead').textContent=marginVals.length?('Son '+win+' işlemde başabaşın '+(marginVals[marginVals.length-1]>=0?'+':'')+marginVals[marginVals.length-1].toFixed(1)+' puan üstünde/altında'):'Yeterli işlem yok';
+  document.getElementById('marginChart').innerHTML=marginVals.length?barsSVG(marginVals,520,110,'var(--good)'):'<div class="empty">Yeterli örnek yok</div>';
+
+  document.getElementById('anatomyHead').textContent='Ortanca kazanç '+fmtUsd(wins.length?[...wins.map(t=>t.realized_usdt)].sort((a,b)=>a-b)[Math.floor(wins.length/2)]:0)+' · ortanca kayıp '+fmtUsd(losses.length?[...losses.map(t=>t.realized_usdt)].sort((a,b)=>a-b)[Math.floor(losses.length/2)]:0);
+  document.getElementById('anatomyBox').innerHTML=boxplotRow('Kazanç',wins.map(t=>t.realized_usdt),'var(--good)')+boxplotRow('Kayıp',losses.map(t=>t.realized_usdt),'var(--bad)');
+  applyMode();
+}
+function renderLbTableReal(rows){
+  const sorted=[...rows].sort((a,b)=>{
+    if(LB_SORT==='pnl') return b.pnl-a.pnl;
+    if(LB_SORT==='exp') return (b.expR||0)-(a.expR||0);
+    if(LB_SORT==='wr') return b.wr-a.wr;
+    return b.n-a.n;
+  });
+  document.getElementById('lbBody').innerHTML=sorted.map(r=>
+    '<tr><td><b>'+r.sym+'</b></td><td class="num">'+r.n+'</td><td class="num">%'+r.wr.toFixed(0)+'</td><td class="num '+(r.pnl>=0?'good':'bad')+'">'+fmtUsd(r.pnl)+'</td><td class="num '+(r.expR!=null?(r.expR>=0?'good':'bad'):'')+'">'+fmtRorDash(r.expR)+'</td><td class="num">'+(r.avgRisk!=null?'$'+r.avgRisk.toFixed(0):'—')+'</td></tr>'
+  ).join('');
+}
+
+/* ---- performans: risk (gerçek) ---- */
+async function renderPerfRiskReal(){
+  const {all,haveR}=await ensurePerfRealData();
+  document.getElementById('riskN').textContent=all.length+' gerçek işlem';
+  if(!all.length){ document.getElementById('riskPgLiveTag').textContent='VERİ YOK';
+    ['rfVal','bestSessVal','tpdVal','activeDaysVal'].forEach(id=>document.getElementById(id).textContent='—');
+    perfEmptyNote('worstStretch');perfEmptyNote('lossPlan');perfEmptyNote('posRiskConsistency');perfEmptyNote('ddChart');
+    return; }
+  const sorted=[...all].sort((a,b)=>(a.entry_ms||0)-(b.entry_ms||0));
+  let peak=0,bal=0,maxDD=0,gross=0; sorted.forEach(t=>{bal+=t.realized_usdt; gross+=Math.max(0,t.realized_usdt); peak=Math.max(peak,bal); maxDD=Math.min(maxDD,bal-peak);});
+  document.getElementById('rfVal').textContent=maxDD? (gross/Math.abs(maxDD)).toFixed(2):'—';
+  const buckets={Asya:0,Avrupa:0,'New York':0};
+  all.forEach(t=>{const h=+istDate(t.entry_ms).hm.split(':')[0]; buckets[h<8?'Asya':h<16?'Avrupa':'New York']+=t.realized_usdt;});
+  const bestSess=Object.keys(buckets).sort((a,b)=>buckets[b]-buckets[a])[0];
+  document.getElementById('bestSessVal').textContent=bestSess;
+  const days=[...new Set(all.map(t=>istDate(t.entry_ms).date))];
+  document.getElementById('tpdVal').textContent=(all.length/days.length).toFixed(1);
+  document.getElementById('activeDaysVal').textContent=days.length;
+
+  let streak=0, worst=0, typical=[];
+  sorted.forEach(t=>{ if(t.realized_usdt<0){streak+=t.realized_usdt; worst=Math.min(worst,streak);} else {if(streak<0) typical.push(streak); streak=0;} });
+  if(streak<0) typical.push(streak);
+  const typicalAvg=typical.length?typical.reduce((a,b)=>a+b,0)/typical.length:0;
+  document.getElementById('worstStretchHead').textContent='En kötü seri '+fmtUsd(worst)+' · tipik seri '+fmtUsd(typicalAvg);
+  document.getElementById('worstStretch').innerHTML=barsSVG(typical.length?[...typical,worst]:[worst],520,110,'var(--bad)','var(--bad)');
+
+  if(haveR){
+    const lossR=all.filter(t=>t.realized_usdt<0).map(t=>Math.abs(perfRTrade(t)));
+    const planBuckets=[0,0,0,0];
+    lossR.forEach(r=>{ if(r<=1.1) planBuckets[0]++; else if(r<=1.5) planBuckets[1]++; else if(r<=2) planBuckets[2]++; else planBuckets[3]++; });
+    document.getElementById('lossPlanHead').textContent='%'+(lossR.length?(100*planBuckets[0]/lossR.length).toFixed(0):0)+' kayıp plana uygun (≤1.1R) kapandı';
+    document.getElementById('lossPlan').innerHTML=barsPosSVG(planBuckets,420,110,'var(--bad)');
+    document.getElementById('posRiskHead').textContent='Yaklaşık değer: botun güncel sabit risk ayarına göre, işlem başına ~$'+JOURNAL_REAL_RISKUSDT.toFixed(0)+' risk (geçmiş işlemler için güncel equity ile hesaplanmıştır, o zamanki gerçek risk farklı olabilir)';
+    document.getElementById('posRiskConsistency').innerHTML=barsPosSVG([0,0,all.length,0,0],420,110,'var(--acc)');
+  } else {
+    document.getElementById('lossPlanHead').textContent='Risk paneli okunamadı — R-multiple hesaplanamıyor';
+    perfEmptyNote('lossPlan','Risk verisi yok');
+    document.getElementById('posRiskHead').textContent='Risk paneli okunamadı';
+    perfEmptyNote('posRiskConsistency','Risk verisi yok');
+  }
+
+  let peak2=0,bal2=0; const ddSeries=[];
+  sorted.forEach(t=>{bal2+=t.realized_usdt; peak2=Math.max(peak2,bal2); ddSeries.push(bal2-peak2);});
+  document.getElementById('ddChart').innerHTML=comboSVG(ddSeries.map(v=>Math.abs(v)),ddSeries,520,130,'var(--bad)','var(--acc)');
+  applyMode();
+}
+
+/* ---- performans: dynamics (gerçek) ---- */
+async function renderPerfDynamicsReal(){
+  const {all,haveR}=await ensurePerfRealData();
+  document.getElementById('dynN').textContent=all.length+' gerçek işlem';
+  if(!all.length){ document.getElementById('dynLiveTag').textContent='VERİ YOK';
+    perfEmptyNote('paceEdge');perfEmptyNote('streakDist');perfEmptyNote('lsMixTime');perfEmptyNote('durResScatter');perfEmptyNote('dayAfter');perfEmptyNote('holdDrift');
+    return; }
+  const realLike=all.map(t=>({date:istDate(t.entry_ms).date, usd:t.realized_usdt, r:perfRTrade(t), side:t.direction==='LONG'?'Long':'Short'}));
+  const weeks=weeklyBuckets(realLike);
+  const tradeCounts=weeks.map(w=>w.trades.length);
+  const expWeek=weeks.map(w=>w.trades.reduce((s,t)=>s+t.usd,0)/w.trades.length);
+  document.getElementById('paceEdgeHead').textContent=weeks.length+' hafta · en yoğun hafta '+Math.max(...tradeCounts)+' işlem';
+  document.getElementById('paceEdge').innerHTML=comboSVG(tradeCounts,expWeek,560,130,'var(--mut)','var(--acc)');
+
+  const sorted=[...all].sort((a,b)=>(a.entry_ms||0)-(b.entry_ms||0));
+  let streak=0,lastWin=null; const lens={};
+  sorted.forEach(t=>{const w=t.realized_usdt>0; if(w===lastWin){streak++;} else {if(lastWin!==null) lens[(lastWin?'W':'L')+streak]=(lens[(lastWin?'W':'L')+streak]||0)+1; streak=1; lastWin=w;} });
+  if(lastWin!==null) lens[(lastWin?'W':'L')+streak]=(lens[(lastWin?'W':'L')+streak]||0)+1;
+  const maxLen=Math.max(1,...Object.keys(lens).map(k=>+k.slice(1)));
+  let streakHtml='<svg viewBox="0 0 420 130" width="100%" height="130">';
+  for(let L=1;L<=maxLen;L++){
+    const w=lens['W'+L]||0, l=lens['L'+L]||0; const x=(L-1)*(420/maxLen)+6;
+    const bw=420/maxLen*0.6;
+    const hMax=Math.max(1,...Object.values(lens));
+    streakHtml+='<rect x="'+x+'" y="'+(130-(w/hMax)*60-60)+'" width="'+bw+'" height="'+((w/hMax)*60)+'" fill="var(--good)"/>';
+    streakHtml+='<rect x="'+x+'" y="60" width="'+bw+'" height="'+((l/hMax)*60)+'" fill="var(--bad)"/>';
+    streakHtml+='<text x="'+(x+bw/2)+'" y="125" font-size="9" fill="var(--mut)" text-anchor="middle">'+L+'</text>';
+  }
+  streakHtml+='<line x1="0" y1="60" x2="420" y2="60" stroke="var(--line)"/></svg>';
+  document.getElementById('streakDist').innerHTML=streakHtml;
+
+  const lsWeeks=weeks.map(w=>{const longN=w.trades.filter(t=>t.side==='Long').length; return 100*longN/w.trades.length;});
+  const lsExp=weeks.map(w=>w.trades.reduce((s,t)=>s+t.usd,0)/w.trades.length);
+  document.getElementById('lsMixHead').textContent='Son haftada long payı %'+(lsWeeks.length?lsWeeks[lsWeeks.length-1].toFixed(0):'—');
+  document.getElementById('lsMixTime').innerHTML=comboSVG(lsWeeks,lsExp,520,120,'var(--acc)','var(--good)');
+
+  const pts=haveR?all.filter(t=>t.exit_ms&&t.entry_ms).map(t=>({x:perfHoldHours(t),y:perfRTrade(t)})):[];
+  document.getElementById('durResScatter').innerHTML=pts.length?scatterSVG(pts,560,160):'<div class="empty">Risk verisi olmadan R hesaplanamıyor</div>';
+
+  const byDate={}; all.forEach(t=>{const ds=istDate(t.entry_ms).date; (byDate[ds]=byDate[ds]||[]).push(t);});
+  const dateKeys=Object.keys(byDate).sort();
+  const afterGreen=[],afterRed=[],afterBigRed=[];
+  for(let i=1;i<dateKeys.length;i++){
+    const prevUsd=byDate[dateKeys[i-1]].reduce((s,t)=>s+t.realized_usdt,0);
+    const curUsd=byDate[dateKeys[i]].reduce((s,t)=>s+t.realized_usdt,0);
+    if(prevUsd>0) afterGreen.push(curUsd); else if(prevUsd<-100) afterBigRed.push(curUsd); else afterRed.push(curUsd);
+  }
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+  document.getElementById('dayAfterHead').textContent=dateKeys.length>1?('Kırmızı günden sonra '+fmtUsd(avg(afterRed))+' · yeşil günden sonra '+fmtUsd(avg(afterGreen))):'Yeterli gün yok';
+  document.getElementById('dayAfter').innerHTML=dateKeys.length>1?barsSVG([avg(afterGreen),avg(afterRed),avg(afterBigRed)],420,110,'var(--good)'):'<div class="empty">Yeterli gün yok</div>';
+
+  const holdWins=all.filter(t=>t.realized_usdt>0).map(perfHoldHours);
+  const holdLoss=all.filter(t=>t.realized_usdt<=0).map(perfHoldHours);
+  const avgHW=avg(holdWins), avgHL=avg(holdLoss);
+  document.getElementById('holdDriftHead').textContent='Kazananlar ort. '+avgHW.toFixed(1)+'sa · kaybedenler ort. '+avgHL.toFixed(1)+'sa açık kaldı';
+  document.getElementById('holdDrift').innerHTML=barsPosSVG([avgHW,avgHL],320,100,'var(--acc)');
+  applyMode();
+}
+
+/* ---- performans: timing (gerçek) ---- */
+async function renderPerfTimingReal(){
+  const {all}=await ensurePerfRealData();
+  if(!all.length){ document.getElementById('timingLiveTag').textContent='VERİ YOK';
+    perfEmptyNote('hourBars');perfEmptyNote('sessBars'); document.getElementById('bestHourLbl').textContent='';
+    return; }
+  const hourAgg=new Array(24).fill(0);
+  all.forEach(t=>{hourAgg[+istDate(t.entry_ms).hm.split(':')[0]]+=t.realized_usdt;});
+  let bestH=0; hourAgg.forEach((v,i)=>{if(v>hourAgg[bestH])bestH=i;});
+  document.getElementById('bestHourLbl').textContent='· En iyi saat: '+bestH+':00';
+  document.getElementById('hourBars').innerHTML=barsSVG(hourAgg,700,120,'var(--good)');
+  const buckets={Asya:0,Avrupa:0,'New York':0};
+  all.forEach(t=>{const h=+istDate(t.entry_ms).hm.split(':')[0]; buckets[h<8?'Asya':h<16?'Avrupa':'New York']+=t.realized_usdt;});
+  document.getElementById('sessBars').innerHTML=barsSVG(Object.values(buckets),420,110,'var(--acc)')+'<div style="display:flex;justify-content:space-around;font-size:11px" class="mut">'+Object.keys(buckets).map(k=>'<span>'+k+'</span>').join('')+'</div>';
+  // Haber Penceresi İçi/Dışı kasıtlı ÖRNEK bırakıldı — gerçek haber/olay etiketlemesi henüz yok
+  const withEv=TRADES.filter(t=>dayHasEvent(t.date)), without=TRADES.filter(t=>!dayHasEvent(t.date));
+  const avg=a=>a.length?a.reduce((s,t)=>s+t.usd,0)/a.length:0;
+  document.getElementById('newsWindow').innerHTML='<div class="moneyrow"><div class="lbl2">Haber günü</div><div class="moneybar"><i style="width:'+Math.min(100,Math.abs(avg(withEv))/50*10)+'%;background:'+(avg(withEv)>=0?'var(--good)':'var(--bad)')+'">'+fmtUsd(avg(withEv))+'</i></div></div>'+
+    '<div class="moneyrow"><div class="lbl2">Sakin gün</div><div class="moneybar"><i style="width:'+Math.min(100,Math.abs(avg(without))/50*10)+'%;background:'+(avg(without)>=0?'var(--good)':'var(--bad)')+'">'+fmtUsd(avg(without))+'</i></div></div>';
+  applyMode();
+}
+
+/* ---- performans: ai insights (gerçek) ---- */
+async function renderPerfAIReal(){
+  const {all,haveR}=await ensurePerfRealData();
+  if(all.length<3){ document.getElementById('aiLiveTag').textContent='VERİ YOK';
+    document.getElementById('aiInsights').innerHTML='<div class="panel mut">Anlamlı gözlem üretmek için yeterli gerçek işlem yok ('+all.length+' işlem).</div>';
+    return; }
+  const bySym={}; all.forEach(t=>{(bySym[t.symbol]=bySym[t.symbol]||[]).push(t);});
+  const bySide={Long:all.filter(t=>t.direction==='LONG'),Short:all.filter(t=>t.direction==='SHORT')};
+  const byStrat={}; all.forEach(t=>{const k=t.strategy_id||'—';(byStrat[k]=byStrat[k]||[]).push(t);});
+  const bestStrat=Object.keys(byStrat).sort((a,b)=>{const wa=byStrat[a].filter(t=>t.realized_usdt>0).length/byStrat[a].length, wb=byStrat[b].filter(t=>t.realized_usdt>0).length/byStrat[b].length; return wb-wa;})[0];
+  const bestSym=Object.keys(bySym).sort((a,b)=>bySym[b].reduce((s,t)=>s+t.realized_usdt,0)-bySym[a].reduce((s,t)=>s+t.realized_usdt,0))[0];
+  const insights=[
+    {icon:'📈',t:bestSym+' en yüksek net katkıyı sağladı',d:bySym[bestSym].length+' işlemde '+fmtUsd(bySym[bestSym].reduce((s,t)=>s+t.realized_usdt,0))+' net sonuç ile örneklemdeki en güçlü sembol oldu.'},
+    {icon:'🎯',t:byStrat[bestStrat].length+' işlemle '+bestStrat+' en yüksek kazanma oranına sahip',d:'%'+(100*byStrat[bestStrat].filter(t=>t.realized_usdt>0).length/byStrat[bestStrat].length).toFixed(0)+' kazanma oranıyla örneklemdeki en tutarlı strateji.'},
+  ];
+  if(bySide.Long.length && bySide.Short.length){
+    const longWR=100*bySide.Long.filter(t=>t.realized_usdt>0).length/bySide.Long.length, shortWR=100*bySide.Short.filter(t=>t.realized_usdt>0).length/bySide.Short.length;
+    insights.push({icon:longWR>=shortWR?'🔼':'🔽',t:(longWR>=shortWR?'Long':'Short')+' işlemler bu dönemde daha güçlü',d:'Long %'+longWR.toFixed(0)+' — Short %'+shortWR.toFixed(0)+' kazanma oranı.'});
+  }
+  insights.push({icon:'ℹ️',t:'Az örnekle dikkatli yorumlayın',d:all.length+' gerçek kapanmış işlem üzerinden üretilen gözlemler — örneklem büyüdükçe güncellenecek.'});
+  document.getElementById('aiInsights').innerHTML=insights.map(i=>
+    '<div class="panel" style="display:flex;gap:14px;align-items:flex-start"><div style="font-size:22px">'+i.icon+'</div><div><div style="font-weight:700;margin-bottom:3px">'+i.t+'</div><div class="mut" style="font-size:12.5px">'+i.d+'</div></div></div>'
+  ).join('');
+}
+
+/* ---- performans: summaries (gerçek) ---- */
+async function renderPerfSummariesReal(){
+  const {all,haveR}=await ensurePerfRealData();
+  if(!all.length){ document.getElementById('summLiveTag').textContent='VERİ YOK';
+    document.getElementById('summaryCards').innerHTML='<div class="panel mut">Gerçek işlem yok.</div>';
+    return; }
+  const realLike=all.map(t=>({date:istDate(t.entry_ms).date, usd:t.realized_usdt, r:perfRTrade(t), sym:t.symbol}));
+  const weeks=weeklyBuckets(realLike);
+  const lastWeek=weeks[weeks.length-1];
+  const lw=lastWeek?lastWeek.trades:[];
+  const lwUsd=lw.reduce((s,t)=>s+t.usd,0);
+  const monthUsd=all.reduce((s,t)=>s+t.realized_usdt,0);
+  const wr=100*all.filter(t=>t.realized_usdt>0).length/all.length;
+  let limitNote='Günlük zarar limiti bilinmiyor.';
+  const rp=await getRiskPanelReal();
+  const limPct=rp&&rp.limit_settings&&(rp.limit_settings.effective||rp.limit_settings.config)&&(rp.limit_settings.effective||rp.limit_settings.config).daily_loss_limit_pct;
+  if(limPct!=null && rp.equity!=null){
+    const limUsd=rp.equity*limPct/100;
+    const byDate={}; all.forEach(t=>{const ds=istDate(t.entry_ms).date;(byDate[ds]=byDate[ds]||0); byDate[ds]+=t.realized_usdt;});
+    const breached=Object.values(byDate).some(v=>v<=-limUsd);
+    limitNote='Bot, günlük -'+fmtUsd(limUsd).replace('+','')+' (%'+limPct+') kayıp limitini bu dönemde '+(breached?'en az bir kez aştı':'hiç aşmadı')+'.';
+  }
+  document.getElementById('summaryCards').innerHTML=
+    '<div class="panel"><h3>Bu Hafta</h3><div class="val '+(lwUsd>=0?'good':'bad')+'" style="font-size:22px;margin-bottom:6px">'+fmtUsd(lwUsd)+'</div><p class="mut" style="font-size:12.5px">'+lw.length+' işlem yapıldı, '+lw.filter(t=>t.usd>0).length+' kazanç ile sonuçlandı. En aktif sembol '+(lw.length?[...new Set(lw.map(t=>t.sym))][0]:'—')+'.</p></div>'+
+    '<div class="panel"><h3>Bu Dönem</h3><div class="val '+(monthUsd>=0?'good':'bad')+'" style="font-size:22px;margin-bottom:6px">'+fmtUsd(monthUsd)+'</div><p class="mut" style="font-size:12.5px">'+all.length+' işlemde %'+wr.toFixed(0)+' kazanma oranı. '+limitNote+'</p></div>';
+  applyMode();
 }
 
 /* ---- haberler ---- */
@@ -5800,12 +6080,12 @@ document.querySelectorAll('#side nav a').forEach(a=>a.addEventListener('click',e
   if(go==='islemler'){ if(JOURNAL_REAL_RAW===null) loadJournalReal(); else renderJournalReal(); }
   else if(go==='takvim') renderTakvim();
   else if(go==='perf-overview') renderPerfOverviewReal();
-  else if(go==='perf-core') renderCore();
-  else if(go==='perf-risk') renderPerfRisk();
-  else if(go==='perf-dynamics') renderPerfDynamics();
-  else if(go==='perf-timing') renderPerfTiming();
-  else if(go==='perf-ai') renderPerfAI();
-  else if(go==='perf-summaries') renderPerfSummaries();
+  else if(go==='perf-core') renderCoreReal();
+  else if(go==='perf-risk') renderPerfRiskReal();
+  else if(go==='perf-dynamics') renderPerfDynamicsReal();
+  else if(go==='perf-timing') renderPerfTimingReal();
+  else if(go==='perf-ai') renderPerfAIReal();
+  else if(go==='perf-summaries') renderPerfSummariesReal();
   else if(go==='haberler') renderNews();
   else if(go==='eq-edge') renderEqEdge();
   else if(go==='season') renderSeason();
