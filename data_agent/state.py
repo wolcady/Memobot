@@ -95,8 +95,12 @@ class SymState:
         self.archive = None
         self.last_health: tuple | None = None
         # top-100 scanner: symbols beyond the configured core get their own WS connections;
-        # an inactive scanned symbol is frozen (no requests, no health packets), never deleted
+        # an inactive scanned symbol is frozen (no requests, no health packets) so a short flap back into the
+        # scan list is cheap; the engine evicts it for good after SCAN_EVICT_TTL_MS or past SCAN_EVICT_MAX_FROZEN
+        # (see Engine._h_scan_set) - frozen state used to be kept forever, growing GC pause time with uptime (DATA-001
+        # acceptance 22.12: GC avg 715 ms -> 1592 ms over ~20 h as the scan rotated through hundreds of symbols)
         self.scan = False
         self.scan_active = True
+        self.scan_inactive_since: int | None = None   # recv_ms when scan_active last turned False (None while active)
         self.conn_market = "market"
         self.conn_public = "public"

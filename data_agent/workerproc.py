@@ -285,6 +285,9 @@ class DataWorker:
                 rows = self._incidents_changed(tm)
                 if rows is not None:
                     es["incidents"] = rows
+                dropped = self.eng.pop_dropped()
+                if dropped:
+                    es["dropped"] = dropped
                 hb = {"at_ms": tm, "pid": os.getpid(), "cpu_s": round(time.process_time(), 3), "rss_mb": _rss_mb(),
                       "busy_s": round(self.busy_ns / 1e9, 3), "conns": len(self.tasks), "msgs": dict(self.count),
                       "metrics": dict(self.metrics), "gauges": dict(self.gauges), "symbols": len(self.eng.syms)}
@@ -351,6 +354,10 @@ class _CandleView:
 
     def keys(self):
         return sorted(self.keys_)
+
+    def items(self):
+        """Yalnız bellekteki son mumlar (en fazla ~32) - işçi düzeninde tüm geçmiş ana süreçte tutulmaz."""
+        return sorted(self.recent.items())
 
 
 class WorkerProxy:
@@ -505,6 +512,8 @@ class WorkerProxy:
                 self.eng_snap, self.hb = m[2], m[3]
                 if "incidents" in m[2]:
                     self.incidents_cache = m[2]["incidents"]
+                if "dropped" in m[2]:
+                    self.mirror.drop(m[2]["dropped"])
         return out
 
     def clear_step(self) -> None:

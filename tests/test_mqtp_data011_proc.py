@@ -141,3 +141,19 @@ def test_worker_incidents_reach_main_for_reports():
     sh.engines = [p1, p2]
     got = sh.incidents_view(4000, None, 300)
     assert [x["symbol"] for x in got] == ["XRPUSDT", "SOLUSDT"]
+
+
+def test_dropped_symbols_reach_main_mirror():
+    """Tarama-dışı kaldığı için işçide silinen sembol, ana sürecin aynasından (mirror) da düşmeli - yoksa ayna
+    sembolü sonsuza kadar bayat tutar (22.12 kabulünde bulunan GC/bellek büyümesinin ikinci ayağı)."""
+    import collections
+
+    from data_agent.mirror import EngineMirror
+
+    p = WorkerProxy.__new__(WorkerProxy)
+    p.mirror, p.inbox = EngineMirror(), collections.deque()
+    p.mirror.apply([{"symbol": "SOLUSDT", "snapshot_ms": 1000}, {"symbol": "BTCUSDT", "snapshot_ms": 1000}])
+    snap = {"symbol": "BTCUSDT", "snapshot_ms": 2000}
+    p.inbox.append(("snap", [snap], {"dropped": ["SOLUSDT"]}, {"at_ms": 2000}))
+    p.drain_inbox()
+    assert set(p.mirror.syms) == {"BTCUSDT"} and p.eng_snap["dropped"] == ["SOLUSDT"]

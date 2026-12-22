@@ -49,6 +49,7 @@ class Engine:
         self.rate_limited_until = 0
         self.source_error = None                          # symbol-less REST failure (engine level, shown only)
         self.incidents: list[dict] = []                   # data incidents per symbol (see _incident)
+        self.dropped_syms: list[str] = []                  # tamamen silinen (tarama-dışı, süresi dolmuş) semboller
         self.conn_reconnects: dict[str, int] = {}
         # DATA-001: kopma geçmişi (neden, kapanış kodu, bağlı kalınan süre) - yalnız gözlem
         self.ws_downs: list[dict] = []
@@ -688,7 +689,8 @@ class Engine:
     def _h_scan_set(self, rec, st):
         """Scanner symbol set (recorded like any other input, so REPLAY rebuilds the same set).
         payload: {"symbols": {SYM: {"market": conn, "public": conn}}}.  Core symbols are never
-        changed; scanned symbols missing from the payload become inactive (frozen, kept)."""
+        changed; scanned symbols missing from the payload become inactive (frozen, kept for a while so a
+        short flap back into the scan list is cheap - see _evict_frozen for when "kept" ends)."""
         p = (rec.payload or {}).get("symbols") or {}
         for sym, conns in p.items():
             if sym in self.core:
@@ -700,6 +702,7 @@ class Engine:
             if not s.scan_active:
                 s.book.reset("scan reactivated")
                 s.last_health = None
+                s.scan_inactive_since = None
             if s.info is None and self.info_symbols is not None:
                 s.info = parse_exchange_info({"symbols": [self.info_symbols[sym]]} if sym in self.info_symbols
                                              else {"symbols": []}, [sym]).get(sym)
@@ -710,7 +713,9 @@ class Engine:
         for sym, s in self.syms.items():
             if s.scan and sym not in p and s.scan_active:
                 s.scan_active = False
+                s.scan_inactive_since = rec.recv_ms
                 s.book.invalidate("SCAN_STOPPED")
+        self._evict_frozen(rec.recv_ms)
         used = {c for s in self.syms.values() if s.scan_active for c in (s.conn_market, s.conn_public)}
         for c in [c for c in self.conn_state if c not in ("market", "public") and c not in used]:
             del self.conn_state[c]
@@ -903,6 +908,25 @@ class Engine:
                            backfill_done=st.backfill_done, backfill_error=st.backfill_error, data_env=self.data_env)
 
     INCIDENTS_MAX = 300
+    SCAN_EVICT_TTL_MS = 24 * 3600_000     # bu kadar kesintisiz tarama-dışı kalan sembol tamamen silinir
+    SCAN_EVICT_MAX_FROZEN = 150           # tarama-dışı (ama henüz silinmemiş) sembol sayısının üst sınırı
+
+    def pop_dropped(self) -> list[str]:
+        """_h_scan_set'in bu tur sildiği semboller (ana sürecin aynasını temizlemesi için); tüketilince boşalır."""
+        out, self.dropped_syms = self.dropped_syms, []
+        return out
+
+    def _evict_frozen(self, now) -> None:
+        """Tarama-dışı kalan sembolleri eninde sonunda tamamen siler (DATA-001 kabulünde görülen: GC duraklaması
+        uptime ile birlikte büyüyordu, çünkü tarama listesine girmiş her sembol sonsuza kadar hafızada kalıyordu)."""
+        frozen = sorted((s.scan_inactive_since, sym) for sym, s in self.syms.items()
+                        if s.scan and not s.scan_active and s.scan_inactive_since is not None)
+        cut = len(frozen) - self.SCAN_EVICT_MAX_FROZEN
+        for i, (since, sym) in enumerate(frozen):
+            if now - since >= self.SCAN_EVICT_TTL_MS or i < cut:
+                del self.syms[sym]
+                self.dropped_syms.append(sym)
+        del self.dropped_syms[:-1000]      # pop_dropped() tüketmiyorsa bile (tek süreç düzeni) sınırlı kalsın
 
     def _incident(self, st, q, now):
         """Data incident log per symbol: opens when a symbol that was READY leaves READY, closes when it is

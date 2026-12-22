@@ -76,6 +76,62 @@ def test_engine_scan_set_adds_symbol_with_own_connections():
     assert not eng.syms["BTCUSDT"].scan and eng.syms["BTCUSDT"].conn_public == "public"
 
 
+# --------------------------------------------------------- scan eviction (22.12 kabul: GC süresi uptime ile büyüyordu
+# çünkü taranmış her sembol sonsuza kadar hafızada kalıyordu - artık TTL + üst sınırla siliniyor)
+def test_frozen_symbol_evicted_after_ttl():
+    cfg = C()
+    eng = Engine(cfg, "LIVE")
+    f = Feed()
+    eng.process(f.rec("sys.scan_set", _scan_payload("SOLUSDT"), 1000, symbol=None))
+    eng.process(f.rec("sys.scan_set", {"symbols": {}}, 2000, symbol=None))   # SOLUSDT taramadan çıktı: donduruldu
+    assert "SOLUSDT" in eng.syms and not eng.syms["SOLUSDT"].scan_active
+    just_before = 2000 + eng.SCAN_EVICT_TTL_MS - 1
+    eng.process(f.rec("sys.scan_set", {"symbols": {}}, just_before, symbol=None))
+    assert "SOLUSDT" in eng.syms                                            # süre daha dolmadı
+    at_ttl = 2000 + eng.SCAN_EVICT_TTL_MS
+    eng.process(f.rec("sys.scan_set", {"symbols": {}}, at_ttl, symbol=None))
+    assert "SOLUSDT" not in eng.syms and eng.pop_dropped() == ["SOLUSDT"]
+    assert eng.pop_dropped() == []                                          # tüketilince boşalır
+
+
+def test_reactivation_before_ttl_cancels_eviction():
+    cfg = C()
+    eng = Engine(cfg, "LIVE")
+    f = Feed()
+    eng.process(f.rec("sys.scan_set", _scan_payload("SOLUSDT"), 1000, symbol=None))
+    eng.process(f.rec("sys.scan_set", {"symbols": {}}, 2000, symbol=None))
+    eng.process(f.rec("sys.scan_set", _scan_payload("SOLUSDT"), 5000, symbol=None))  # kısa süre sonra geri döndü
+    assert eng.syms["SOLUSDT"].scan_active and eng.syms["SOLUSDT"].scan_inactive_since is None
+    eng.process(f.rec("sys.scan_set", {"symbols": {}}, 2000 + eng.SCAN_EVICT_TTL_MS, symbol=None))
+    assert "SOLUSDT" in eng.syms                                            # eski süre sıfırlanmıştı, silinmedi
+
+
+def test_frozen_over_cap_evicts_oldest_first():
+    cfg = C()
+    eng = Engine(cfg, "LIVE")
+    f = Feed()
+    n = eng.SCAN_EVICT_MAX_FROZEN + 5
+    syms = [f"X{i}USDT" for i in range(n)]
+    for i, s in enumerate(syms):
+        eng.process(f.rec("sys.scan_set", _scan_payload(s), 1000 + i, symbol=None))
+        eng.process(f.rec("sys.scan_set", {"symbols": {}}, 1000 + i + 1, symbol=None))  # girer girmez donar
+    frozen = [s for s in syms if s in eng.syms]
+    assert len(frozen) == eng.SCAN_EVICT_MAX_FROZEN                         # üst sınırın üstüne çıkmaz
+    assert syms[0] not in eng.syms and syms[-1] in eng.syms                 # en eskiler önce gider
+    assert set(eng.pop_dropped()) == set(syms) - set(frozen)
+
+
+def test_held_symbol_always_resent_never_evicted():
+    """ScanManager.desired() açık pozisyonu olan sembolü her zaman payload'a dahil eder (held); böyle bir sembol
+    hiç scan_active=False olmaz, bu yüzden süre dolsa da silinmez."""
+    cfg = C()
+    eng = Engine(cfg, "LIVE")
+    f = Feed()
+    for t in range(1000, 2000 + eng.SCAN_EVICT_TTL_MS, 500_000):
+        eng.process(f.rec("sys.scan_set", _scan_payload("SOLUSDT"), t, symbol=None))
+    assert "SOLUSDT" in eng.syms and eng.syms["SOLUSDT"].scan_active
+
+
 # --------------------------------------------------------------------- suite
 def _meta(c):
     t = c.open_time_ms + IV + 1
