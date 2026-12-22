@@ -1,0 +1,105 @@
+# UI-V2 — arayüz yenileme devir notu (yeni sohbette önce bu okunur)
+
+Son güncelleme: 22.12.2026 · Dal: **`ui-v2`** (kaynak: `mqtp-data011`) · `main`/`mqtp`'ye hiç merge yok, yalnız kullanıcı
+**"pushla"** dediğinde.
+
+## Kurallar (değişmez)
+- `wolcady/Memobot-Hisse` salt-okunur tasarım referansı — asla push/commit yok.
+- `wolcady/Memobot`'ta `mqtp`/`main`'e asla doğrudan push yok; her şey `ui-v2`'ye.
+- Eski arayüz (`ui/index.html`, `ui/klasik.html`) varsayılan kalır; `/v2` ayrı, onaysız varsayılan yapılmaz.
+- LIVE kilitli kalır, gerçek işlem yok. Sahte/temsili veri gerçekmiş gibi gösterilmez — örnek veri açıkça
+  **"ÖRNEK"** etiketlenir, veri yoksa **"—" / "VERİ YOK" / "UNKNOWN"** gösterilir (asla uydurma sıfır/değer).
+- `tools/bekci.py` + `tools/supervisor.py` yalnız `origin/main`'i izler → `ui-v2`'ye push'un çalışan canlı bota
+  **hiçbir etkisi yok**; test için kullanıcı elle `git checkout ui-v2 && git pull` + bot yeniden başlatma yapmalı.
+- Prototip tek dosya: `/home/claude/uiv2/prototip/index.html` (çalışma kopyası) = `ui/v2.html` (gerçek repo).
+  Her değişiklikte ikisi `cp` ile senkron tutulur, sonra commit.
+- Desen: örnek-veri fonksiyonlarına **dokunulmaz** (ör. `TRADES`, `renderJournal()`, `botNote()`, `genCandles()`);
+  gerçek veri için **paralel** fonksiyon yazılır (ör. `renderJournalReal()`), nav gerçek olanı çağırır.
+  Paylaşılan/önbellekli fetch: `fetchJSON`, `getClosedTradesReal()`, `getRiskPanelReal()`, `istDate()`.
+- Her değişiklik: `node --check` (script syntax) + Playwright (1360px masaüstü + 390px mobil, sıfır `pageerror`,
+  sıfır yatay taşma) + hem "backend çalışıyor" hem "backend'e ulaşılamıyor" (file://, offline) senaryosu test
+  edilir, sonra `ui/v2.html`'e kopyalanır, commit, `git push origin ui-v2`.
+
+## Gerçek veriye bağlanan API'ler (keşfedildi, tekrar aranmasın)
+- `/api/trades?mode=BINANCE_DEMO&status=CLOSED|OPEN&page=N&page_size=N` — kapanan/açık işlemler
+  (`entry_price,exit_price,stop,target,entry_qty,exit_qty,entry_fees_usdt,exit_fees_usdt,exit_reason,strategy_id,
+  realized_usdt,unrealized_usdt`). Kazanma oranı/R/max-drawdown **sunucuda yok**, client'ta hesaplanıyor.
+- `/api/risk/panel` — `equity,open_positions,daily_loss_pct,drawdown_pct,limit_settings.effective/config.
+  risk_per_trade_pct,entry_block_reasons,kill_switch,locks{drawdown_lock,daily_lock_day},unprotected[],
+  execution_mode`. R-türetme: `riskUsdtPerTrade = equity * risk_per_trade_pct/100` (yaklaşık, güncel özsermaye
+  kullanır, geçmiş özsermaye değil — dürüstçe "yaklaşık" etiketli).
+- `/api/metrics` → `websocket[].disconnects` toplamı = WS Kopma Sayısı.
+- `/api/health` → `{state, checks[{name,state,detail,value}], note}`.
+- `/api/trades/candles?symbol&interval&from_ms&to_ms` — gerçek OHLC (yerel depo veya Binance REST).
+- `/api/trades/decision?trade_id=` — gerçek karar kaydı (`available`, `summary`, `probability`); özellik
+  eklenmeden önceki işlemlerde `available:false` + açıklama metni döner, uydurulmaz.
+- `/api/app` — mod/semboller/servis durumu.
+
+## Bitti (test edildi, `ui-v2`'ye pushlandı)
+1. `/v2` rotası (`data_agent/server.py`) — ayrı, varsayılan değil.
+2. **Ana Sayfa**: Açık Pozisyonlar, Trading Health (Net P&L/Win Rate/Avg P&L/Max DD), System Health
+   (4 sahte skor kartı yerine WS Kopma/Sistem Sağlığı/Tamamlanan İşlem/Giriş Engeli), Long/Short analizi.
+3. **Takvim**: ay görünümü, ısı haritası, haftalık/aylık istatistik — tamamı gerçek.
+4. **İşlemler**: gün gruplu liste + gerçek Yön/Sonuç/Sembol filtreleri (semboller otomatik, botun gerçekten
+   işlem gördüğü sembollerden).
+5. **İşlem detay modalı**: Giriş/Stop/Çıkış/R:R/Kapanış Nedeni/Ücret/Kümülatif Sonuç gerçek; grafik gerçek mum
+   (`/api/trades/candles`); "Bot Kararı" artık `/api/trades/decision` — uydurma metin yok.
+6. **Haberler**: Oturum Saati (zaten gerçekti) + Oturum Performansı (Asya/Avrupa/NY, Giriş/Çıkış modları) gerçek.
+7. **Risk**: üst 4 özet kart (Giriş Durumu/Açık Pozisyon/Stop Riski/Kayıp-Maruziyet) gerçek risk panelinden.
+
+**Kasıtlı ÖRNEK bırakılanlar (karar + gerekçe yazılı kaldı):**
+- Haberler'deki "Haber & Ekonomik Takvim" tablosu (Gerçekleşen/Beklenti/Önceki) — Memobot'un gerçek
+  `/api/news/*` uçları kaynak/duyarlılık bazlı, makro takvim formatı değil; yapısal uyuşmazlık.
+- Risk ekranındaki "Değiştirilebilir Risk Politikası" formu, "Zorunlu Risk Kapıları", "Politika Kayıt Geçmişi" —
+  bunlar zaten baştan beri dürüst UNKNOWN/örnek placeholder, uydurma değildi; dokunulmadı.
+
+## Kalan işler (vakti geldikçe, önerilen sıra)
+
+### A. Gün Detayı ekranı (`scr-day`, `openDay()`) — en büyük kalan iş
+Ana Sayfa/Takvim'deki gün hücrelerine tıklama şu an **bilerek kapalı** (gerçek toplam + sahte detay karışmasın
+diye). Gerçeğe taşımak için: `openDayReal(ds)` yaz — `JOURNAL_REAL_RAW`'dan o günün gerçek işlemlerini listele,
+her satır `openTradeReal()`'a gitsin. **Dokunulmaması/yeniden tasarlanması gerekenler:** sahte haber olayları
+(`dayHasEvent`, `dayEventList`), şablon "bot notu" (zaten İşlemler'de gerçek decision API ile çözüldü, burada da
+aynısı kullanılabilir), sembol bazlı mini-grafik kartları (`renderDayCharts` → gerçek mum için `/api/trades/candles`
+tekrar kullanılabilir), gauge/bütçe kartı (`-1.5R` sabiti uydurma — gerçek günlük kayıp limiti `risk.limit_settings`'ten
+gelmeli). Bitince gün hücrelerindeki `title="... İşlemler ekranında gelecek"` devre dışı bırakma kaldırılır.
+
+### B. Kontrol (System Control Room) — kısmen mümkün, dikkatli yapılmalı
+30 düğümlük akış şeması + sahte kuyruk/log akışı tamamen simülasyon (`window.KONTROL_SCENARIO`). Gerçek veriyle
+**kısmen** desteklenebilir: `/api/health`'in checks listesi bazı düğümlere (veri tazeliği, WS, gecikme) 1:1
+eşlenebilir; `/api/metrics` WS bağlantı durumu `bin-feed` düğümüne. Ama 30 düğümün çoğu (strateji motoru,
+sinyal puanlama, haber politikası vb.) için tek-tek gerçek sinyal yok — bunları gerçekmiş gibi göstermek
+yanıltıcı olur. **Öneri:** yalnız gerçek karşılığı olan düğümleri (health checks ile eşleşenler) gerçek yap, geri
+kalanını "örnek senaryo" etiketiyle bırak; hangi düğümlerin gerçeğe taşınacağı kullanıcı onayı gerektirir.
+
+### C. Performans alt sayfaları (7 adet) — hiç incelenmedi
+`perf-overview`, `perf-core`, `perf-risk`, `perf-dynamics`, `perf-timing`, `perf-ai`, `perf-summaries`.
+Muhtemelen çoğu zaten İşlemler/Ana Sayfa'da kurulan `getClosedTradesReal()`/`getRiskPanelReal()` önbelleğinden
+türetilebilir (aynı R-türetme formülüyle); her sayfanın kartları tek tek incelenip hangisinin gerçek API karşılığı
+olduğu (`/api/stats/models`, `/api/metrics` vb.) çıkarılmalı.
+
+### D. Quant Lab — kullanıcı onayı gerekiyor
+Kendi ekranında zaten "canlı API'ye bağlı değil, MQTP belgelerinden" diye açıkça yazıyor (dürüst). Kısmen gerçek
+veri eklensin mi (ör. gerçek model/registry durumu `/api/stats/models`, `/api/coordinator`) yoksa statik belge
+kaynaklı kalsın mı — **karar kullanıcıya ait**, sorulmadan değiştirilmeyecek.
+
+### E. Stratejiler, İstatistik Kütüphanesi — hiç incelenmedi
+Muhtemel gerçek API'ler: `/api/strategies`, `/api/stats/models` (bu oturumda sadece isim olarak görüldü, şekli
+incelenmedi — ilk adım bu).
+
+### F. Backtest & Raporlar (4 alt sayfa) — hiç incelenmedi
+Muhtemel gerçek API: `/api/backtest/*` (görüldü, şekli incelenmedi).
+
+### G. Bildirimler — hiç incelenmedi
+
+### H. Ayarlar — **dikkat: yazma işlemleri içeriyor, acele edilmemeli**
+Protection/Connections/Backup/Appearance/Sistem tercihleri/Kill Switch tamamı şu an "DEMO · gerçek sunucu bağlı
+değil" diye dürüstçe etiketli, local-state. Gerçeğe bağlamak sadece okuma değil **canlı risk ayarını değiştirme**
+(`POST /api/risk/limits/preview|save`, kill-switch reset `POST /api/risk/reset-lock`) demek — bunlar hem
+`_local_request` (yalnız 127.0.0.1) kısıtlı hem de onay/audit gerektiren hassas uçlar. Bu ekrana dokunmadan önce
+ayrıca konuşulmalı: hangi alanlar salt-okunur gösterilecek (düşük risk), hangileri gerçekten değiştirilebilir
+olacak (yüksek risk, ekstra onay akışı gerekir).
+
+### I. Dağıtım/senkron
+- claude.ai artifact kopyası (`2c6046d6-a5de-4b16-a066-350ea8602562`) bu oturumun gerçek-veri değişikliklerini
+  yansıtmıyor — yalnız git'e (`ui/v2.html`) pushlandı. İstenirse artifact de güncellenebilir.
