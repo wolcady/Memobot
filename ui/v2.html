@@ -5029,27 +5029,35 @@ const REPORTS=[
 ];
 window.RAPOR_TUR='Tümü';
 function setRaporTur(t,btn){ window.RAPOR_TUR=t; document.querySelectorAll('#raporSeg button').forEach(b=>b.classList.remove('on')); btn.classList.add('on'); renderRaporTable(); }
-/* ==================== RAPOR MERKEZİ · GERÇEK VERİ (okuma-salt, UIV2-4) ====================
-   Gerçek backend var (/api/reports, /api/reports/send, /api/reports/email/test) ama "gönder" ve
-   "e-posta testi" gerçek e-posta atar — kullanıcı onayı olmadan bağlanmadı; yalnız listeleme gerçek. */
+/* ==================== RAPOR MERKEZİ · GERÇEK VERİ + GERÇEK GÖNDERİM (UIV2-4) ====================
+   Gerçek backend: /api/reports (okuma), /api/reports/send (POST — GERÇEK e-posta gönderir),
+   /api/reports/email/test (POST — GERÇEK test e-postası gönderir). Kullanıcı onayı alındı: her ikisi de
+   gerçek write olarak bağlı. Hiçbir buton sunucudan dönen durumu önceden varsaymaz; sonucu olduğu gibi gösterir. */
+function raporSendPill(st){ return st==='SENT'?'ok':(st==='ERROR'||st==='FAILED')?'bad':'warn'; }
 async function renderRaporReal(){
   const el=document.getElementById('raporBody');
   el.innerHTML='<p class="mut">Yükleniyor…</p>';
   const v=await fetchJSON('/api/reports');
   if(!v){ el.innerHTML='<div class="callout" style="color:var(--bad)">Rapor servisine ulaşılamadı (/api/reports). Bu süreçte çalışmıyor olabilir.</div>'; return; }
-  const daily=v.daily||[], diag=v.diagnostic||[], sends=v.sends||[], s=v.settings||{};
+  window.RAPOR_VIEW=v;
+  const daily=v.daily||[], sends=v.sends||[], s=v.settings||{};
   const sent=sends.filter(x=>x.status==='SENT').length, hata=sends.filter(x=>x.status==='ERROR'||x.status==='FAILED').length, bekleyen=sends.filter(x=>x.status!=='SENT'&&x.status!=='ERROR'&&x.status!=='FAILED').length;
-  el.innerHTML='<div style="margin-bottom:14px"><p class="hello" style="font-size:20px">Rapor Merkezi <span class="livetag">CANLI</span></p><p class="sub">Günlük / tanılama raporları ve e-posta gönderim geçmişi — gerçek kayıt deposundan (okuma)</p></div>'+
+  const lastSendByPeriod={}; sends.forEach(x=>{ if(!lastSendByPeriod[x.period_key]||x.updated_ms>lastSendByPeriod[x.period_key].updated_ms) lastSendByPeriod[x.period_key]=x; });
+  el.innerHTML='<div style="margin-bottom:14px"><p class="hello" style="font-size:20px">Rapor Merkezi <span class="livetag">CANLI</span></p><p class="sub">Günlük / tanılama raporları, gerçek gönderim geçmişi ve e-posta gönderme — gerçek kayıt deposu ve SMTP üzerinden</p></div>'+
     '<div class="grid4">'+
       '<div class="card"><div class="lbl">Günlük rapor</div><div class="val">'+daily.length+'</div><div class="ctx">'+v.due.length+' gün bekliyor</div></div>'+
       '<div class="card"><div class="lbl">Gönderildi</div><div class="val">'+sent+'</div><div class="ctx">son '+sends.length+' denemeden</div></div>'+
       '<div class="card"><div class="lbl">Bekleyen / hata</div><div class="val">'+bekleyen+' / '+hata+'</div><div class="ctx">gerçek SMTP durumu</div></div>'+
       '<div class="card"><div class="lbl">Üretim durumu</div><div class="val '+(v.last_error?'bad':'good')+'">'+(v.running?'Çalışıyor':(v.last_error?'Hata':'Boşta'))+'</div><div class="ctx">'+(v.last_error?String(v.last_error).slice(0,40):'son hata yok')+'</div></div>'+
     '</div>'+
+    '<div id="raporMsg"></div>'+
     '<div class="perfgrid2" style="align-items:start;grid-template-columns:1.6fr 1fr">'+
       '<div class="panel" style="grid-column:1"><h3>GÜNLÜK RAPORLAR<span class="mut" style="font-size:10.5px;font-weight:400">'+daily.length+' kayıt</span></h3>'+
-        (daily.length?'<div style="overflow-x:auto"><table class="newstable"><thead><tr><th>Rapor</th><th>Dönem</th><th>Oluşturuldu</th><th>Tetikleyici</th></tr></thead><tbody>'+
-          daily.map(r=>'<tr><td><b>'+r.report_id+'</b><div class="mut" style="font-size:10.5px">v'+r.version+'</div></td><td>'+r.period_key+'</td><td>'+istDate(r.created_ms).date+' '+istDate(r.created_ms).hm+'</td><td>'+(r.trigger||'—')+'</td></tr>').join('')+
+        (daily.length?'<div style="overflow-x:auto"><table class="newstable"><thead><tr><th>Rapor</th><th>Dönem</th><th>Oluşturuldu</th><th>Tetikleyici</th><th>E-posta</th><th></th></tr></thead><tbody>'+
+          daily.map(r=>{ const ls=lastSendByPeriod[r.period_key];
+            return '<tr><td><b>'+r.report_id+'</b><div class="mut" style="font-size:10.5px">v'+r.version+'</div></td><td>'+r.period_key+'</td><td>'+istDate(r.created_ms).date+' '+istDate(r.created_ms).hm+'</td><td>'+(r.trigger||'—')+'</td>'+
+            '<td>'+(ls?'<span class="pill '+raporSendPill(ls.status)+'">'+ls.status+'</span>':'<span class="pill off">GÖNDERİLMEDİ</span>')+'</td>'+
+            '<td><button class="chip2" onclick="raporSendReal(\''+r.report_id+'\',false)">Gönder</button></td></tr>'; }).join('')+
         '</tbody></table></div>':'<div class="empty">Henüz günlük rapor üretilmedi.</div>')+
       '</div>'+
       '<div>'+
@@ -5059,13 +5067,50 @@ async function renderRaporReal(){
           '<div class="togglerow"><span>Alıcı</span><span class="mut">'+(s.recipient_set?s.recipient_masked:'ayarlanmadı')+'</span></div>'+
           '<div class="togglerow"><span>Yöntem</span><span class="mut">'+(s.method||'—')+'</span></div>'+
           '<div class="togglerow"><span>Günlük saat</span><span class="mut">'+(s.daily_time||'—')+' ('+(s.timezone||'')+')</span></div>'+
-          '<p class="mut" style="font-size:11px;margin-top:8px">Gönderme ve e-posta testi butonları bu pass\'te kasıtlı bağlanmadı (gerçek e-posta gönderir) — yalnızca okuma.</p>'+
+          '<div style="margin-top:10px"><button class="chip2" onclick="raporTestEmailReal()">Test e-postası gönder</button></div>'+
+          '<p class="mut" style="font-size:11px;margin-top:8px">Bu buton gerçek bir e-posta gönderir (yapılandırılmış alıcıya).</p>'+
         '</div>'+
         '<div class="panel"><h3>SON GÖNDERİM DENEMELERİ<span class="mut" style="font-size:10.5px;font-weight:400">'+sends.length+' kayıt</span></h3>'+
-          (sends.length?sends.slice(0,10).map(x=>'<div class="togglerow"><span>'+x.period_key+' · '+(x.recipient||'—')+'</span><span class="pill '+(x.status==='SENT'?'ok':(x.status==='ERROR'||x.status==='FAILED')?'bad':'warn')+'">'+x.status+'</span></div>').join(''):'<p class="mut" style="font-size:12.5px">Gönderim denemesi yok.</p>')+
+          (sends.length?sends.slice(0,10).map(x=>'<div class="togglerow"><span>'+x.period_key+' · '+(x.recipient||'—')+'</span><span class="pill '+raporSendPill(x.status)+'">'+x.status+'</span></div>').join(''):'<p class="mut" style="font-size:12.5px">Gönderim denemesi yok.</p>')+
         '</div>'+
       '</div>'+
     '</div>';
+}
+function raporMsg(html){ const el=document.getElementById('raporMsg'); if(el) el.innerHTML=html; }
+async function raporSendReal(reportId, confirmResend){
+  raporMsg('<div class="callout">Gönderiliyor…</div>');
+  const res=await postJSON('/api/reports/send',{report_id:reportId, confirm_resend:!!confirmResend});
+  if(!res.ok){
+    const err=(res.data&&(res.data.error))||('HTTP '+res.status);
+    raporMsg('<div class="callout" style="color:var(--bad)">Gönderilemedi: '+err+'</div>');
+    return;
+  }
+  const d=res.data||{};
+  if(d.status==='ALREADY_SENT'){
+    raporMsg('<div class="callout" style="color:var(--warn)">Bu günün raporu zaten gönderilmiş ('+(d.send&&d.send.sent_ms?istDate(d.send.sent_ms).date+' '+istDate(d.send.sent_ms).hm:'—')+'). '+
+      '<button class="chip2" onclick="raporSendReal(\''+reportId+'\',true)">Yine de yeniden gönder</button></div>');
+    return;
+  }
+  if(d.status==='UNCERTAIN_PENDING'){
+    raporMsg('<div class="callout" style="color:var(--warn)">Önceki gönderimin ulaşıp ulaşmadığı belirsiz — Gönderilenler klasörünü kontrol edin. '+
+      '<button class="chip2" onclick="raporSendReal(\''+reportId+'\',true)">Yine de yeniden gönder</button></div>');
+    return;
+  }
+  if(d.status==='IN_PROGRESS'){ raporMsg('<div class="callout" style="color:var(--warn)">Bu rapor için gönderim zaten sürüyor.</div>'); return; }
+  let finalMsg;
+  if(d.status==='SENT'){ finalMsg='<div class="callout" style="color:var(--good)">Gönderildi.</div>'; }
+  else if(d.status==='ERROR'||d.error){ finalMsg='<div class="callout" style="color:var(--bad)">Gönderim hatası: '+(d.error||'bilinmeyen hata')+'</div>'; }
+  else { finalMsg='<div class="callout">Durum: '+(d.status||'bilinmiyor')+'</div>'; }
+  await renderRaporReal();
+  raporMsg(finalMsg);
+}
+async function raporTestEmailReal(){
+  raporMsg('<div class="callout">Test e-postası gönderiliyor…</div>');
+  const res=await postJSON('/api/reports/email/test',{});
+  if(!res.ok){ raporMsg('<div class="callout" style="color:var(--bad)">Gönderilemedi: '+((res.data&&res.data.error)||('HTTP '+res.status))+'</div>'); return; }
+  const d=res.data||{};
+  if(d.ok===false||d.error){ raporMsg('<div class="callout" style="color:var(--bad)">Test e-postası hatası: '+(d.error||'bilinmeyen hata')+'</div>'); }
+  else { raporMsg('<div class="callout" style="color:var(--good)">Test e-postası gönderildi.</div>'); }
 }
 
 function renderRapor(){
