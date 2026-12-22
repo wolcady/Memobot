@@ -201,6 +201,13 @@ class DemoMixin:
         nothing (every step below is keyed by versions / states), so the result is the same."""
         if self.exchange is None:
             return []
+        # idempotent: keeps the demo worker/poller alive (self.marks refresh, protection re-verify ...) even when
+        # no entry/stop job has been submitted yet since restart - previously only submit() started it, so an
+        # already-open position with no new job stayed on a stale/missing mark price forever (UI: unrealized PnL
+        # stuck at "bilinmiyor").  getattr: harmless no-op against test doubles that don't model the worker/poller.
+        ensure = getattr(self.exchange, "ensure_worker", None)
+        if ensure is not None:
+            ensure()
         ver = getattr(self.exchange, "pub_seq", None)        # read BEFORE the snapshot: a later change is never missed
         last = getattr(self, "_demo_sync_seen", None)
         if ver is not None and last is not None and last[0] == ver and t - last[1] < SYNC_IDLE_MS:
