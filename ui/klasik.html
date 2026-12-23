@@ -942,6 +942,9 @@ function renderExec(){
   if(!v.config_ok)g+='<div class="err"><b>SIM_CONFIG_INCOMPLETE</b> · '+esc(v.config_problems.join(' · '))+'</div>';
   if(v.ledger_inconsistent&&v.ledger_inconsistent.length)g+='<div class="err"><b>Defter tutarsız</b> · '+esc(v.ledger_inconsistent.join(' · '))+'</div>';
   if(v.storage_failed)g+='<div class="err"><b>Yürütme deposu yazılamıyor</b></div>';
+  (v.entry_gates||[]).filter(function(x){return x.code==='BINANCE_DEMO_NOT_READY'}).forEach(function(x){
+    var bl=(x.detail||[]).map(function(b){var s=String(b),i=s.indexOf(':');return xr(i<0?s:s.slice(0,i))+(i<0?'':' ('+s.slice(i+1)+')')});
+    g+='<div class="err"><b>BINANCE_DEMO_NOT_READY</b> · '+(bl.length?esc(bl.join(' · ')):'ayrıntı yok')+'</div>'});
   $('#exGates').innerHTML=g;
   var mk=[];Object.keys(v.market||{}).forEach(function(s){var m=v.market[s];var sh=s.replace('USDT','');
     if(m.order_book_state===undefined){mk.push([sh+' book',esc(m.order_book)]);return}

@@ -82,7 +82,11 @@ def symbol_rows(eng, runner, t) -> list[dict]:
         ds = q.get("data_status") or {}
         ws_last = [v for k, v in st.chan_last.items() if k.startswith("ws.")]
         last_ev = max(ws_last) if ws_last else None                   # last STREAM message (not errors / REST)
-        bo = max(st.candles) if st.candles else None
+        # 23.12.2026: st.candles (full engine) is every closed candle object in memory - a SymMirror never has it
+        # (data_agent/mirror.py deliberately does not ship the whole dict); the mirror carries only the single
+        # open_ms we need here, precomputed worker-side as last_closed_candle_open_ms.
+        cs = getattr(st, "candles", None)
+        bo = max(cs) if cs else getattr(st, "last_closed_candle_open_ms", None)
         rows.append({
             "symbol": sym, "interval": C.INTERVAL, "scan": bool(st.scan),
             "data_status": ds.get("code"), "data_status_why": ds.get("why"), "quality_state": q.get("state"),

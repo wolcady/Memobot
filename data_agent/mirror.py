@@ -25,7 +25,15 @@ SYM_FIELDS = ("info", "bt", "last_trade", "mark", "funding_history_ready", "conn
               "backfill_done", "backfill_error", "backfill_info", "chan_last", "last_health", "gap_count",
               "late_count", "dup_closed", "dup_agg", "agg_missing", "source_error", "source_conflicts",
               "rest_errors", "cross_source_confirmed", "immutable_conflicts", "open_bar", "archive", "last_error",
-              "incident", "ever_ready", "oi", "funding_info", "cvd", "cvd_bars", "flow_last")
+              "incident", "ever_ready", "oi", "funding_info", "cvd", "cvd_bars", "flow_last",
+              "out_of_order")        # 23.12.2026: memobot/pipeline_view.py:symbol_rows() reads st.out_of_order
+                                      # unconditionally (Veri/Ajan Durumu > Sembol/Veri Tazeliği panel); missing
+                                      # from this list meant a SymMirror never had the attribute at all (not even
+                                      # None), so AttributeError("'SymMirror' object has no attribute
+                                      # 'out_of_order'") under performance.data_worker_transport: process. Added
+                                      # here (not a getattr() guard at the read site) because out_of_order is a
+                                      # genuine field the main process needs to display, same as gap_count/
+                                      # late_count/dup_closed right above it - it belongs in the mirror contract.
 
 
 def snapshot(eng, st, now_ms: int, depth: int = BOOK_DEPTH) -> dict:
@@ -45,6 +53,12 @@ def snapshot(eng, st, now_ms: int, depth: int = BOOK_DEPTH) -> dict:
         "health": eng.health(st, now_ms),
         "published": list(st.published)[-8:],
         "recon": dict(st.recon), "recon_last": list(st.recon_last[-5:]),
+        # NOT in SYM_FIELDS on purpose: st.candles is every closed candle object kept in memory for this symbol
+        # (data_agent/state.py: dict[open_ms, object]) - mirroring it whole every ~250ms would ship and re-pickle
+        # the bot's entire candle history per symbol, exactly the per-process memory/GC cost DATA-011 fought to
+        # bring down elsewhere.  memobot/pipeline_view.py:symbol_rows() only ever needs the single most recent
+        # open_ms out of it (23.12.2026 fix, alongside the out_of_order fix above), so only that scalar is shipped.
+        "last_closed_candle_open_ms": max(st.candles) if st.candles else None,
     }
 
 
@@ -89,6 +103,7 @@ class SymMirror:
         self.recon_last: list = []
         self.snapshot_ms: int | None = None
         self.last_close = None
+        self.last_closed_candle_open_ms: int | None = None
 
     def apply(self, d: dict) -> None:
         for k in SYM_FIELDS:
@@ -100,6 +115,7 @@ class SymMirror:
         self.published = d.get("published") or []
         self.recon, self.recon_last = d.get("recon") or {}, d.get("recon_last") or []
         self.snapshot_ms = d.get("snapshot_ms")
+        self.last_closed_candle_open_ms = d.get("last_closed_candle_open_ms")
 
 
 class EngineMirror:

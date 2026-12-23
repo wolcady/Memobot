@@ -75,6 +75,31 @@ def test_unknown_symbol_is_not_ready_never_ready():
     assert m.health(m.syms["XUSDT"], 0)["state"] == "NOT_READY"
 
 
+def test_symbol_rows_reads_out_of_order_from_a_mirror_without_attributeerror():
+    """23.12.2026 canli: memobot/pipeline_view.py:symbol_rows() st.out_of_order'i kosulsuz okuyor (Veri/Ajan
+    Durumu > Sembol/Veri Tazeligi paneli); out_of_order SYM_FIELDS'de olmadigindan bir SymMirror'da bu alan hic
+    yoktu -> AttributeError("'SymMirror' object has no attribute 'out_of_order'") performance.data_worker_transport:
+    process altinda (uretimde aktif mimari). out_of_order artik mirror edilen alanlardan biri (data_agent/mirror.py
+    SYM_FIELDS); bu test gercek symbol_rows()'u bir mirror uzerinde calistirip hatanin bir daha cikmadigini kanitlar."""
+    from memobot.pipeline_view import symbol_rows
+
+    eng = _live_engine()
+    now = BASE + 60_500
+    eng.syms[SYM].out_of_order["ws.market"] = 2
+    real_bo = max(eng.syms[SYM].candles)                         # the real engine's own answer, for comparison
+    m = _mirror(eng, now)
+    assert m.syms[SYM].out_of_order == {"ws.market": 2}          # mirrored exactly, not dropped/None
+    assert not hasattr(m.syms[SYM], "candles")                   # deliberately NOT mirrored whole (see mirror.py)
+    assert m.syms[SYM].last_closed_candle_open_ms == real_bo
+    rows = symbol_rows(m, NS(agg_skipped=None), now)             # would raise AttributeError before the fix
+    row = next(r for r in rows if r["symbol"] == SYM)
+    assert row["out_of_order"] == {"ws.market": 2}
+    assert row["last_closed_candle_open_ms"] == real_bo
+    real_rows = symbol_rows(eng, NS(agg_skipped=None), now)      # same function against the real engine: unchanged
+    real_row = next(r for r in real_rows if r["symbol"] == SYM)
+    assert real_row["last_closed_candle_open_ms"] == real_bo
+
+
 def test_book_top_equals_levels_prefix_and_unchanged_book_is_kept():
     eng = _live_engine()
     bk = eng.syms[SYM].book
