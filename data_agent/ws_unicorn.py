@@ -59,17 +59,25 @@ def set_manager_factory(factory) -> None:
     _managers.clear()
 
 
-def _get_manager(testnet: bool, base: str):
+def _get_manager(testnet: bool):
+    """ONE shared manager per (process, environment) - NOT one per ``base`` URL.  23.12.2026: a real-testnet probe
+    (tools/verify_unicorn_ws.py) found that creating a SEPARATE manager per base URL, each with
+    ``websocket_base_uri`` forced to our own market/public split, silently starved the "market" connection
+    (kline/aggTrade/markPrice): over 30s it received only its subscribe ack, zero real messages, while "public"
+    (bookTicker/depth) worked fine on its own separate manager.  Dropping the websocket_base_uri override and
+    using ONE manager for both streams fixed it immediately (575 market + 589 public messages, 0 errors) - the
+    library already knows Binance's own market/public channel routing (it is Binance-specific), and overriding it
+    per-manager broke something between the two concurrent manager instances.  So ``base`` (the config's
+    market_url/public_url) is NOT passed to the library at all anymore; it is kept only as a label."""
     global _manager_factory
     if _manager_factory is None:
         _manager_factory = _default_factory
-    key = ("testnet" if testnet else "live") + "|" + base
+    key = "testnet" if testnet else "live"
     mgr = _managers.get(key)
     if mgr is None:
         cls = _manager_factory()
         mgr = cls(exchange="binance.com-futures-testnet" if testnet else "binance.com-futures",
-                  output_default="raw_data", websocket_base_uri=base, high_performance=True,
-                  enable_stream_signal_buffer=True)
+                  output_default="raw_data", high_performance=True, enable_stream_signal_buffer=True)
         _managers[key] = mgr
     return mgr
 
@@ -120,7 +128,7 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
     # so this must NOT be inferred as "anything other than LIVE" - that would have silently pointed a real
     # mainnet-market-data connection at the futures testnet exchange.
     testnet = sink.source_env() == "BINANCE_DEMO"
-    mgr = _get_manager(testnet, base)
+    mgr = _get_manager(testnet)
     channels, markets, specials = split_channels_markets(streams)
     stream_ids, buffer_names, main_stream_id = [], [], None
     if channels and markets:

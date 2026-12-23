@@ -100,6 +100,25 @@ def test_split_channels_markets_reconstructs_the_cross_product():
     assert rebuilt == set(streams) - set(specials)
 
 
+def test_market_and_public_connections_share_one_manager_no_url_override():
+    """23.12.2026 real-testnet probe (tools/verify_unicorn_ws.py): two separate managers, each with
+    websocket_base_uri forced to our own market/public split URL, silently starved the 'market' connection (0 real
+    messages in 30s while 'public' got hundreds). One shared manager with NO websocket_base_uri override fixed it.
+    Lock in: (a) market/public share the same manager instance, (b) create_stream calls never receive
+    websocket_base_uri."""
+    sink = FakeSink()
+    stop = asyncio.Event()
+    stop.set()
+    asyncio.run(wu.run_ws_session("scan1-market", "wss://fstream.binance.com/market",
+                                  ["btcusdt@aggTrade"], None, sink, stop))
+    asyncio.run(wu.run_ws_session("scan1-public", "wss://fstream.binance.com/public",
+                                  ["btcusdt@bookTicker"], None, sink, stop))
+    assert len(wu._managers) == 1
+    mgr = next(iter(wu._managers.values()))
+    assert "websocket_base_uri" not in mgr.kwargs
+    assert len(mgr.streams) == 2                    # both connections' create_stream calls landed on it
+
+
 def test_testnet_flag_follows_source_environment_not_live_string():
     """market_data.source_environment is 'MAINNET_PUBLIC' or 'BINANCE_DEMO' (never 'LIVE') - get this wrong and a
     real mainnet market-data connection silently points at the futures testnet exchange instead."""
