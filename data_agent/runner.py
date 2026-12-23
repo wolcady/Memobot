@@ -214,6 +214,18 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
             if not connected:
                 await sink.sys("sys.error", {"kind": "source_unavailable", "endpoint": base,
                                              "conn": name, "source_env": sink.source_env(), **diag})
+        except Exception as e:                     # noqa: BLE001 - anything NOT anticipated above (a parsing edge
+            # case, a bug in the sink's own message handling, ...) must never be allowed to silently end this
+            # function: with no caller supervising these tasks, an uncaught exception here kills the connection's
+            # task for good - it is never retried, the connection just stays down (production: scan1/scan3/scan4
+            # stuck down for a full day, 22-23.12.2026, while scan2 reconnected normally after its own drops).
+            # Treat it exactly like any other connection failure: log it (visibly, with the real exception so it's
+            # diagnosable - unlike a network drop this is never expected to repeat identically forever) and let the
+            # normal backoff+retry loop below continue, instead of letting the task die.
+            detail = f"{type(e).__name__}: {e}"
+            diag = {"stage": "internal_error", "detail": detail, "proxy_status": None, "http_status": None}
+            await sink.sys("sys.error", {"kind": "internal_error", "endpoint": base, "conn": name,
+                                         "source_env": sink.source_env(), **diag})
         finally:
             if sender is not None:
                 sender.cancel()

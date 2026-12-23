@@ -137,3 +137,75 @@ def test_cancelled_session_reports_planned_detail(monkeypatch):
     asyncio.run(go())
     down = [r for r in sink.recs if r.get("state") == "down"]
     assert down and down[0]["detail"].startswith("cancelled") and down[0]["diag"]["stage"] == "cancelled"
+
+
+def test_unexpected_exception_in_message_handling_reconnects_instead_of_killing_the_task(monkeypatch):
+    """Üretimde (22-23.12.2026) scan1/scan3/scan4 bir kez koptu ve bir daha HİÇ geri gelmedi (scan2 ise normal
+    şekilde kopup yeniden bağlandı) - run_ws_session'ın try/except'i yalnızca CancelledError / TimeoutError /
+    WSError yakalıyordu; sink.msg() (mesaj işleme - işçi sürecinde engine'e uygulama) beklenmedik bir hata
+    fırlatırsa hiçbir şey yakalamıyor, asyncio task'ı sessizce ölüyor ve bu bağlantıyı bir daha HİÇ kimse yeniden
+    başlatmıyordu. Artık böyle bir hata da ağ hatası gibi ele alınıyor: loglanıp normal backoff+retry'a devam
+    ediliyor - task hayatta kalıyor ve yeniden bağlanıyor."""
+    import asyncio
+    from data_agent import runner as RN
+
+    class WS:
+        connects = 0
+
+        def __init__(self, *a):
+            self.reader = None
+
+        async def connect(self):
+            WS.connects += 1
+
+        async def recv(self):
+            if WS.connects == 1:
+                return "boom"                   # ilk bağlantıda: sink.msg() bunu işlerken patlayacak
+            await asyncio.sleep(3600)            # ikinci (yeniden) bağlantı: task'ın hayatta kaldığını kanıtlamaya yeter
+
+        async def close(self):
+            pass
+
+    class Sink:
+        def __init__(self):
+            self.recs = []
+
+        async def sys(self, kind, p):
+            self.recs.append(p)
+
+        def sys_now(self, kind, p):
+            self.recs.append(p)
+
+        async def msg(self, text, t):
+            if text == "boom":
+                raise ValueError("beklenmedik ayrıştırma hatası")
+            return 1
+
+        def source_env(self):
+            return "x"
+
+        def inc(self, *a):
+            pass
+
+        def gauge(self, *a):
+            pass
+
+        def last_msg_ms(self):
+            return None
+    monkeypatch.setattr(RN, "WSClient", WS)
+    w = SimpleNamespace(max_message_bytes=1, proactive_reconnect_s=86000, proactive_reconnect_jitter_s=0,
+                        backoff_initial_s=0.01, backoff_max_s=0.01, stall_timeout_s=3600)
+    sink = Sink()
+
+    async def go():
+        t = asyncio.ensure_future(RN.run_ws_session("scan1-public", "wss://x", ["a"], w, sink, asyncio.Event()))
+        await asyncio.sleep(0.2)                # ilk bağlantı patlasın, backoff sonrası ikinci bağlantı kurulsun
+        t.cancel()                              # ikinci bağlantı recv()'de bekliyor olacak (sonsuz uyku) - iptal et
+        try:
+            await t
+        except asyncio.CancelledError:
+            pass
+    asyncio.run(go())
+    assert WS.connects >= 2                                          # task ölmedi: yeniden bağlandı
+    errs = [r for r in sink.recs if r.get("kind") == "internal_error"]
+    assert errs and "ValueError" in errs[0]["detail"]
