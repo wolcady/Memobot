@@ -11,16 +11,32 @@ several multiplexed connections, Binance USD-M Futures testnet, 100% auto-reconn
 unrecoverable-stream signal (instead of silent death)" removes a whole class of these bugs - we do not have to
 re-discover and patch each one ourselves.
 
-Status of this module: the core data path (connect, feed raw frames into the existing ``sink``, translate
-connect/disconnect into the existing ``sys.ws_state`` record shape) AND DATA-003 (live subscribe/unsubscribe
-without a reconnect) are implemented and unit-tested against a FAKE manager (no real network - this sandbox
-cannot reach Binance).  NOT yet implemented/verified: DATA-008 connect-rate budgeting (the library may already
-throttle its own reconnect attempts - needs checking against real behaviour, not just docs), the 24h
-proactive-reconnect jitter (the library's own session-renewal timing needs checking against Binance's limit
-before deciding whether runner.py's jitter is still needed on top of it).  Until those are settled and the whole
-thing is validated against a REAL Binance Futures testnet connection (which only the target machine can do),
-this module is not wired into workerproc.py / feedproc.py / runner.py and must not be treated as a drop-in
-replacement yet.
+Status of this module: the core data path, DATA-003 (live subscribe/unsubscribe), and our OWN 24h
+proactive-reconnect jitter (ported from runner.py rather than trusted to the library - see below) are
+implemented and unit-tested against a FAKE manager (no real network - this sandbox cannot reach Binance).
+
+DATA-008 (IP connect-rate budget, <=300 connects/5min, see Binance's WebSocket limits docs): NOT ported as our
+own ConnectBudget wrapper, deliberately.  The library's reconnects happen inside its own internal loop with no
+exposed hook to throttle attempts from outside, so our old "wait before connect()" approach has nowhere to
+attach.  The library's own README states it "respects Binance's API guidelines and protects you from avoidable
+reconnects and bans", and its changelog (see github.com/oliver-zehentleitner/unicorn-binance-websocket-api)
+records it already extracting an IP-ban's cooldown window from Binance's own response and waiting it out.  This
+is a reasoned decision based on the library's stated and documented behaviour, NOT independently verified by
+reading its (compiled/Cython) internals in this sandbox - the 24h live acceptance run after merge is what
+actually confirms or refutes it.  If it turns out insufficient, the fix is a wrapper here, not a revert.
+
+24h proactive reconnect: unlike DATA-008, this one we DO control directly (we own the stream lifecycle via
+stream_id), so rather than trust an unverified library behaviour for something Binance hard-cuts at exactly
+24h, run_ws_session tears down and recreates its own streams on the same manager before the deadline, with the
+same jittered timing runner.py used (w.proactive_reconnect_s - random jitter) - see _PROACTIVE define below.
+
+Validated against a REAL Binance Futures/mainnet connection on 23.12.2026 (tools/verify_unicorn_ws.py, run on
+the target machine): confirmed real data flows for both the market and public channel groups with zero errors.
+That run also caught and fixed a real bug (see git history) - a per-base-URL manager with a forced
+websocket_base_uri silently starved one connection; the fix was one shared manager with no URL override.  Not
+yet run for anything close to 24h, so the proactive-reconnect path above and the DATA-008 assumption above are
+both still unverified live - that is what the post-merge 24h acceptance run is for.  Until then this module is
+not wired into workerproc.py / feedproc.py / runner.py and must not be treated as a drop-in replacement yet.
 
 Public entry point mirrors ``runner.run_ws_session``'s signature so the swap-in, when ready, touches only an
 import: ``run_ws_session(name, base, streams, w, sink, stop, control=None)``.
@@ -28,6 +44,7 @@ import: ``run_ws_session(name, base, streams, w, sink, stop, control=None)``.
 from __future__ import annotations
 
 import asyncio
+import random
 import time
 
 STREAM_UNREPAIRABLE = "STREAM_UNREPAIRABLE"  # the library's own signal name for a stream it has given up on
@@ -129,34 +146,77 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
     # mainnet-market-data connection at the futures testnet exchange.
     testnet = sink.source_env() == "BINANCE_DEMO"
     mgr = _get_manager(testnet)
-    channels, markets, specials = split_channels_markets(streams)
-    stream_ids, buffer_names, main_stream_id = [], [], None
-    if channels and markets:
-        bn = name
-        main_stream_id = mgr.create_stream(channels=channels, markets=markets, stream_label=name,
-                                           stream_buffer_name=bn)
-        stream_ids.append(main_stream_id)
-        buffer_names.append(bn)
-    for s in specials:
-        # a special like '!forceOrder@arr' (all-market liquidations) is itself the WHOLE literal stream name, not
-        # a market+channel pair to split - Binance has no symbol component for it, so markets stays unset.
-        bn = f"{name}:{s}"
-        stream_ids.append(mgr.create_stream(channels=[s], markets=None, stream_label=bn, stream_buffer_name=bn))
-        buffer_names.append(bn)
+
+    def open_streams():
+        channels, markets, specials = split_channels_markets(streams)
+        sids, bns, main_sid = [], [], None
+        if channels and markets:
+            bn = name
+            main_sid = mgr.create_stream(channels=channels, markets=markets, stream_label=name,
+                                         stream_buffer_name=bn)
+            sids.append(main_sid)
+            bns.append(bn)
+        for s in specials:
+            # a special like '!forceOrder@arr' (all-market liquidations) is itself the WHOLE literal stream name,
+            # not a market+channel pair to split - Binance has no symbol component for it, markets stays unset.
+            bn = f"{name}:{s}"
+            sids.append(mgr.create_stream(channels=[s], markets=None, stream_label=bn, stream_buffer_name=bn))
+            bns.append(bn)
+        return sids, bns, main_sid
+
+    def close_streams(sids):
+        for sid in sids:
+            try:
+                mgr.stop_stream(sid)
+            except Exception:                        # noqa: BLE001 - best-effort cleanup, never block on it
+                pass
+
+    stream_ids, buffer_names, main_stream_id = open_streams()
     sink.inc(f"ws.connects.{'scan' if name.startswith('scan') else name}")
     sink.inc(f"ws.conn.{name}.connects")
     await sink.sys("sys.ws_state", {"conn": name, "state": "up", "url": base, "streams": len(streams),
                                     "source_env": sink.source_env()})
     connected = True
+    # 24h proactive reconnect (ported from runner.py, NOT trusted to the library - see module docstring): renew
+    # before Binance's hard 24h cutoff, at a per-connection jittered time so scan1-4's connections don't all renew
+    # together.  w may be a plain namespace without these attrs in a minimal caller (e.g. a test) - default to
+    # "never" (a huge number) rather than crash, matching runner.py's own getattr-with-default for the jitter attr.
+    life_s = float(getattr(w, "proactive_reconnect_s", 10**9) or 10**9)
+    jitter_s = float(getattr(w, "proactive_reconnect_jitter_s", 0) or 0)
+    deadline = time.monotonic() + life_s - random.uniform(0, jitter_s)
+
+    async def _ctl_task_for(stream_id):
+        return (asyncio.ensure_future(_drain_control(name, mgr, stream_id, control, sink))
+                if control is not None and stream_id is not None else None)
+
     # DATA-003: unlike the hand-rolled client, the manager's own reconnects are invisible to us (no per-connection
     # "now send the matching SUBSCRIBE/UNSUBSCRIBE" moment) - there is also no need for one: subscribe_to_stream /
     # unsubscribe_from_stream act on the stream_id itself and the library is expected to re-apply the then-current
     # subscription set on every reconnect on its own.  So this task just runs for the whole session lifetime,
     # draining `control` as updates arrive, instead of being recreated once per connect like _control_sender was.
-    ctl_task = (asyncio.ensure_future(_drain_control(name, mgr, main_stream_id, control, sink))
-                if control is not None and main_stream_id is not None else None)
+    ctl_task = await _ctl_task_for(main_stream_id)
     try:
         while not stop.is_set():
+            if time.monotonic() >= deadline:
+                # self-triggered, planned renewal - emit the same down/up pair runner.py did, so health/incident
+                # views see it as what it is (not a real outage), then start fresh streams on the SAME manager.
+                if ctl_task is not None:
+                    ctl_task.cancel()
+                    try:
+                        await ctl_task
+                    except (asyncio.CancelledError, Exception):     # noqa: BLE001
+                        pass
+                close_streams(stream_ids)
+                await sink.sys("sys.ws_state", {"conn": name, "state": "down",
+                                                "detail": "proactive reconnect before the 24h connection limit",
+                                                "diag": {"stage": "proactive_reconnect"}, "was_connected": True,
+                                                "last_msg_ms": sink.last_msg_ms()})
+                stream_ids, buffer_names, main_stream_id = open_streams()
+                ctl_task = await _ctl_task_for(main_stream_id)
+                deadline = time.monotonic() + life_s - random.uniform(0, jitter_s)
+                await sink.sys("sys.ws_state", {"conn": name, "state": "up", "url": base, "streams": len(streams),
+                                                "source_env": sink.source_env()})
+                continue
             sig = mgr.pop_stream_signal_from_stream_signal_buffer()
             if sig:
                 down = await _handle_signal(name, sig, sink)
@@ -183,11 +243,7 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
                 await ctl_task
             except (asyncio.CancelledError, Exception):      # noqa: BLE001 - never block shutdown on cleanup
                 pass
-        for sid in stream_ids:
-            try:
-                mgr.stop_stream(sid)
-            except Exception:                        # noqa: BLE001 - best-effort cleanup, never block shutdown on it
-                pass
+        close_streams(stream_ids)
         if connected:
             sink.inc(f"ws.disconnects.{'scan' if name.startswith('scan') else name}")
             sink.inc(f"ws.conn.{name}.disconnects")

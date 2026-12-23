@@ -3,6 +3,7 @@ and status): hermetic tests against a FAKE unicorn-binance-websocket-api manager
 must never try to reach Binance). These only prove the adapter's own logic (stream construction, data/signal
 pump, sys.ws_state shape, cleanup); they are NOT a substitute for a real Binance Futures testnet run."""
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 
@@ -234,6 +235,34 @@ def test_data003_control_task_is_cancelled_cleanly_on_stop():
         await asyncio.wait_for(task, timeout=1)                 # must not hang waiting on the control task
 
     asyncio.run(scenario())
+
+
+def test_proactive_reconnect_renews_before_the_24h_cutoff_with_jitter():
+    """Ported from runner.py rather than trusted to the library (see ws_unicorn.py docstring): the session must
+    tear down and recreate its own streams on the SAME manager before w.proactive_reconnect_s elapses, emitting a
+    down('proactive reconnect...')/up pair so health/incident views don't mistake it for a real outage."""
+    sink = FakeSink()
+    stop = asyncio.Event()
+    w = SimpleNamespace(proactive_reconnect_s=0.05, proactive_reconnect_jitter_s=0)
+
+    async def scenario():
+        task = asyncio.create_task(wu.run_ws_session("scan1-market", "wss://fstream.binance.com/market",
+                                                      ["btcusdt@aggTrade"], w, sink, stop))
+        await asyncio.sleep(0.2)                                 # several multiples of proactive_reconnect_s
+        stop.set()
+        await asyncio.wait_for(task, timeout=1)
+
+    asyncio.run(scenario())
+    mgr = next(iter(wu._managers.values()))
+    assert len(mgr.streams) >= 2                                 # at least one renewal happened
+    states = [p for c, p in sink.sys_recs if c == "sys.ws_state"]
+    reasons = [p["state"] for p in states]
+    assert "down" in reasons[:-1]                                 # a proactive down/up pair before the final stop
+    proactive = [p for p in states if p.get("detail") == "proactive reconnect before the 24h connection limit"]
+    assert len(proactive) >= 1
+    assert proactive[0]["diag"]["stage"] == "proactive_reconnect"
+    # old stream_ids must have been stopped (not just abandoned) before the new ones were created
+    assert len(mgr.stopped) >= 1
 
 
 def test_subscription_error_frame_is_reported_and_does_not_crash_the_loop():
