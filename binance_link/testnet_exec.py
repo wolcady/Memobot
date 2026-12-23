@@ -970,6 +970,15 @@ class TestnetExecutor:
         return o
 
     def _trades_of(self, cl, sym, order_id, role, start_ms=None):
+        if order_id is None and start_ms is None:
+            # Defense in depth (24.12.2026): a trade record missing both opened_ms and created_ms used to crash
+            # here with "int() argument ... not NoneType", which aborted reconcile() for EVERY trade, not just
+            # this one, and left EXCHANGE_RECONCILIATION_PENDING stuck forever. The real fix is that every trade
+            # dict must carry created_ms from creation (see the ROUND_TRIP test-cleanup fix in test_run/_test_steps);
+            # this is the second line of defense so a future record defect degrades to "fills unknown" for one
+            # trade instead of blocking reconciliation entirely.
+            self._log("TRADES_QUERY_FAILED", "no order_id and no start_ms (opened_ms/created_ms missing)", symbol=sym)
+            return [{"role": role, "order_id": order_id, "commission": None, "note": "dolum ayrıntısı okunamadı (zaman bilgisi eksik)"}]
         try:
             prm = {"symbol": sym, "orderId": order_id} if order_id is not None else {"symbol": sym, "startTime": int(start_ms)}
             rows = cl.get("/fapi/v1/userTrades", prm, signed=True) or []
@@ -2043,8 +2052,12 @@ class TestnetExecutor:
                 try:
                     cl2 = self.client()
                     if self.symbol_state(cl2, p["symbol"])["amount"]:
+                        # 24.12.2026: created_ms required - see the matching note at the other ROUND_TRIP _close()
+                        # call below; this dict is built independently (the try-block above may have failed before
+                        # `tr` existed) so it needs its own created_ms, not just the one on `tr`.
                         self._close(cl2, {"trade_id": "test-" + p["plan_id"], "symbol": p["symbol"], "direction": "LONG",
-                                          "qty_str": p["quantity"], "state": "OPEN", "fills": [], "alarms": []}, "TEST")
+                                          "qty_str": p["quantity"], "state": "OPEN", "fills": [], "alarms": [],
+                                          "created_ms": now_ms()}, "TEST")
                         step("temizlik: test pozisyonu kapatıldı", True, "")
                 except LinkError as e2:
                     step("temizlik", False, f"test pozisyonu kapatılamadı — Binance demo ekranından kontrol edin: {e2}")
@@ -2074,7 +2087,14 @@ class TestnetExecutor:
             if st0["amount"]:
                 step("ön kontrol", False, "bu sembolde demo pozisyonu var; tur testi yapılmadı")
             else:
-                tr = {"trade_id": "test-" + p["plan_id"], "symbol": sym, "direction": "LONG", "qty_str": p["quantity"]}
+                # 24.12.2026: created_ms must be set here - this dict is what _close() persists (via _save_trade)
+                # into the same tn_trade ledger real entries use, both on the success path below (line ~2095) and
+                # in the ROUND_TRIP failure cleanup above (~line 2046, via {**tr, ...}); missing it crashed every
+                # later reconcile() for this trade with "int() argument ... not NoneType" (_exit_fills ->
+                # _trades_of's startTime=int(opened_ms or created_ms)), which blocked EXCHANGE_RECONCILIATION_PENDING
+                # from ever clearing.
+                tr = {"trade_id": "test-" + p["plan_id"], "symbol": sym, "direction": "LONG", "qty_str": p["quantity"],
+                      "created_ms": now_ms()}
                 cid = "mbt" + sha(p["plan_id"], "o")[:20]
                 st, r = self._place(cl, sym, {"symbol": sym, "side": "BUY", "type": "MARKET", "quantity": p["quantity"],
                                               "newClientOrderId": cid, "newOrderRespType": "RESULT"}, cid)
