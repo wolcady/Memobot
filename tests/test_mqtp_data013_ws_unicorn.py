@@ -19,6 +19,8 @@ class FakeManager:
         self.buffers = {}            # stream_buffer_name -> list[str] (FIFO, pop from front)
         self.signals = []            # list[dict], pop from front
         self.stopped = []            # stream_ids passed to stop_stream
+        self.subs = []               # (stream_id, channels, markets) passed to subscribe_to_stream
+        self.unsubs = []             # same, for unsubscribe_from_stream
 
     def create_stream(self, **kw):
         sid = f"sid{len(self.streams)}"
@@ -39,6 +41,14 @@ class FakeManager:
 
     def stop_stream(self, stream_id, delete_listen_key=True):
         self.stopped.append(stream_id)
+
+    def subscribe_to_stream(self, stream_id=None, channels=None, markets=None):
+        self.subs.append((stream_id, channels, markets))
+        return True
+
+    def unsubscribe_from_stream(self, stream_id=None, channels=None, markets=None):
+        self.unsubs.append((stream_id, channels, markets))
+        return True
 
 
 class FakeSink:
@@ -161,6 +171,50 @@ def test_stream_unrepairable_signal_ends_the_session_as_down():
     assert down[0]["diag"]["stage"] == "unrepairable"
     # the task ended on its own (no stop.set() needed) - the caller's per-name supervisor sees the task finish
     # and can restart it; it is never a silent, invisible death the way the old bug class was.
+
+
+def test_data003_add_remove_on_the_control_queue_calls_subscribe_and_unsubscribe():
+    sink = FakeSink()
+    stop = asyncio.Event()
+    control = asyncio.Queue()
+
+    async def scenario():
+        task = asyncio.create_task(wu.run_ws_session("scan1-market", "wss://fstream.binance.com/market",
+                                                      ["btcusdt@kline_1h", "btcusdt@aggTrade"], None, sink, stop,
+                                                      control))
+        await asyncio.sleep(0)                                   # let create_stream + ctl_task start
+        control.put_nowait(("UNSUBSCRIBE", ["btcusdt@kline_1h", "btcusdt@aggTrade"]))
+        control.put_nowait(("SUBSCRIBE", ["ethusdt@kline_1h", "ethusdt@aggTrade"]))
+        await asyncio.sleep(0.6)                                  # 2 chunks * SUB_MIN_GAP_S(0.25s) + margin
+        stop.set()
+        await asyncio.wait_for(task, timeout=1)
+
+    asyncio.run(scenario())
+    mgr = next(iter(wu._managers.values()))
+    assert len(mgr.unsubs) == 1
+    sid, chans, markts = mgr.unsubs[0]
+    assert sid == "sid0" and set(chans) == {"kline_1h", "aggTrade"} and markts == ["btcusdt"]
+    assert len(mgr.subs) == 1
+    sid, chans, markts = mgr.subs[0]
+    assert sid == "sid0" and set(chans) == {"kline_1h", "aggTrade"} and markts == ["ethusdt"]
+    subs_recs = [p for c, p in sink.sys_recs if c == "sys.ws_subscription"]
+    assert [r["method"] for r in subs_recs] == ["UNSUBSCRIBE", "SUBSCRIBE"]
+    assert set(subs_recs[1]["streams"]) == {"ethusdt@kline_1h", "ethusdt@aggTrade"}
+
+
+def test_data003_control_task_is_cancelled_cleanly_on_stop():
+    sink = FakeSink()
+    stop = asyncio.Event()
+    control = asyncio.Queue()
+
+    async def scenario():
+        task = asyncio.create_task(wu.run_ws_session("scan1-market", "wss://fstream.binance.com/market",
+                                                      ["btcusdt@aggTrade"], None, sink, stop, control))
+        await asyncio.sleep(0)
+        stop.set()
+        await asyncio.wait_for(task, timeout=1)                 # must not hang waiting on the control task
+
+    asyncio.run(scenario())
 
 
 def test_subscription_error_frame_is_reported_and_does_not_crash_the_loop():

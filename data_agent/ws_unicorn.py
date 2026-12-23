@@ -12,12 +12,15 @@ unrecoverable-stream signal (instead of silent death)" removes a whole class of 
 re-discover and patch each one ourselves.
 
 Status of this module: the core data path (connect, feed raw frames into the existing ``sink``, translate
-connect/disconnect into the existing ``sys.ws_state`` record shape) is implemented and unit-tested against a
-FAKE manager (no real network - this sandbox cannot reach Binance).  NOT yet implemented: DATA-003 live
-subscribe/unsubscribe without a reconnect, DATA-008 connect-rate budgeting, the 24h proactive-reconnect jitter.
-Until those are ported and the whole thing is validated against a REAL Binance Futures testnet connection (which
-only the target machine can do), this module is not wired into workerproc.py / feedproc.py / runner.py and must
-not be treated as a drop-in replacement yet.
+connect/disconnect into the existing ``sys.ws_state`` record shape) AND DATA-003 (live subscribe/unsubscribe
+without a reconnect) are implemented and unit-tested against a FAKE manager (no real network - this sandbox
+cannot reach Binance).  NOT yet implemented/verified: DATA-008 connect-rate budgeting (the library may already
+throttle its own reconnect attempts - needs checking against real behaviour, not just docs), the 24h
+proactive-reconnect jitter (the library's own session-renewal timing needs checking against Binance's limit
+before deciding whether runner.py's jitter is still needed on top of it).  Until those are settled and the whole
+thing is validated against a REAL Binance Futures testnet connection (which only the target machine can do),
+this module is not wired into workerproc.py / feedproc.py / runner.py and must not be treated as a drop-in
+replacement yet.
 
 Public entry point mirrors ``runner.run_ws_session``'s signature so the swap-in, when ready, touches only an
 import: ``run_ws_session(name, base, streams, w, sink, stop, control=None)``.
@@ -28,6 +31,9 @@ import asyncio
 import time
 
 STREAM_UNREPAIRABLE = "STREAM_UNREPAIRABLE"  # the library's own signal name for a stream it has given up on
+
+SUB_CHUNK = 100            # streams per SUBSCRIBE / UNSUBSCRIBE call (matches runner.py's existing limit)
+SUB_MIN_GAP_S = 0.25       # <= 4 control calls / s (Binance: <= 10 incoming messages / s per connection)
 
 
 def now_ms() -> int:
@@ -116,11 +122,12 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
     testnet = sink.source_env() == "BINANCE_DEMO"
     mgr = _get_manager(testnet, base)
     channels, markets, specials = split_channels_markets(streams)
-    stream_ids, buffer_names = [], []
+    stream_ids, buffer_names, main_stream_id = [], [], None
     if channels and markets:
         bn = name
-        stream_ids.append(mgr.create_stream(channels=channels, markets=markets, stream_label=name,
-                                            stream_buffer_name=bn))
+        main_stream_id = mgr.create_stream(channels=channels, markets=markets, stream_label=name,
+                                           stream_buffer_name=bn)
+        stream_ids.append(main_stream_id)
         buffer_names.append(bn)
     for s in specials:
         # a special like '!forceOrder@arr' (all-market liquidations) is itself the WHOLE literal stream name, not
@@ -133,6 +140,13 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
     await sink.sys("sys.ws_state", {"conn": name, "state": "up", "url": base, "streams": len(streams),
                                     "source_env": sink.source_env()})
     connected = True
+    # DATA-003: unlike the hand-rolled client, the manager's own reconnects are invisible to us (no per-connection
+    # "now send the matching SUBSCRIBE/UNSUBSCRIBE" moment) - there is also no need for one: subscribe_to_stream /
+    # unsubscribe_from_stream act on the stream_id itself and the library is expected to re-apply the then-current
+    # subscription set on every reconnect on its own.  So this task just runs for the whole session lifetime,
+    # draining `control` as updates arrive, instead of being recreated once per connect like _control_sender was.
+    ctl_task = (asyncio.ensure_future(_drain_control(name, mgr, main_stream_id, control, sink))
+                if control is not None and main_stream_id is not None else None)
     try:
         while not stop.is_set():
             sig = mgr.pop_stream_signal_from_stream_signal_buffer()
@@ -155,6 +169,12 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
             if not got_any:
                 await asyncio.sleep(0.01)
     finally:
+        if ctl_task is not None:
+            ctl_task.cancel()
+            try:
+                await ctl_task
+            except (asyncio.CancelledError, Exception):      # noqa: BLE001 - never block shutdown on cleanup
+                pass
         for sid in stream_ids:
             try:
                 mgr.stop_stream(sid)
@@ -166,6 +186,35 @@ async def run_ws_session(name: str, base: str, streams: list[str], w, sink, stop
             await sink.sys("sys.ws_state", {"conn": name, "state": "down", "detail": "stopped",
                                             "diag": {"stage": "stopped"}, "was_connected": True,
                                             "last_msg_ms": sink.last_msg_ms()})
+
+
+async def _drain_control(name: str, mgr, stream_id, control: "asyncio.Queue", sink) -> None:
+    """DATA-003: consume (method, params) tuples put on ``control`` by the caller (apply_stream_update already
+    mutated the shared ``streams`` list in place; these tuples are just the matching SUBSCRIBE/UNSUBSCRIBE calls
+    to make on the live stream).  ``params`` is a list of the same pre-combined 'symbol@channel' strings as
+    ``streams`` itself, so the same split_channels_markets reconstructs (channels, markets) for the library call.
+    Chunked and rate-limited exactly as runner.py's _control_sender was, and emits the same sys.ws_subscription
+    record shape so anything downstream watching it (health/incident views) keeps working unchanged."""
+    mid = 0
+
+    async def send(chans, markts):
+        nonlocal mid
+        mid += 1
+        call = mgr.subscribe_to_stream if method == "SUBSCRIBE" else mgr.unsubscribe_from_stream
+        call(stream_id=stream_id, channels=chans, markets=markts)
+        sink.inc(f"ws.control.{method.lower()}")
+        sent = [f"{m}@{c}" for m in markts for c in chans] if markts else list(chans)
+        await sink.sys("sys.ws_subscription", {"conn": name, "method": method, "streams": sent, "id": mid})
+        await asyncio.sleep(SUB_MIN_GAP_S)
+
+    while True:
+        method, params = await control.get()
+        channels, markets, specials = split_channels_markets(list(params))
+        if channels and markets:
+            for i in range(0, len(markets), SUB_CHUNK):          # chunk by market: channel set per call is small
+                await send(channels, markets[i:i + SUB_CHUNK])   # and fixed (same reasoning as split_channels_markets)
+        for s in specials:
+            await send([s], None)
 
 
 async def _handle_signal(name, sig, sink) -> bool:
