@@ -294,6 +294,29 @@ def test_an_old_ledger_gap_heals_on_the_next_sync_and_lifts_the_block():
     assert ex.inconsistent == [] and "LEDGER_INCONSISTENT" not in [g["code"] for g in ex.entry_gates(T + 5_000)]
 
 
+def test_cross_ledger_mismatch_is_rechecked_periodically_not_only_once_at_restart():
+    """22-23.12.2026 canlı: _restore() check_consistency()'yi SADECE başlangıçta bir kez hesaplıyordu; sonrasında
+    (ör. risk defterinin execution defterinden geri kalması - "execution ledger has a <SYM> position that the risk
+    ledger does not") bir daha HİÇ yeniden değerlendirilmiyordu. Altındaki durum saniyeler/dakikalar içinde kendi
+    kendine düzelse bile (XRPUSDT: borsa adaptörünün kendi gecikmeli reconcile()'ı KAPANIYOR'da takılı kalan bir
+    işlemi yeniden başlatmadan sonra düzeltiyordu), LEDGER_INCONSISTENT bir sonraki TAM yeniden başlatmaya kadar
+    tüm yeni girişleri durduruyordu - şans eseri düzelip düzelmeyeceği tamamen zamanlamaya bağlıydı. Artık
+    _poll_controls() bunu CONSISTENCY_RECHECK_MS'de bir yeniden hesaplıyor: altındaki durum düzelince kilit de
+    kendiliğinden kalkıyor, yeniden başlatma beklemeden."""
+    fake, sv, tn, m, rm, ex, o = demo()
+    pos, _ = open_long(fake, sv, tn, m, rm, ex, o)
+    del rm.positions["BTCUSDT"]                              # risk defteri execution'dan GERİDE kaldı (senkron kaybı)
+    ex.inconsistent = ex.check_consistency()
+    assert any("risk ledger does not" in p for p in ex.inconsistent)
+    assert "LEDGER_INCONSISTENT" in [g["code"] for g in ex.entry_gates(T + 1_000)]
+    tick(fake, tn, m, ex, o, T + 1_000, mark=100.0)           # henüz 15 sn geçmedi: eski (bayat) durum korunuyor
+    assert ex.inconsistent and "LEDGER_INCONSISTENT" in [g["code"] for g in ex.entry_gates(T + 1_000)]
+    rm.positions["BTCUSDT"] = {"symbol": "BTCUSDT", "qty": pos["qty"], "reserved_risk": 0, "margin": 0, "entry": 100.0,
+                               "side": pos["side"], "stop": pos["stop"]}               # altındaki durum düzeldi
+    tick(fake, tn, m, ex, o, T + 20_000, mark=100.0)          # 15 sn+ geçti: artık yeniden değerlendiriliyor
+    assert ex.inconsistent == [] and "LEDGER_INCONSISTENT" not in [g["code"] for g in ex.entry_gates(T + 20_000)]
+
+
 # ------------------------------------------------------------------ 5. protection lost -> UNPROTECTED, entries stop, retry
 def test_missing_protective_stop_blocks_entries_and_is_restored_with_the_same_path():
     fake, sv, tn, m, rm, ex, o = demo()

@@ -77,6 +77,7 @@ class ExecutionAgent(DemoMixin):
         self.exit_wait: dict[str, dict] = {}          # order_id -> episode (no valid book for an exit)
         self.now = 0
         self.last_control_ms = -10**12
+        self.last_consistency_ms = -10**12
         self._batch_recs, self._batch_orders, self._batch_pos = [], {}, {}
         self.versions = {"execution": EXEC_VERSION, "execution_config_hash": self.config_hash,
                          "risk_config_hash": getattr(risk, "config_hash", None)}
@@ -212,6 +213,16 @@ class ExecutionAgent(DemoMixin):
             self.kill_mem = {"value": True, "at_ms": t, "by": by, "note": note} if on else None
         return self._flush(self._poll_controls(t, force=True))
 
+    CONSISTENCY_RECHECK_MS = 15_000  # self.inconsistent used to be computed ONCE, at _restore() (process startup),
+                                      # and never again - so once set it could only grow (line ~781 appends), never
+                                      # clear, even after the underlying state became consistent again seconds or
+                                      # minutes later (e.g. a stuck "CLOSING" trade in the exchange adapter's own
+                                      # ledger that its OWN lazy reconcile() settles shortly after restart, racing
+                                      # ahead of or behind this restore).  Result: LEDGER_INCONSISTENT could block
+                                      # every new entry until the NEXT full restart, for a condition that may have
+                                      # resolved itself within seconds - and whether it did was pure timing luck.
+                                      # Now it is re-evaluated periodically, so it clears on its own once true.
+
     def _poll_controls(self, t, force=False) -> list[dict]:
         if not force and t - self.last_control_ms < 1000:
             return []
@@ -231,6 +242,17 @@ class ExecutionAgent(DemoMixin):
                 for o in list(self.orders.values()):
                     if o["kind"] == "ENTRY" and o["state"] in WORKING:
                         out += self._cancel(o, t, "KILL_SWITCH")
+        if t - self.last_consistency_ms >= self.CONSISTENCY_RECHECK_MS:
+            self.last_consistency_ms = t
+            was = self.inconsistent
+            now_probs = self.check_consistency()
+            if now_probs != was:
+                self.inconsistent = now_probs
+                if now_probs:
+                    out.append(self._warning_rec("LEDGER_INCONSISTENT", None, t, now_probs))
+                else:
+                    out.append(self._warning_rec("LEDGER_RECONCILED", None, t,
+                                                 f"önceki uyuşmazlık(lar) giderildi: {was}"))
         return out
 
     # ================================================================ gates
