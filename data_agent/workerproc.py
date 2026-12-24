@@ -159,7 +159,9 @@ class DataWorker:
         sent_u = self.__dict__.setdefault("sent_u", {})
         out = []
         for st in self.eng.syms.values():
-            if st.symbol not in self.eng.core and not slow_turn:
+            # 24.12.2026: a boosted (scanned symbol with an open/pending position) gets the same every-tick
+            # cadence as core - see Engine.boost()/.boosted.
+            if st.symbol not in self.eng.core and st.symbol not in self.eng.boosted and not slow_turn:
                 continue
             d = snapshot(self.eng, st, tm)
             key = (st.book.state, st.book.last_u)
@@ -568,6 +570,12 @@ class WorkerProxy:
 
     def release_gap(self, symbol, start, end):
         self._call("release_gap", symbol, start, end)
+
+    def boost(self, symbol):
+        self._call("boost", symbol)
+
+    def unboost(self, symbol):
+        self._call("unboost", symbol)
 
     def ws(self, *cmd) -> None:
         self._send(("ws",) + tuple(cmd))

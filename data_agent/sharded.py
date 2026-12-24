@@ -204,6 +204,20 @@ class ShardedEngine:
         if e is not None:
             e.release_gap(symbol, start, end)
 
+    def boost(self, symbol: str) -> None:
+        """24.12.2026: give a scanned symbol (an open/pending position) the ~250ms core mirror cadence instead
+        of the default ~1s - see Engine.boost(). A no-op under inproc transport (there, self.syms already IS the
+        real, unmirrored SymState - nothing to speed up), and under process transport it's a no-op too until the
+        matching Engine.boost() ships in the same deploy, so it's safe to call opportunistically either way."""
+        e = self._owner(symbol)
+        if e is not None and hasattr(e, "boost"):
+            e.boost(symbol)
+
+    def unboost(self, symbol: str) -> None:
+        e = self._owner(symbol)
+        if e is not None and hasattr(e, "unboost"):
+            e.unboost(symbol)
+
     def drain_actions(self) -> list[dict]:
         out = []
         for e in self.engines:

@@ -78,6 +78,13 @@ class Engine:
             "sys.order_env_info": self._h_order_env,
         }
         self.core = tuple(cfg.symbols)
+        # 24.12.2026: a scanned (non-core) symbol is only mirrored to the main process every ~1s
+        # (workerproc.py SLOW_EVERY), vs ~250ms for core - the real-time WS data inside this worker is unaffected,
+        # but execution_agent's trigger/book/quote reads (and unrealized PnL) in the main process are that stale
+        # for any symbol that isn't in `core`, which is almost every symbol actually traded (core is normally just
+        # a couple of majors). `boosted` lets the main process (on an open/pending position) temporarily give a
+        # scanned symbol the same mirror cadence as core, without touching every other scanned symbol's cost.
+        self.boosted: set[str] = set()
         self.touched: set[str] = set()                    # symbols with evicted / ingested candles in this step
 
     # ------------------------------------------------------------- plumbing
@@ -90,6 +97,16 @@ class Engine:
 
     def snapshot_failed(self, symbol: str) -> None:
         self.syms[symbol].book.snapshot_requested = False
+
+    def boost(self, symbol: str) -> None:
+        """Give a scanned (non-core) symbol the same ~250ms mirror cadence as core - see the comment on
+        `boosted` in __init__. No-op if already core or already boosted. Safe to call for a symbol this
+        worker doesn't own (nothing to add to)."""
+        if symbol in self.syms:
+            self.boosted.add(symbol)
+
+    def unboost(self, symbol: str) -> None:
+        self.boosted.discard(symbol)
 
     def seed_closed_candles(self, symbol: str, candles: list[Candle]) -> None:
         st = self.syms[symbol]

@@ -173,6 +173,8 @@ class ExecutionAgent(DemoMixin):
                                    "position_id": o.get("position_id"), "order_kind": o["kind"],
                                    "from_state": old, "to_state": new, "accepted": True, "reason": reason,
                                    "detail": detail, "order": _slim_order(o)})
+        if o["kind"] == "ENTRY" and new in TERMINAL and new != "FILLED":
+            self._sync_boost(o["symbol"])  # entry didn't result in a position - drop the fast mirror cadence
         return True
 
     def _new_order(self, oid, kind, sym, direction, side, t, **kw) -> dict:
@@ -194,6 +196,8 @@ class ExecutionAgent(DemoMixin):
                                    "candidate_id": o.get("candidate_id"), "position_id": o.get("position_id"),
                                    "from_state": None, "to_state": "CREATED", "accepted": True,
                                    "order": _slim_order(o)})
+        if kind == "ENTRY":
+            self._sync_boost(sym)          # give it the fast mirror cadence as soon as an entry attempt starts
         return o
 
     # =========================================================== kill switch
@@ -296,6 +300,18 @@ class ExecutionAgent(DemoMixin):
             if p["symbol"] == sym and p["state"] != "CLOSED":
                 return p
         return None
+
+    def _sync_boost(self, sym) -> None:
+        """24.12.2026: keep a scanned (non-core) symbol's mirror cadence matched to whether it currently has
+        exposure (an open position or a live ENTRY order) - see data_agent.engine.Engine.boost(). self.exposure()
+        already expresses exactly that condition. Safe no-op if self.data doesn't support boosting (plain Engine
+        without a worker, a test double, ...)."""
+        if self.data is None or not hasattr(self.data, "boost"):
+            return
+        if self.exposure(sym):
+            self.data.boost(sym)
+        else:
+            self.data.unboost(sym)
 
     # ========================================================== market data
     def _st(self, sym):
@@ -1159,6 +1175,7 @@ class ExecutionAgent(DemoMixin):
         out += self._emit("position_event", {"record_id": sha("pclose", pos["position_id"]), "symbol": pos["symbol"],
                                              "at_ms": t, "ref_id": pos["position_id"], "position_id": pos["position_id"],
                                              "event": "CLOSED", "position": _slim_pos(pos), "pnl": pnl})
+        self._sync_boost(pos["symbol"])    # no exposure left (position closed, entry/stop/target just cancelled above)
         return out
 
     # ======================================================= funding & PnL
@@ -1453,6 +1470,12 @@ class ExecutionAgent(DemoMixin):
         if self.inconsistent:
             out.append(self._warning_rec("LEDGER_INCONSISTENT", None, t, self.inconsistent))
         self._flush(out)
+        # 24.12.2026: a restart always starts with an empty Engine.boosted (it lives in the worker's memory, not
+        # the ledger) - re-apply it for every symbol that still has exposure, so an already-open position doesn't
+        # silently fall back to the ~1s scanned-tier mirror cadence until its next order event.
+        for sym in {p["symbol"] for p in self.positions.values() if p["state"] != "CLOSED"} | \
+                   {o["symbol"] for o in self.orders.values() if o["kind"] == "ENTRY" and o["state"] not in TERMINAL}:
+            self._sync_boost(sym)
 
     def check_consistency(self) -> list[str]:
         """Order book of the simulator vs fills vs positions vs the Risk Manager's ledger.
